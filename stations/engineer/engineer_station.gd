@@ -76,6 +76,10 @@ func update(delta: float, active: bool) -> void:
 	if not active:
 		_set_vent(0, false)
 		_set_vent(1, false)
+	_moved_on = maxf(0.0, _moved_on - delta)
+
+
+func read_instruments() -> void:
 	var damage_control := ship.damage_control
 	var assigned := damage_control.assigned
 	_hologram.selected = assigned
@@ -95,7 +99,6 @@ func update(delta: float, active: bool) -> void:
 			Sfx.play("scan_done", -9.0)
 		_last_assigned = assigned
 		_picked = -1
-	_moved_on = maxf(0.0, _moved_on - delta)
 	%Working.text = DamageControl.TARGETS[assigned]
 	%Working.color = Console.WARNING if fmod(_moved_on, 0.3) > 0.12 else Console.BRIGHT
 	%RepairPower.value = ship.power.level(Roles.ENGINEER) * 100.0

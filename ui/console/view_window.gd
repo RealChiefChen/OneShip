@@ -16,6 +16,8 @@ extends Control
 
 var view: SubViewport
 
+## Drawings have hard edges, and only real pictures get smoothed by the settings.
+var _is_smooth := false
 var _metal := Ink.new()
 var _shine := Ink.new()
 
@@ -25,6 +27,10 @@ func _ready() -> void:
 		if child is SubViewport:
 			view = child
 			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+			_is_smooth = view.msaa_3d != Viewport.MSAA_DISABLED
+	if _is_smooth and not Engine.is_editor_hint():
+		Settings.changed.connect(_follow_settings)
+		_follow_settings()
 	resized.connect(_fit)
 	get_viewport().size_changed.connect(_fit)
 	_fit()
@@ -39,6 +45,10 @@ func pane() -> Rect2:
 func spot_of(point: Vector3) -> Vector2:
 	var camera := view.get_camera_3d()
 	return pane().position + camera.unproject_position(point) * pane().size / Vector2(view.size)
+
+
+func _follow_settings() -> void:
+	Settings.set_up(view)
 
 
 func _fit() -> void:

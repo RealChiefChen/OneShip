@@ -1,4 +1,4 @@
-extends Control
+extends CockpitPage
 ## The left-hand screen in the cockpit: everything the sensors pick up, seen from
 ## above with the ship in the middle and its nose up. Lines up or down from a
 ## contact show that it is above or below the ship.
@@ -12,11 +12,13 @@ const SUPPLY := Color(1.0, 0.83, 0.40)
 
 
 func _ready() -> void:
+	super()
 	Layer.add_to(self, _draw_grid, true)
 
 
-func _process(_delta: float) -> void:
-	queue_redraw()
+func _process(delta: float) -> void:
+	if is_due(delta):
+		queue_redraw()
 
 
 func _middle() -> Vector2:

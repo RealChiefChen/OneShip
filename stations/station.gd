@@ -23,6 +23,7 @@ var game: Game
 var ship: PlayerShip
 
 var _shake := 0.0
+var _reading_timer := 0.0
 
 
 func _ready() -> void:
@@ -50,6 +51,10 @@ func _process(delta: float) -> void:
 	if Input.mouse_mode != wanted:
 		Input.mouse_mode = wanted
 	update(delta, active)
+	_reading_timer -= delta
+	if _reading_timer <= 0.0:
+		_reading_timer = 1.0 / Settings.screen_rate if Settings.screen_rate else 0.0
+		read_instruments()
 	if camera:
 		_shake = move_toward(_shake, 0.0, delta * maxf(_shake, 0.3) * 3.5)
 		camera.rotate_object_local(Vector3.FORWARD, randf_range(-1.0, 1.0) * _shake * 0.03)
@@ -85,6 +90,12 @@ func setup() -> void:
 
 ## Called every frame. Ignore the player's input unless `active` is true.
 func update(_delta: float, _active: bool) -> void:
+	pass
+
+
+## Called as often as the settings say. This is where the instruments get their readings,
+## because nobody can read them more often than that.
+func read_instruments() -> void:
 	pass
 
 

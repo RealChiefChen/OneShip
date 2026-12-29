@@ -35,6 +35,12 @@ var _lean := 0.0
 func setup() -> void:
 	throttle = ship.helm.throttle
 	_chase_basis = ship.global_basis
+	Settings.changed.connect(_follow_settings)
+	_follow_settings()
+
+
+func _follow_settings() -> void:
+	camera.fov = Settings.fov
 
 
 func keys() -> Array:
@@ -52,6 +58,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"camera_toggle"):
 		_outside = not _outside
 		_chase_basis = ship.global_basis
+		$Camera/Cockpit.set_shown(not _outside)
+		%Systems.visible = _outside
 
 
 func update(delta: float, active: bool) -> void:
@@ -72,7 +80,9 @@ func update(delta: float, active: bool) -> void:
 	if ship.minigun.firing:
 		_shake = maxf(_shake, 0.1)
 	_place_camera(delta)
-	_update_panel()
+	var cockpit: Cockpit = $Camera/Cockpit
+	cockpit.turn = turn
+	cockpit.throttle = throttle
 
 
 func _read_controls(delta: float) -> void:
@@ -115,11 +125,9 @@ func _place_camera(delta: float) -> void:
 
 
 ## The cockpit has dials for all of this, so the plain panel is only for the outside view.
-func _update_panel() -> void:
-	$Camera/Cockpit.visible = not _outside
-	$Camera/Cockpit.turn = turn
-	$Camera/Cockpit.throttle = throttle
-	%Systems.visible = _outside
+func read_instruments() -> void:
+	if not _outside:
+		return
 	%HelmPower.value = ship.power.level(Roles.PILOT) * 100.0
 	for i in 2:
 		var meter: Meter = [%PortHeat, %StarboardHeat][i]

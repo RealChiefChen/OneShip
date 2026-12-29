@@ -14,6 +14,14 @@ func _ready() -> void:
 	var ahead := -camera.global_basis.z
 	sky.set_shader_parameter(&"planet_direction", ahead.rotated(Vector3.UP, -0.30).rotated(camera.global_basis.x, 0.10))
 	sky.set_shader_parameter(&"planet_size", 0.21)
+	Settings.changed.connect(_follow_settings)
+	_follow_settings()
+
+
+func _follow_settings() -> void:
+	var environment: Environment = $WorldEnvironment.environment
+	environment.glow_enabled = Settings.glow
+	environment.tonemap_exposure = Settings.brightness
 
 
 func _process(delta: float) -> void:

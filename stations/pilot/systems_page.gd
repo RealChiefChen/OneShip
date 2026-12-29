@@ -1,4 +1,4 @@
-extends Control
+extends CockpitPage
 ## The right-hand screen in the cockpit: the ship from above with its
 ## shields, the heat of both engines, and how much power every role gets.
 
@@ -11,15 +11,19 @@ var _ink := Ink.new()
 
 
 func _ready() -> void:
+	super()
 	var diagram := ShipDiagram.new()
 	diagram.position = Vector2(82, 34)
 	diagram.size = Vector2(220, 210)
 	diagram.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(diagram)
+	watch(diagram)
 
 
 ## Draws everything again, but only when something on this screen has changed.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not is_due(delta):
+		return
 	var ship := Game.current.ship
 	var state: Array = [ship.power.pips.duplicate()]
 	for engine in 2:

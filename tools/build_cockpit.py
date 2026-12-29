@@ -880,7 +880,7 @@ def write_scene(path, meshes):
                 f"pixel_size = {numbers([size / 40.0])}", "double_sided = false", "render_priority = 2", f"modulate = Color({numbers(color)}, 1)",
                 f'text = "{text}"', 'font = ExtResource("font")', "font_size = 40", "outline_size = 0"]
     for name, (file, width, height) in PAGES.items():
-        out += ["", f'[node name="{name}" type="SubViewport" parent="."]', "disable_3d = true", "gui_disable_input = true", f"size = Vector2i({width}, {height})", "render_target_update_mode = 4",
+        out += ["", f'[node name="{name}" type="SubViewport" parent="."]', "disable_3d = true", "gui_disable_input = true", f"size = Vector2i({width}, {height})", "render_target_update_mode = 1",
                 "", f'[node name="Page" type="Control" parent="{name}"]', 'theme = ExtResource("theme")', "layout_mode = 3", "anchors_preset = 15", "anchor_right = 1.0",
                 "anchor_bottom = 1.0", "grow_horizontal = 2", "grow_vertical = 2", f'script = ExtResource("{file}")']
     out += ["", '[editable path="Model"]', ""]

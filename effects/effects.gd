@@ -4,7 +4,8 @@ extends Node3D
 
 const EXPLOSION := preload("res://effects/explosion.tscn")
 const SPARK := preload("res://effects/spark.tscn")
-const MAX_SPARKS := 40
+## The most sparks at a time: for no effects, which is not a choice, then low, medium and high.
+const MAX_SPARKS: Array[int] = [0, 8, 20, 40]
 
 var _sparks := 0
 
@@ -16,7 +17,7 @@ func shift(by: Vector3) -> void:
 
 
 func show_explosion(at: Vector3, size: float, tint := Color(1.0, 0.62, 0.28)) -> void:
-	if DisplayServer.get_name() == "headless":
+	if Settings.is_headless():
 		return
 	var explosion: Explosion = EXPLOSION.instantiate()
 	explosion.size = size
@@ -27,7 +28,7 @@ func show_explosion(at: Vector3, size: float, tint := Color(1.0, 0.62, 0.28)) ->
 
 
 func show_spark(at: Vector3, tint: Color) -> void:
-	if DisplayServer.get_name() == "headless" or _sparks >= MAX_SPARKS:
+	if Settings.is_headless() or _sparks >= MAX_SPARKS[Settings.effects]:
 		return
 	var spark: CPUParticles3D = SPARK.instantiate()
 	spark.position = at

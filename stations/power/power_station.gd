@@ -57,7 +57,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_type(CODE_KEYS[action])
 
 
-func update(_delta: float, _active: bool) -> void:
+func read_instruments() -> void:
 	var power := ship.power
 	for channel in _channels:
 		channel.selected = channel.role == _selected

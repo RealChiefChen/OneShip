@@ -218,6 +218,42 @@ corner_radius_top_left = 16
 corner_radius_bottom_right = 16
 corner_detail = 1
 
+[sub_resource type="StyleBoxFlat" id="TabPage"]
+content_margin_top = 14.0
+border_width_top = 1
+draw_center = false
+border_color = Color(0.42, 0.6, 0.76, 0.42)
+
+[sub_resource type="StyleBoxFlat" id="Tab"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+draw_center = false
+
+[sub_resource type="StyleBoxFlat" id="TabHover"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.135, 0.205, 0.3, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="TabSelected"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.12, 0.2, 0.3, 1)
+border_width_bottom = 2
+border_color = Color(0.36, 0.78, 0.98, 1)
+
+[sub_resource type="StyleBoxFlat" id="Counter"]
+content_margin_left = 7.0
+content_margin_top = 2.0
+content_margin_right = 7.0
+content_margin_bottom = 2.0
+bg_color = Color(0, 0, 0, 0.55)
+
 [resource]
 default_font = ExtResource("1")
 default_font_size = 16
@@ -252,6 +288,17 @@ CompactButton/styles/focus = SubResource("Empty")
 CompactButton/styles/hover = SubResource("CompactHover")
 CompactButton/styles/normal = SubResource("Compact")
 CompactButton/styles/pressed = SubResource("CompactPressed")
+CompactOption/base_type = &"OptionButton"
+CompactOption/font_sizes/font_size = 14
+CompactOption/styles/disabled = SubResource("Compact")
+CompactOption/styles/focus = SubResource("Empty")
+CompactOption/styles/hover = SubResource("CompactHover")
+CompactOption/styles/normal = SubResource("Compact")
+CompactOption/styles/pressed = SubResource("CompactPressed")
+FrameCounter/base_type = &"Label"
+FrameCounter/colors/font_color = Color(0.7, 0.95, 0.75, 1)
+FrameCounter/font_sizes/font_size = 13
+FrameCounter/styles/normal = SubResource("Counter")
 HSeparator/constants/separation = 14
 HSeparator/styles/separator = SubResource("Separator")
 HSlider/styles/grabber_area = SubResource("SliderFill")
@@ -295,6 +342,16 @@ RichTextLabel/fonts/bold_font = ExtResource("2")
 RichTextLabel/fonts/normal_font = ExtResource("1")
 SolidPanel/base_type = &"PanelContainer"
 SolidPanel/styles/panel = SubResource("PanelSolid")
+TabContainer/colors/font_hovered_color = Color(1, 1, 1, 1)
+TabContainer/colors/font_selected_color = Color(1, 1, 1, 1)
+TabContainer/colors/font_unselected_color = Color(0.6, 0.69, 0.78, 1)
+TabContainer/constants/side_margin = 0
+TabContainer/styles/panel = SubResource("TabPage")
+TabContainer/styles/tab_focus = SubResource("Empty")
+TabContainer/styles/tab_hovered = SubResource("TabHover")
+TabContainer/styles/tab_selected = SubResource("TabSelected")
+TabContainer/styles/tab_unselected = SubResource("Tab")
+TabContainer/styles/tabbar_background = SubResource("Empty")
 Title/base_type = &"Label"
 Title/colors/font_color = Color(0.97, 0.99, 1, 1)
 Title/font_sizes/font_size = 84

@@ -15,17 +15,21 @@ const STICK_RADIUS := 46.0
 const LEFT := -134.0
 const RIGHT := 134.0
 const TOP := -118.0
+## Pixels from the middle for something 45 degrees off, with a field of view of 72 degrees.
+const FOCAL := 495.5
 
 ## How hard the engines press the pilot into the seat, in g.
 var _load := 0.0
 var _last_velocity := Vector3.ZERO
-## Pixels from the middle for something 45 degrees off.
-var _focal := 495.0
 ## What has been written this time, by font size.
 var _letters := {}
 
 @onready var _station: Control = owner
 @onready var _frame := Layer.add_to(self, _draw_frame, true)
+
+
+func _ready() -> void:
+	Settings.changed.connect(_frame.queue_redraw)
 
 
 func _process(delta: float) -> void:
@@ -42,6 +46,11 @@ func _is_on() -> bool:
 	return Game.current != null and not Game.current.ship.destroyed and _station.has_power()
 
 
+## With a wider field of view the glass looks smaller, and so does everything on it.
+func _scale() -> Vector2:
+	return Vector2.ONE * size.y / 2.0 / tan(deg_to_rad(_station.camera.fov) / 2.0) / FOCAL
+
+
 ## The parts that never move.
 func _draw_frame(layer: Layer) -> void:
 	var ink := Ink.new()
@@ -50,7 +59,7 @@ func _draw_frame(layer: Layer) -> void:
 	for x: float in [LEFT, RIGHT - 38.0]:
 		ink.rect(Rect2(x, -11, 38, 22), Color(0.0, 0.05, 0.03, 0.45))
 		ink.frame(Rect2(x, -11, 38, 22), INK, 1.5)
-	layer.draw_set_transform(size / 2.0, 0.0, Vector2.ONE * size.y / 720.0)
+	layer.draw_set_transform(size / 2.0, 0.0, _scale())
 	ink.put_on(layer)
 
 
@@ -58,8 +67,7 @@ func _draw() -> void:
 	if not _is_on():
 		return
 	var ship := Game.current.ship
-	draw_set_transform(size / 2.0, 0.0, Vector2.ONE * size.y / 720.0)
-	_focal = 360.0 / tan(deg_to_rad(_station.camera.fov) / 2.0)
+	draw_set_transform(size / 2.0, 0.0, _scale())
 	var view: Basis = _station.camera.global_basis.orthonormalized()
 
 	_draw_ladder(view)
@@ -90,7 +98,7 @@ func _draw_ladder(view: Basis) -> void:
 	var pitch := rad_to_deg(asin(clampf(-view.z.y, -1.0, 1.0)))
 	for step in range(ceili((pitch - 14.0) / 10.0), floori((pitch + 14.0) / 10.0) + 1):
 		var degrees := step * 10
-		var offset := tan(deg_to_rad(degrees - pitch)) * _focal
+		var offset := tan(deg_to_rad(degrees - pitch)) * FOCAL
 		var ink := 0.62 * clampf((86.0 - absf(offset)) / 20.0, 0.0, 1.0)
 		if absi(degrees) > 80 or ink <= 0.0:
 			continue

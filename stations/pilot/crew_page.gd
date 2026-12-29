@@ -1,4 +1,4 @@
-extends Control
+extends CockpitPage
 ## The faces of the five keys on the panel over the Pilot's head: who is at each
 ## station, how much power it gets and which key moves you there. The model cuts
 ## this drawing into five, one piece for each key.
@@ -9,6 +9,7 @@ var _pips: Array[PipBar] = []
 
 
 func _ready() -> void:
+	super()
 	var wide := size.x / Roles.COUNT
 	for role in Roles.COUNT:
 		var bar := PipBar.new()
@@ -17,11 +18,14 @@ func _ready() -> void:
 		bar.position = Vector2(wide * role + 24.0, size.y - 20.0 - PIPS_HEIGHT)
 		bar.size = Vector2(wide - 48.0, PIPS_HEIGHT)
 		add_child(bar)
+		watch(bar)
 		_pips.append(bar)
 	Net.crew_changed.connect(queue_redraw)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if not is_due(delta):
+		return
 	var power := Game.current.ship.power
 	for role in Roles.COUNT:
 		_pips[role].filled = power.pips[role]

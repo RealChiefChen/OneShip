@@ -8,7 +8,11 @@ const DAMAGE_SHADER := preload("res://assets/shaders/hull_damage.gdshader")
 const PARTS: Array[String] = ["HullFore", "HullAft", "HullPort", "HullStarboard", "EnginePort", "EngineStarboard"]
 const FACING_DIRECTIONS: Array[Vector3] = [Vector3.FORWARD, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]
 
+var _parts: Array[MeshInstance3D] = []
 var _overlays: Array[ShaderMaterial] = []
+## What each part shows at the moment: its damage and its heat, from 0 to 1.
+var _wear := PackedVector2Array()
+var _glow := PackedFloat32Array([0.0, 0.0])
 var _flash := 0.0
 var _muzzle_flash := 0.0
 var _barrel_spin := 0.0
@@ -24,9 +28,9 @@ func _ready() -> void:
 	for part in PARTS:
 		var overlay := ShaderMaterial.new()
 		overlay.shader = DAMAGE_SHADER
-		var mesh: MeshInstance3D = $Model.find_child(part)
-		mesh.material_overlay = overlay
 		_overlays.append(overlay)
+		_parts.append($Model.find_child(part))
+	_wear.resize(PARTS.size())
 	for exhaust in _exhausts:
 		exhaust.material_override = exhaust.material_override.duplicate()
 	for part: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
@@ -48,17 +52,20 @@ func _process(delta: float) -> void:
 		var power := 0.0
 		if ship.engines.online[i]:
 			power = 0.12 + 0.6 * ship.helm.effort() + (0.5 if ship.helm.boosting else 0.0)
-		var material: ShaderMaterial = _exhausts[i].material_override
-		var shown: float = material.get_shader_parameter(&"power")
-		material.set_shader_parameter(&"power", move_toward(shown, power, delta * 2.0))
+		if _glow[i] != power:
+			_glow[i] = move_toward(_glow[i], power, delta * 2.0)
+			_exhausts[i].material_override.set_shader_parameter(&"power", _glow[i])
 
-	for i in _overlays.size():
-		_overlays[i].set_shader_parameter(&"damage", 1.0 - ship.damage_control.health_of(i) / 100.0)
-		_overlays[i].set_shader_parameter(&"heat", ship.engines.heat[i - 4] / 100.0 if i >= 4 else 0.0)
+	for i in PARTS.size():
+		var wear := Vector2(1.0 - ship.damage_control.health_of(i) / 100.0, ship.engines.heat[i - 4] / 100.0 if i >= 4 else 0.0)
+		if wear != _wear[i]:
+			_wear[i] = wear
+			_show_wear(i)
 
-	_flash = maxf(0.0, _flash - delta * 2.2)
-	_bubble.visible = _flash > 0.0
-	_bubble.set_instance_shader_parameter(&"flash", _flash)
+	if _bubble.visible:
+		_flash = maxf(0.0, _flash - delta * 2.2)
+		_bubble.visible = _flash > 0.0
+		_bubble.set_instance_shader_parameter(&"flash", _flash)
 
 
 ## The mini gun has fired a shot.
@@ -69,8 +76,21 @@ func flash_minigun() -> void:
 ## Lights up one side of the shield, or a dull red glow if the hit got through.
 func flash_shield(facing: int, shielded: bool) -> void:
 	_flash = 1.0
+	_bubble.visible = true
 	_bubble.set_instance_shader_parameter(&"hit_side", FACING_DIRECTIONS[facing])
 	_bubble.set_instance_shader_parameter(&"tint", Color(0.35, 0.75, 1.0) if shielded else Color(1.0, 0.35, 0.15))
+
+
+## Burns show from 2% damage on and the glow of an engine from 55% heat on. The parts of
+## the ship without either are not covered with anything, which would mean drawing them twice.
+func _show_wear(part: int) -> void:
+	var wear := _wear[part]
+	var overlay := _overlays[part] if wear.x >= 0.02 or wear.y > 0.55 else null
+	if _parts[part].material_overlay != overlay:
+		_parts[part].material_overlay = overlay
+	if overlay:
+		overlay.set_shader_parameter(&"damage", wear.x)
+		overlay.set_shader_parameter(&"heat", wear.y)
 
 
 func _move_guns(delta: float) -> void:

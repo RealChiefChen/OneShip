@@ -21,8 +21,10 @@ func _ready() -> void:
 		var drawing := ShaderMaterial.new()
 		drawing.shader = DRAWN
 		_fireball.material_override = drawing
+	_light.visible = Settings.effects == Settings.HIGH
 	_light.light_color = tint
 	_light.omni_range = size * 9.0
+	_debris.amount = [1, 8, 16, 26][Settings.effects]
 	_debris.color = tint
 	_debris.initial_velocity_min = size * 0.9
 	_debris.initial_velocity_max = size * 3.2

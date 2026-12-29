@@ -26,7 +26,6 @@ var _yaw := 0.0
 var _pitch := 0.0
 var _turret: int = Weapons.TOP
 var _send_timer := 0.0
-var _panel_timer := 0.0
 var _fire_key_held := false
 
 @onready var _window: ViewWindow = %Window
@@ -163,17 +162,14 @@ func update(delta: float, active: bool) -> void:
 
 	%Fire.lit = firing and not ship.weapons.overheated
 	%Zoom.lit = zoomed
-	_panel_timer -= delta
-	if _panel_timer <= 0.0:
-		_panel_timer = 0.05
-		_update_panel(direction)
 
 
 # ------------------------------------------------------------ instruments
 
-func _update_panel(direction: Vector3) -> void:
+func read_instruments() -> void:
 	var shields := ship.shields
 	var weapons := ship.weapons
+	var direction := weapons.aim
 	for facing in 4:
 		var button := _shield_buttons[facing]
 		button.level = shields.charge[facing] / 160.0

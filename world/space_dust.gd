@@ -17,6 +17,14 @@ func _ready() -> void:
 		var at := Vector3(rng.randf(), rng.randf(), rng.randf()) * BOX
 		multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, at))
 	_material.set_shader_parameter(&"box_size", float(BOX))
+	Settings.changed.connect(_follow_settings)
+	_follow_settings()
+
+
+func _follow_settings() -> void:
+	multimesh.visible_instance_count = roundi(COUNT * Settings.dust)
+	visible = Settings.dust > 0.0
+	set_process(visible and not Settings.is_headless())
 
 
 func _process(_delta: float) -> void:

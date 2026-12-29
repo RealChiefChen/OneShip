@@ -67,7 +67,6 @@ func update(delta: float, active: bool) -> void:
 	if _send_timer <= 0.0:
 		_send_timer = SEND_INTERVAL
 		ship.sensors.tune(_selected, %Tuner.dial)
-	_update_details()
 
 
 # --------------------------------------------------------------- contacts
@@ -115,7 +114,7 @@ func _update_gauges() -> void:
 	%GunnerTarget.label = "Gunner: %d" % sensors.fire_targets.size()
 
 
-func _update_details() -> void:
+func read_instruments() -> void:
 	var contact := game.contact(_selected)
 	var sensors := ship.sensors
 	var known := contact != null and sensors.is_identified(contact)
@@ -144,7 +143,7 @@ func _update_details() -> void:
 	else:
 		%ContactName.text = sensors.label_of(contact)
 		%ContactInfo.text = contact.description if known else "Match the waves to scan it."
-	%ContactName.add_theme_color_override(&"font_color", SensorScope.color_of(contact) if contact else Console.BRIGHT)
+	Console.color_text(%ContactName, SensorScope.color_of(contact) if contact else Console.BRIGHT)
 	_update_position(contact if located else null)
 
 

@@ -1,5 +1,5 @@
 shader_type spatial;
-// The small screens in the Pilot's cockpit. UV2.x picks what a screen shows.
+// The small screens in the Pilot's cockpit, and the keys on the overhead panel. UV2.x picks what a screen shows.
 render_mode unshaded, shadows_disabled;
 
 #include "res://assets/shaders/color.gdshaderinc"
@@ -9,9 +9,10 @@ render_mode unshaded, shadows_disabled;
 uniform float effort = 0.2;
 // Heat of the port and starboard engines, 0 to 1.
 uniform vec2 heats = vec2(0.2);
-// The two large screens show drawings. See radar_page.gd and systems_page.gd.
+// These show drawings. See radar_page.gd, systems_page.gd and crew_page.gd.
 uniform sampler2D radar_page : filter_linear, repeat_disable;
 uniform sampler2D systems_page : filter_linear, repeat_disable;
+uniform sampler2D crew_page : filter_linear_mipmap, repeat_disable;
 
 varying flat int style;
 
@@ -47,10 +48,15 @@ void fragment() {
 		color += vec3(1.0, 0.20, 0.10) * trace(at, 0.80 - 0.52 * heats.y, 0.05, 11.0);
 	} else if (style == 2) {          // radar
 		color += texture(radar_page, at).rgb * 1.15;
-	} else {                          // the ship's systems
+	} else if (style == 3) {          // the ship's systems
 		color += texture(systems_page, at).rgb * 1.15;
+	} else {                          // a key for one of the stations
+		color = texture(crew_page, at).rgb;
 	}
 	color *= style < 2 ? 0.86 + 0.14 * step(0.35, fract(at.y * 19.0)) : 1.0;
-	color *= supply();
-	ALBEDO = to_albedo(color + vec3(0.014, 0.022, 0.028) * smoothstep(0.75, 0.0, at.y + at.x * 0.35));
+	if (style < 4) {                  // the station keys have a battery of their own
+		color *= supply();
+		color += vec3(0.014, 0.022, 0.028) * smoothstep(0.75, 0.0, at.y + at.x * 0.35);
+	}
+	ALBEDO = to_albedo(color);
 }

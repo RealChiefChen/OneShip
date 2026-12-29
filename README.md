@@ -38,8 +38,9 @@ Everywhere: **G takes one bar of power from the Power station's own share**, Ent
 talks to the crew, V accepts a swap, H hides the key list, Esc opens the menu.
 Every button on the control panels has a key as well.
 
-The plate along the top of every station shows who is where and how much power they get.
-Click a station there, or press its key, to move to it.
+The plate along the top of a station shows who is where and how much power they get.
+Click a station there, or press its key, to move to it. The Pilot has the same on a panel
+in the cockpit, overhead, and moves with the keys.
 
 **Steering:** the stick stays where you leave it, and the ship keeps turning until
 you move the mouse back or center the stick.
@@ -116,7 +117,7 @@ Most numbers are constants at the top of the script they belong to.
 | Keys | **Project > Project Settings > Input Map** |
 | A station's screen | its folder in `stations/` |
 | The look of the control panels | `ui/console/console.gd` |
-| The plate along the top of every station | `ui/crew_panel.gd` |
+| The plate along the top of the stations, and the Pilot's overhead panel | `ui/crew_panel.gd`, `stations/pilot/crew_page.gd` |
 | The outlines in the Gunner's window | `stations/gunner/outline_view.gd`, `assets/shaders/outline_view.gdshader` |
 | The white ship in that window, and how close to it the guns can aim | `stations/gunner/ship_shape_material.tres`, `ship/systems/firing_arc.gd` |
 | The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_page.gd`, `systems_page.gd` in `stations/pilot/` |

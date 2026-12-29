@@ -1,7 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
-[ext_resource type="PackedScene" path="res://ui/crew_panel.tscn" id="crew"]
 [ext_resource type="Script" path="res://stations/pilot/pilot_station.gd" id="1"]
 [ext_resource type="PackedScene" path="res://stations/pilot/cockpit.tscn" id="2"]
 [ext_resource type="Script" path="res://ui/widgets/target_markers.gd" id="3"]
@@ -63,16 +62,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4")
-
-[node name="CrewPanel" parent="." instance=ExtResource("crew")]
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -270.0
-offset_top = 8.0
-offset_right = 270.0
-offset_bottom = 86.0
 
 [node name="Intercom" type="Control" parent="."]
 layout_mode = 3

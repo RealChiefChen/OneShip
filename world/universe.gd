@@ -47,9 +47,9 @@ const STATION_CHANCE := 0.7
 const PODS := 4
 const POD_FIELD := 4
 
-## Nothing that is farther away than this can be seen through the fog, not even something
-## as big as a space station, so nobody has to move it.
-const SIGHT := 2400.0
+## Nothing that is farther away than this can be seen through the fog, not even the far end
+## of a space station, which is 500 m long. So nobody has to move it.
+const SIGHT := 2550.0
 ## Asteroids are built when they are this close to the ship, in meters, and taken
 ## down again when they are this far. The fog hides everything from 2000 m on.
 const BUILD_WITHIN := 2100.0

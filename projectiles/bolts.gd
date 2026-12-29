@@ -2,7 +2,7 @@ class_name Bolts
 extends MultiMeshInstance3D
 ## Every shot in the game. Shots are plain data drawn in one go, because there
 ## can be a lot of them. The host decides what they hit; everyone else just draws
-## them flying.
+## them flying. News about them travel with the movement updates. See Game.
 
 enum Kind {
 	TURRET,   ## The Gunner's lasers.
@@ -11,7 +11,7 @@ enum Kind {
 }
 
 const LIFETIME := 2.2
-const MAX_BOLTS := 256
+const MAX_BOLTS := 255
 const SHIP := 1
 const HOSTILES := 2
 const ASTEROIDS := 4
@@ -23,6 +23,10 @@ const TRACER_RISE := 120.0
 ## For each kind: its color, and how thick and long it looks.
 const COLORS: Array[Color] = [Color(0.35, 0.85, 1.0), Color(1.0, 0.86, 0.45), Color(1.0, 0.32, 0.16)]
 const SIZES: Array[Vector3] = [Vector3.ONE, Vector3(0.5, 0.5, 0.6), Vector3.ONE]
+
+## What a shot has hit, and the color of the sparks.
+enum Spark { HULL, SHIELD, ROCK }
+const SPARKS: Array[Color] = [Color(1.0, 0.7, 0.35), Color(0.4, 0.8, 1.0), Color(0.75, 0.68, 0.6)]
 
 class Bolt:
 	var id: int
@@ -37,6 +41,10 @@ class Bolt:
 var _bolts: Array[Bolt] = []
 var _next_id := 1
 var _query := PhysicsRayQueryParameters3D.new()
+## Host only, what the others have not heard of yet: shots as [id, kind, place, velocity]
+## and hits as [id, spark, place].
+var _new_shots: Array[Array] = []
+var _new_hits: Array[Array] = []
 ## Whether there are other shots than the last time they were drawn.
 var _changed := true
 
@@ -50,9 +58,9 @@ func _ready() -> void:
 
 ## Host only.
 func fire(from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> void:
-	_next_id += 1
-	var origin := Game.current.universe.origin
-	Game.current.broadcast(self, &"_add", [_next_id, origin.cell, origin.inside, from, bolt_velocity, kind, damage])
+	_next_id = (_next_id + 1) & 0xFFFF
+	if _add(_next_id, from, bolt_velocity, kind, damage):
+		_new_shots.append([_next_id, kind, Game.current.universe.place_of(from), bolt_velocity])
 
 
 func clear() -> void:
@@ -66,14 +74,12 @@ func shift(by: Vector3) -> void:
 		bolt.position -= by
 
 
-## `cell` and `inside` are the origin that the position was measured from.
-@rpc("authority", "reliable")
-func _add(id: int, cell: Vector3i, inside: Vector3, from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> void:
+## Returns false if there are too many already.
+func _add(id: int, from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> bool:
 	if _bolts.size() >= MAX_BOLTS:
-		return
+		return false
 	var bolt := Bolt.new()
 	bolt.id = id
-	from += Game.current.universe.offset_from(cell, inside)
 	bolt.position = from
 	bolt.velocity = bolt_velocity
 	bolt.kind = kind
@@ -90,17 +96,60 @@ func _add(id: int, cell: Vector3i, inside: Vector3, from: Vector3, bolt_velocity
 			Game.current.ship.visuals.flash_minigun()
 		_:
 			Sfx.play("laser", -11.0)
+	return true
 
 
-@rpc("authority", "reliable")
-func _remove(id: int, cell: Vector3i, inside: Vector3, at: Vector3, spark: Color) -> void:
+func _hit(id: int, at: Vector3, spark: Spark) -> void:
 	for i in _bolts.size():
 		if _bolts[i].id == id:
 			_bolts.remove_at(i)
 			_changed = true
 			break
-	Game.current.effects.show_spark(at + Game.current.universe.offset_from(cell, inside), spark)
+	Game.current.effects.show_spark(at, SPARKS[spark])
 
+
+# --------------------------------------------------------------------- network
+
+func has_news() -> bool:
+	return not _new_shots.is_empty() or not _new_hits.is_empty()
+
+
+func forget_news() -> void:
+	_new_shots.clear()
+	_new_hits.clear()
+
+
+## Host only: adds the shots and hits since the last time.
+func write_news(news: Message) -> void:
+	news.put_u8(_new_shots.size())
+	for shot in _new_shots:
+		news.put_u16(shot[0])
+		news.put_u8(shot[1])
+		news.put_rough_place(shot[2])
+		news.put_vector(shot[3])
+	news.put_u8(_new_hits.size())
+	for hit in _new_hits:
+		news.put_u16(hit[0])
+		news.put_u8(hit[1])
+		news.put_rough_place(hit[2])
+	forget_news()
+
+
+## Everyone else.
+func read_news(news: Message) -> void:
+	var universe := Game.current.universe
+	for i in news.get_u8():
+		var id := news.get_u16()
+		var kind := news.get_u8() as Kind
+		var from := universe.to_scene(news.get_rough_place(universe.origin))
+		_add(id, from, news.get_vector(), kind, 0.0)
+	for i in news.get_u8():
+		var id := news.get_u16()
+		var spark := news.get_u8() as Spark
+		_hit(id, universe.to_scene(news.get_rough_place(universe.origin)), spark)
+
+
+# ------------------------------------------------------------------ every frame
 
 ## Host only: moves every bolt and checks what it ran into.
 func _physics_process(delta: float) -> void:
@@ -155,12 +204,12 @@ func _age(delta: float) -> void:
 
 
 func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
-	var spark := Color(1.0, 0.7, 0.35)
+	var spark := Spark.HULL
 	if collider is PlayerShip:
 		var ship := collider as PlayerShip
 		var facing := ship.facing_towards(at)
 		if ship.shields.raised and ship.shields.charge[facing] >= bolt.damage:
-			spark = Color(0.4, 0.8, 1.0)
+			spark = Spark.SHIELD
 		ship.take_damage(bolt.damage, at)
 	elif collider is Enemy:
 		var enemy := collider as Enemy
@@ -169,6 +218,7 @@ func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
 		(collider as Torpedo).take_damage(bolt.damage)
 	elif collider is Asteroid:
 		(collider as Asteroid).take_damage(bolt.damage)
-		spark = Color(0.75, 0.68, 0.6)
-	var origin := Game.current.universe.origin
-	Game.current.broadcast(self, &"_remove", [bolt.id, origin.cell, origin.inside, at, spark])
+		spark = Spark.ROCK
+	_hit(bolt.id, at, spark)
+	if _new_hits.size() < MAX_BOLTS:
+		_new_hits.append([bolt.id, spark, Game.current.universe.place_of(at)])

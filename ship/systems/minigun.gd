@@ -50,7 +50,7 @@ func on_target() -> bool:
 
 # --------------------------------------------------------------- requests
 
-## Sends the state of the pilot's trigger. Called about 30 times a second.
+## Sends the state of the pilot's trigger. Called up to 30 times a second.
 func hold_trigger(on: bool) -> void:
 	_hold_trigger.rpc_id(1, on)
 

@@ -4,12 +4,11 @@ extends Station
 ## buttons that send it to the Pilot and the Gunner. There is no window; the scope
 ## is how Comms sees what is out there.
 
-const SEND_INTERVAL := 1.0 / 15.0
 const TUNE_SPEED := 0.34
 const MAX_ROWS := 14
 
 var _selected := 0
-var _send_timer := 0.0
+var _controls := ControlSender.new(1.0 / 15.0)
 var _list_timer := 0.0
 var _rows: Array[ContactButton] = []
 
@@ -63,9 +62,7 @@ func update(delta: float, active: bool) -> void:
 		_list_timer = 0.15
 		_update_list()
 		_update_gauges()
-	_send_timer -= delta
-	if _send_timer <= 0.0:
-		_send_timer = SEND_INTERVAL
+	if _controls.is_due([_selected, %Tuner.dial], delta):
 		ship.sensors.tune(_selected, %Tuner.dial)
 
 

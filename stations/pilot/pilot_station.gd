@@ -4,7 +4,6 @@ extends Station
 ## The stick stays where the mouse leaves it, and the ship keeps turning until
 ## the stick is back in the middle.
 
-const SEND_INTERVAL := 1.0 / 30.0
 const THROTTLE_SPEED := 0.75
 ## How far the stick moves for each pixel of mouse movement.
 const STICK_SPEED := 0.0022
@@ -25,7 +24,7 @@ var boosting := false
 var braking := false
 var firing := false
 
-var _send_timer := 0.0
+var _controls := ControlSender.new()
 var _outside := false
 var _stop_at_zero := false
 var _chase_basis := Basis.IDENTITY
@@ -72,9 +71,7 @@ func update(delta: float, active: bool) -> void:
 		boosting = false
 		braking = false
 		firing = false
-	_send_timer -= delta
-	if _send_timer <= 0.0:
-		_send_timer = SEND_INTERVAL
+	if _controls.is_due([turn, throttle, boosting, braking, firing], delta):
 		ship.helm.steer(turn, throttle, boosting, braking)
 		ship.minigun.hold_trigger(firing)
 	if ship.minigun.firing:

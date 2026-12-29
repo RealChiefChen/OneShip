@@ -59,7 +59,7 @@ func acceleration() -> float:
 	return most * BOOST_FACTOR if boosting else most
 
 
-## Sends the pilot's controls. Called about 30 times a second.
+## Sends the pilot's controls. Called up to 30 times a second.
 func steer(new_turn: Vector3, new_throttle: float, boost: bool, brake: bool) -> void:
 	_steer.rpc_id(1, new_turn, new_throttle, boost, brake)
 

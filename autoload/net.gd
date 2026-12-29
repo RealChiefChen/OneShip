@@ -13,7 +13,7 @@ const MAX_CREW := Roles.COUNT
 ## Raise this whenever an RPC changes, or a rule that every copy works out for
 ## itself, such as where the turrets can aim or how the world is made from its seed. Old
 ## builds are then turned away with a clear message instead of failing in strange ways.
-const PROTOCOL := 8
+const PROTOCOL := 9
 
 ## The longest a world seed can be.
 const MAX_SEED := 20

@@ -78,8 +78,9 @@ var origin := Place.new()
 ## for players who join late.
 var broken := {}
 
-## Asteroids that are built: cell -> a node with all of them, or null if it is empty.
+## Asteroids that are built: cell -> a Block with all of them, or null if it is empty.
 var _blocks := {}
+var _rock_balls := PackedVector4Array()
 var _to_build: Array[Vector3i] = []
 var _looked_from: Place
 ## Gates, stations and supply pods that have been worked out: region or field -> sites.
@@ -111,6 +112,13 @@ class Site:
 	var facing := Basis.IDENTITY
 	## Passed along to the object as contact.setup.
 	var extra := {}
+
+
+## The asteroids of a cubic kilometer.
+class Block:
+	extends Node3D
+	## A ball around each loose rock and each cluster: its middle in here -> its radius.
+	var balls := {}
 
 
 func _ready() -> void:
@@ -169,6 +177,7 @@ func recenter(around: Vector3) -> Vector3:
 		return Vector3.ZERO
 	var by := (around / STEP).round() * STEP
 	origin = origin.moved(by)
+	_rock_balls.clear()
 	for cell: Vector3i in _blocks:
 		if _blocks[cell]:
 			_blocks[cell].position = to_scene(Place.new(cell))
@@ -387,8 +396,8 @@ func take(contact: Contact) -> void:
 # ------------------------------------------------------------------- asteroids
 
 ## Everything about the asteroids of one cubic kilometer, as [number, position in it,
-## radius, a number for how it looks]. The ones that would be in the way of a gate or
-## a station are left out.
+## radius, a number for how it looks, the middle of its cluster]. The ones that would be in
+## the way of a gate or a station are left out.
 func rocks_in(cell: Vector3i) -> Array:
 	var middle := Place.new(cell, Vector3.ONE * 500.0)
 	var crowded := smoothstep(0.35, 0.75, _drift(CROWDED, middle, 7))
@@ -396,12 +405,12 @@ func rocks_in(cell: Vector3i) -> Array:
 	var rocks := []
 	for i in dice.randi_range(0, roundi(lerpf(LOOSE_ROCKS.x, LOOSE_ROCKS.y, crowded))):
 		var at := Vector3(dice.randf(), dice.randf(), dice.randf()) * Place.KILOMETER
-		rocks.append([rocks.size(), at, pow(dice.randf(), 1.6) * 60.0 + 8.0, dice.randi()])
+		rocks.append([rocks.size(), at, pow(dice.randf(), 1.6) * 60.0 + 8.0, dice.randi(), at])
 	if dice.randf() < lerpf(CLUSTER_CHANCE.x, CLUSTER_CHANCE.y, crowded):
 		var center := Vector3(dice.randf(), dice.randf(), dice.randf()) * Place.KILOMETER
 		for i in dice.randi_range(CLUSTER_ROCKS.x, CLUSTER_ROCKS.y):
 			var direction := Vector3(dice.randfn(), dice.randfn() * 0.55, dice.randfn()).normalized()
-			rocks.append([rocks.size(), center + direction * dice.randf() * CLUSTER_SIZE, pow(dice.randf(), 2.2) * 34.0 + 5.0, dice.randi()])
+			rocks.append([rocks.size(), center + direction * dice.randf() * CLUSTER_SIZE, pow(dice.randf(), 2.2) * 34.0 + 5.0, dice.randi(), center])
 	if rocks.is_empty():
 		return rocks
 	var near := _sites_around(middle, 2).filter(func(site: Site) -> bool: return middle.to(site.place).length() < 2600.0)
@@ -464,6 +473,7 @@ func go_to(place: Place) -> void:
 		if block:
 			block.queue_free()
 	_blocks.clear()
+	_rock_balls.clear()
 	_standing.clear()
 	_site_timer = 0.0
 	origin = Place.new(place.cell, (place.inside / STEP).round() * STEP)
@@ -482,6 +492,7 @@ func _look_around(here: Place) -> void:
 			if _blocks[cell]:
 				_blocks[cell].queue_free()
 			_blocks.erase(cell)
+			_rock_balls.clear()
 	_to_build.clear()
 	var found := []
 	var reach := ceili(BUILD_WITHIN / Place.KILOMETER)
@@ -507,21 +518,36 @@ func _gap(corner: Vector3) -> float:
 
 func _build(cell: Vector3i) -> void:
 	var gone: PackedInt32Array = broken.get(cell, PackedInt32Array())
-	var block: Node3D = null
+	var block: Block = null
 	for rock: Array in rocks_in(cell):
 		if gone.has(rock[0]):
 			continue
 		if block == null:
-			block = Node3D.new()
+			block = Block.new()
 			block.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			block.position = to_scene(Place.new(cell))
 		var asteroid: Asteroid = ASTEROID.instantiate()
 		asteroid.setup(cell, rock[0], rock[2], rock[3])
 		asteroid.position = rock[1]
 		block.add_child(asteroid)
+		var reach: float = rock[1].distance_to(rock[4]) + rock[2] * Asteroid.BUMP
+		block.balls[rock[4]] = maxf(block.balls.get(rock[4], 0.0), reach)
 	if block:
 		add_child(block)
+		_rock_balls.clear()
 	_blocks[cell] = block
+
+
+## A ball around each rock that is built, as its middle and its radius. All the rocks of
+## a cluster have one together. The fog needs this, see SpaceFog.
+func rock_balls() -> PackedVector4Array:
+	if _rock_balls.is_empty():
+		for block: Block in _blocks.values():
+			if block:
+				for middle: Vector3 in block.balls:
+					var at := block.position + middle
+					_rock_balls.append(Vector4(at.x, at.y, at.z, block.balls[middle]))
+	return _rock_balls.duplicate()
 
 
 # --------------------------------------------------------------- fog and light

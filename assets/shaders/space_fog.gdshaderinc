@@ -6,6 +6,8 @@
 //
 // There are two versions of this, see space_fog.gdshader and space_fog_simple.gdshader.
 // To use it, put world/space_fog.tscn inside a camera.
+//
+// With FIND_THINGS defined, this also works out where something may be in the fog.
 
 #include "res://assets/shaders/color.gdshaderinc"
 #include "res://assets/shaders/fog.gdshaderinc"
@@ -22,6 +24,47 @@ uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nea
 varying vec3 clouds;
 // The way from the camera through this point of the picture is (ray, -1).
 varying vec2 ray;
+
+#ifdef FIND_THINGS
+// Radius of the blur, as a share of the picture's height.
+uniform float blur_size : hint_range(0.0, 0.1) = 0.034;
+// Where there are solid things: the middle of a ball around each of them, and its radius.
+// world/space_fog.gd takes care of this.
+uniform vec4 things[256];
+// How many there are. Below zero nobody has counted them, so they can be anywhere.
+uniform int thing_count = -1;
+
+// Above zero where there may be something in the fog.
+varying float occupied;
+
+// The blur starts to mix in things from here on, so that there is no hard edge.
+const float BLUR_START = FOG_START * 0.96;
+
+// The mesh in world/space_fog.tscn is a grid of this many cells.
+const vec2 CELLS = vec2(96.0, 54.0);
+
+// Whether something in the fog is so close to a point of the grid that its blur reaches a
+// pixel around this point. The slope is below zero where a renderer draws upside down.
+bool is_occupied(vec3 camera, vec3 dir, vec2 slope) {
+	float reach = 2.0 * blur_size * abs(slope.y) + length(slope / CELLS);
+	float reach_cos = cos(reach);
+	float reach_sin = sin(reach);
+	for (int i = 0; i < thing_count; i++) {
+		vec3 way = things[i].xyz - camera;
+		float away = length(way);
+		float size = things[i].w;
+		if (away + size > BLUR_START && away - size < FOG_END) {
+			// Is the angle to its middle smaller than how big it looks, plus the reach?
+			float size_sin = min(size / away, 1.0);
+			float size_cos = sqrt(1.0 - size_sin * size_sin);
+			if (dot(dir, way) > away * (size_cos * reach_cos - size_sin * reach_sin)) {
+				return true;
+			}
+		}
+	}
+	return thing_count < 0;
+}
+#endif
 
 // Slow, soft clouds. They depend only on the direction, so distant things fade
 // into exactly the same color as the empty fog behind them.
@@ -42,7 +85,11 @@ vec3 fog_color(vec3 dir, float time) {
 void vertex() {
 	vec2 slope = 1.0 / vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]);
 	ray = VERTEX.xy * slope;
-	clouds = fog_color(normalize((INV_VIEW_MATRIX * vec4(ray, -1.0, 0.0)).xyz), TIME);
+	vec3 dir = normalize((INV_VIEW_MATRIX * vec4(ray, -1.0, 0.0)).xyz);
+	clouds = fog_color(dir, TIME);
+#ifdef FIND_THINGS
+	occupied = is_occupied(INV_VIEW_MATRIX[3].xyz, dir, slope) ? 1.0 : 0.0;
+#endif
 	// Every point of the grid is exactly where the fog begins. So the graphics card leaves
 	// out whatever is closer, like the cockpit, and that takes no time at all.
 	vec4 begin = PROJECTION_MATRIX * vec4(0.0, 0.0, -FOG_START / length(vec3(ray, 1.0)), 1.0);

@@ -10,6 +10,8 @@ const MESHES: Array[Mesh] = [
 	preload("res://assets/models/asteroid_4.obj"),
 	preload("res://assets/models/asteroid_5.obj"),
 ]
+## How far the highest bump of all of them sticks out, for a radius of one.
+const BUMP := 1.46
 
 ## Rocks bigger than this shrug off gunfire.
 const BREAKABLE_RADIUS := 11.0

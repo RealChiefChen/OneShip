@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Material" path="res://world/space_fog_material.tres" id="1"]
+[ext_resource type="Script" path="res://world/space_fog.gd" id="2"]
 
 [sub_resource type="QuadMesh" id="Mesh"]
 flip_faces = true
@@ -15,3 +16,4 @@ cast_shadow = 0
 extra_cull_margin = 16384.0
 custom_aabb = AABB(-10000, -10000, -10000, 20000, 20000, 20000)
 mesh = SubResource("Mesh")
+script = ExtResource("2")

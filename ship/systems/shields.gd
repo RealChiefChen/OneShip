@@ -73,7 +73,6 @@ func _balance() -> void:
 func _toggle() -> void:
 	if from_station(Roles.GUNNER):
 		raised = not raised
-		ship.intercom.notice("Shields %s." % ("raised" if raised else "LOWERED"), Roles.GUNNER)
 		changed()
 
 
@@ -95,7 +94,7 @@ func absorb(facing: int, amount: float) -> float:
 	return amount - soaked
 
 
-func on_new_sector() -> void:
+func on_arrival() -> void:
 	_fill(CAPACITY * 0.5)
 
 

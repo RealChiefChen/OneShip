@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://ship/systems/damage_control.gd" id="13"]
 [ext_resource type="Script" path="res://ship/systems/engines.gd" id="14"]
 [ext_resource type="Script" path="res://ship/systems/sensors.gd" id="15"]
-[ext_resource type="Script" path="res://ship/systems/intercom.gd" id="16"]
+[ext_resource type="Script" path="res://ship/systems/hyperdrive.gd" id="16"]
 [ext_resource type="Script" path="res://ship/systems/power_grid.gd" id="17"]
 [ext_resource type="Script" path="res://ship/systems/minigun.gd" id="18"]
 [ext_resource type="PackedScene" path="res://assets/models/minigun.glb" id="19"]
@@ -103,7 +103,7 @@ script = ExtResource("14")
 [node name="Sensors" type="Node" parent="."]
 script = ExtResource("15")
 
-[node name="Intercom" type="Node" parent="."]
+[node name="Hyperdrive" type="Node" parent="."]
 script = ExtResource("16")
 
 [node name="PowerGrid" type="Node" parent="."]

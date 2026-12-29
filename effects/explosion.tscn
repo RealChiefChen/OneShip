@@ -44,6 +44,7 @@ lifetime = 1.5
 one_shot = true
 explosiveness = 1.0
 randomness = 0.4
+local_coords = true
 mesh = SubResource("DebrisMesh")
 direction = Vector3(0, 1, 0)
 spread = 180.0

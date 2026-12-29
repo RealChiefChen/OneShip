@@ -77,10 +77,10 @@ func _steer(new_turn: Vector3, new_throttle: float, boost: bool, brake: bool) ->
 func on_vacated(role: int) -> void:
 	# The ship keeps its speed but stops turning when nobody is at the helm.
 	if role == Roles.PILOT:
-		_let_go()
+		let_go()
 
 
-func on_new_sector() -> void:
+func on_arrival() -> void:
 	_spin = Vector3.ZERO
 	ship.velocity = Vector3.ZERO
 
@@ -88,7 +88,7 @@ func on_new_sector() -> void:
 func simulate(delta: float) -> void:
 	_since_heard += delta
 	if _since_heard > SILENCE:
-		_let_go()
+		let_go()
 	if not has_power():
 		turn = Vector3.ZERO
 	braking = _brake_wanted and has_power()
@@ -102,12 +102,20 @@ func simulate(delta: float) -> void:
 		_crash(collision)
 
 
-## Without this the ship would speed up forever while nobody is steering.
-func _let_go() -> void:
+## Host only: nobody is steering any more. Without this the ship would speed up forever.
+func let_go() -> void:
 	turn = Vector3.ZERO
 	throttle = 0.0
 	_boost_wanted = false
 	_brake_wanted = false
+
+
+## Host only: a space station takes over.
+func hand_over() -> void:
+	let_go()
+	_spin = Vector3.ZERO
+	boosting = false
+	braking = false
 
 
 func _turn_nose(delta: float) -> void:

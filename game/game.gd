@@ -8,6 +8,10 @@ extends Node3D
 ##   - One-off events (something appeared, exploded, fired) as they happen.
 ## The other players draw what they receive a tenth of a second late, which
 ## leaves room to blend smoothly between updates.
+##
+## Space has no end, but positions in a 3D scene are only exact near its middle. So
+## the ship stays there and everything else moves. See Universe. Every player has their
+## own middle, so each position that is sent comes with the origin it was measured from.
 
 const MOTION_EVERY := 2   # physics ticks between movement updates
 const SYSTEMS_EVERY := 6  # physics ticks between ship system updates
@@ -22,14 +26,16 @@ const ENTITY_SCENES := {
 	"hostile_torpedo": "res://projectiles/hostile_torpedo.tscn",
 	"supply_pod": "res://world/supply_pod.tscn",
 	"jump_gate": "res://world/jump_gate.tscn",
+	"space_station": "res://world/space_station.tscn",
 }
+const DOCKING_VIEW := preload("res://ui/docking_view.tscn")
 
 ## The mission being played, or null.
 static var current: Game
 
 ## True while time is stopped. See request_pause().
 var frozen := false
-## True while the pause menu or chat box is open, so stations ignore input.
+## True while the pause menu is open, so stations ignore input.
 var input_blocked := false
 ## Set by the host to send the ship's systems at once. See ShipSystem.changed().
 var systems_changed := false
@@ -41,12 +47,16 @@ var _holders := PackedInt32Array([0, 0, 0, 0, 0])
 var _tick := 0
 var _time := 0.0                  # host: mission clock. Others: the moment being drawn.
 var _newest_time := 0.0
+## How often the ship has appeared somewhere else. Movement from before that is ignored.
+var _arrivals := 0
 var _station: Station
+## Replaces the station while the ship is docked.
+var _docking_view: DockingView
 var _shown_role := Roles.NONE
 var _engine_sound := 0.0
 
 @onready var ship: PlayerShip = $PlayerShip
-@onready var sector: Sector = $Sector
+@onready var universe: Universe = $Universe
 @onready var mission: Mission = $Mission
 @onready var bolts: Bolts = $Bolts
 @onready var effects: Effects = $Effects
@@ -86,9 +96,14 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
+	_stay_in_the_middle()
+	ship.remember()
+	for item: Contact in _entities.values():
+		item.remember()
 	_time += delta
 	ship.simulate(delta)
 	mission.simulate(delta)
+	universe.simulate(delta)
 	_tick += 1
 	if _tick % MOTION_EVERY == 0:
 		_send_motion()
@@ -98,6 +113,8 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_engine_sound(delta)
+	if (_docking_view != null) != mission.is_docked():
+		_show_station()
 	if multiplayer.is_server():
 		return
 	# Follow the host's clock a little behind, correcting gently for drift.
@@ -108,6 +125,21 @@ func _process(delta: float) -> void:
 	for item: Contact in _entities.values():
 		if item.moves:
 			item.follow(_time)
+	_stay_in_the_middle()
+
+
+## Moves everything back when the ship has got too far from the middle of the scene.
+## The host does this before anything else happens in a physics step, so that nobody
+## can see it.
+func _stay_in_the_middle() -> void:
+	var by := universe.recenter(ship.global_position)
+	if by == Vector3.ZERO:
+		return
+	ship.shift(by)
+	for item: Contact in _entities.values():
+		item.shift(by)
+	bolts.shift(by)
+	effects.shift(by)
 
 
 # ----------------------------------------------------- finding things out
@@ -134,7 +166,7 @@ func hostiles() -> Array[Contact]:
 func spawn(key: String, where: Transform3D, extra := {}) -> Contact:
 	_next_id += 1
 	var id := _next_id
-	broadcast(self, &"_spawn", [id, key, where, randf_range(0.12, 0.88), extra])
+	broadcast(self, &"_spawn", [id, key, universe.origin.cell, universe.origin.inside, where, randf_range(0.12, 0.88), extra])
 	return _entities[id]
 
 
@@ -143,11 +175,12 @@ func despawn(gone: Contact, exploded: bool) -> void:
 	if not _entities.has(gone.id):
 		return
 	ship.sensors.forget(gone.id)
-	broadcast(self, &"_despawn", [gone.id, gone.position, exploded])
+	broadcast(self, &"_despawn", [gone.id, universe.origin.cell, universe.origin.inside, gone.position, exploded])
 
 
+## `cell` and `inside` are the origin that the position was measured from.
 @rpc("authority", "reliable")
-func _spawn(id: int, key: String, where: Transform3D, frequency: float, extra: Dictionary) -> void:
+func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transform3D, frequency: float, extra: Dictionary) -> void:
 	var body: Node3D = load(ENTITY_SCENES[key]).instantiate()
 	var new_contact: Contact = body.get_node("Contact")
 	new_contact.id = id
@@ -155,19 +188,20 @@ func _spawn(id: int, key: String, where: Transform3D, frequency: float, extra: D
 	new_contact.frequency = frequency
 	new_contact.setup = extra
 	body.name = "%s_%d" % [key, id]
+	where.origin += universe.offset_from(cell, inside)
 	body.transform = where
 	_entities[id] = new_contact
 	_entity_root.add_child(body)
 
 
 @rpc("authority", "reliable")
-func _despawn(id: int, at: Vector3, exploded: bool) -> void:
+func _despawn(id: int, cell: Vector3i, inside: Vector3, at: Vector3, exploded: bool) -> void:
 	var gone := contact(id)
 	if gone == null:
 		return
 	_entities.erase(id)
 	if exploded and gone.blast > 0.0:
-		effects.show_explosion(at, gone.blast)
+		effects.show_explosion(at + universe.offset_from(cell, inside), gone.blast)
 	gone.body.queue_free()
 
 
@@ -195,14 +229,17 @@ func _loaded() -> void:
 		return
 	var entities := []
 	for item: Contact in _entities.values():
-		entities.append([item.id, item.scene_key, item.body.global_transform, item.frequency, item.setup])
+		entities.append([item.id, item.scene_key, universe.origin.cell, universe.origin.inside, item.body.global_transform, item.frequency, item.setup])
+	var place := universe.place_of(ship.global_position)
 	_receive_world.rpc_id(id, {
-		"sector": sector.number,
-		"seed": sector.sector_seed,
-		"broken": sector.broken,
+		"seed": universe.world_seed,
+		"broken": universe.broken,
+		"arrivals": _arrivals,
+		"cell": place.cell,
+		"inside": place.inside,
+		"facing": ship.global_basis,
 		"entities": entities,
 		"systems": _capture_systems(),
-		"messages": ship.intercom.history.slice(-8),
 	})
 	_players_ready.append(id)
 
@@ -210,24 +247,22 @@ func _loaded() -> void:
 ## Everything a player needs to know when they arrive.
 @rpc("authority", "reliable")
 func _receive_world(world: Dictionary) -> void:
-	enter_sector(world.sector, world.seed)
-	for index: int in world.broken:
-		sector.break_asteroid(index)
+	universe.world_seed = world.seed
+	universe.broken = world.broken
+	_receive_systems(world.systems)
+	arrive(world.arrivals, world.cell, world.inside, world.facing)
 	for item: Array in world.entities:
 		_spawn.callv(item)
-	_receive_systems(world.systems)
-	for message: Dictionary in world.messages:
-		ship.intercom.deliver(message)
 	if mission.is_over():
-		hud.show_result(mission.phase == Mission.Phase.WON)
+		hud.show_result()
 
 
-## Packed as plain numbers to keep it small: time, ship position, rotation and
-## velocity, then id, position and rotation for each moving object.
+## Packed as plain numbers to keep it small: ship position, rotation and velocity,
+## then id, position and rotation for each moving object.
 func _send_motion() -> void:
 	if _players_ready.is_empty():
 		return
-	var data := PackedFloat32Array([_time])
+	var data := PackedFloat32Array()
 	_pack(data, ship.global_position, ship.global_basis.get_rotation_quaternion())
 	data.append_array([ship.velocity.x, ship.velocity.y, ship.velocity.z])
 	for item: Contact in _entities.values():
@@ -235,17 +270,20 @@ func _send_motion() -> void:
 			data.append(item.id)
 			_pack(data, item.body.global_position, item.body.global_basis.get_rotation_quaternion())
 	for id in _players_ready:
-		_receive_motion.rpc_id(id, data)
+		_receive_motion.rpc_id(id, _time, _arrivals, universe.origin.cell, universe.origin.inside, data)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 2)
-func _receive_motion(data: PackedFloat32Array) -> void:
-	_newest_time = data[0]
-	ship.receive_motion(_newest_time, _unpack_position(data, 1), _unpack_rotation(data, 4), _unpack_position(data, 8))
-	for i in range(11, data.size() - 7, 8):
+func _receive_motion(time: float, arrivals: int, cell: Vector3i, inside: Vector3, data: PackedFloat32Array) -> void:
+	if arrivals != _arrivals:
+		return  # from before a jump, or from after one that we have not heard of yet
+	_newest_time = time
+	var offset := universe.offset_from(cell, inside)
+	ship.receive_motion(time, _unpack_position(data, 0) + offset, _unpack_rotation(data, 3), _unpack_position(data, 7))
+	for i in range(10, data.size() - 7, 8):
 		var item := contact(int(data[i]))
 		if item:
-			item.receive_motion(_newest_time, _unpack_position(data, i + 1), _unpack_rotation(data, i + 4))
+			item.receive_motion(time, _unpack_position(data, i + 1) + offset, _unpack_rotation(data, i + 4))
 
 
 func _send_systems() -> void:
@@ -285,16 +323,22 @@ func _unpack_rotation(data: PackedFloat32Array, i: int) -> Quaternion:
 
 # ---------------------------------------------------------- mission events
 
+## Host only: the ship appears somewhere else, for everyone.
+func move_ship_to(place: Place, facing: Basis) -> void:
+	broadcast(self, &"arrive", [_arrivals + 1, place.cell, place.inside, facing])
+
+
+## Leaves everything behind and builds the world around the new place.
 @rpc("authority", "reliable")
-func enter_sector(number: int, new_seed: int) -> void:
+func arrive(arrivals: int, cell: Vector3i, inside: Vector3, facing: Basis) -> void:
+	_arrivals = arrivals
 	for item: Contact in _entities.values():
 		item.body.queue_free()
 	_entities.clear()
 	bolts.clear()
-	sector.build(number, new_seed)
-	ship.clear_motion()
-	if multiplayer.is_server():
-		ship.arrive()
+	var place := Place.new(cell, inside)
+	universe.go_to(place)
+	ship.arrive(Transform3D(facing, universe.to_scene(place)))
 	hud.flash(Color(0.75, 0.9, 1.0), 1.4)
 
 
@@ -309,16 +353,27 @@ func play_sound(sound: String) -> void:
 	Sfx.play(sound)
 
 
+## Asks the station to let the ship go. Everybody in the crew may do that.
+func undock() -> void:
+	_request_undock.rpc_id(1)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_undock() -> void:
+	if Net.crew.has(multiplayer.get_remote_sender_id()):
+		mission.undock()
+
+
 ## Host only.
-func end_mission(won: bool) -> void:
+func end_mission() -> void:
 	_send_systems()
-	broadcast(self, &"_show_result", [won])
+	broadcast(self, &"_show_result", [])
 
 
 @rpc("authority", "reliable")
-func _show_result(won: bool) -> void:
-	await get_tree().create_timer(0.5 if won else 2.5).timeout
-	hud.show_result(won)
+func _show_result() -> void:
+	await get_tree().create_timer(2.5).timeout
+	hud.show_result()
 
 
 # ---------------------------------------------------------------- pausing
@@ -379,11 +434,21 @@ func _on_crew_changed() -> void:
 		_show_station.call_deferred()
 
 
+## Shows the player's own station, or the view from outside while the ship is docked.
 func _show_station() -> void:
 	if _station:
 		_station.queue_free()
 		_station = null
-	if _shown_role != Roles.NONE:
+	var docked := mission.is_docked()
+	if docked and _docking_view == null:
+		_docking_view = DOCKING_VIEW.instantiate()
+		add_child(_docking_view)
+		hud.change_scene()
+	elif not docked and _docking_view:
+		_docking_view.queue_free()
+		_docking_view = null
+		hud.change_scene()
+	if not docked and _shown_role != Roles.NONE:
 		_station = load(Roles.STATION_SCENES[_shown_role]).instantiate()
 		_station_root.add_child(_station)
 
@@ -392,5 +457,7 @@ func _update_engine_sound(delta: float) -> void:
 	var effort := ship.helm.effort() * ship.engines.thrust() * (1.5 if ship.helm.boosting else 1.0)
 	_engine_sound = move_toward(_engine_sound, effort, delta * 2.0)
 	Sfx.loop("engine", not ship.destroyed, -22.0 + 7.0 * _engine_sound, 0.75 + 0.35 * _engine_sound)
+	# The hyperdrive hums higher and higher while it charges.
+	Sfx.loop("hyperdrive", ship.hyperdrive.charging and ship.hyperdrive.has_full_power(), -19.0 + 5.0 * ship.hyperdrive.charge, 0.7 + 0.9 * ship.hyperdrive.charge)
 	Sfx.loop("vent", ship.engines.coolant > 0.0 and ship.engines.venting.has(1), -17.0)
 	Sfx.loop("alarm", _shown_role == Roles.ENGINEER and not mission.is_over() and ship.damage_control.sections[ship.damage_control.weakest()] < 25.0, -20.0)

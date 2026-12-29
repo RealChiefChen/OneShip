@@ -6,7 +6,7 @@ extends Station
 
 const SEND_INTERVAL := 1.0 / 15.0
 const TUNE_SPEED := 0.34
-const MAX_ROWS := 10
+const MAX_ROWS := 14
 
 var _selected := 0
 var _send_timer := 0.0
@@ -72,14 +72,13 @@ func update(delta: float, active: bool) -> void:
 
 # --------------------------------------------------------------- contacts
 
-## What the sensors can see: the beacon first, then the nearest.
+## What the sensors can see: beacons first, then everything else. The nearest come first.
 func _visible_contacts() -> Array[Contact]:
 	var found := game.contacts().filter(func(c: Contact) -> bool:
 		return c.kind != Contact.Kind.FRIENDLY and ship.sensors.can_detect(c))
 	found.sort_custom(func(a: Contact, b: Contact) -> bool:
-		var a_gate := a.kind == Contact.Kind.GATE
-		if a_gate != (b.kind == Contact.Kind.GATE):
-			return a_gate
+		if a.is_beacon() != b.is_beacon():
+			return a.is_beacon()
 		return a.distance_to_ship() < b.distance_to_ship())
 	return found
 
@@ -103,16 +102,17 @@ func _update_list() -> void:
 
 func _update_gauges() -> void:
 	var sensors := ship.sensors
-	var gate := game.contact(game.mission.gate_id)
+	var known := game.contacts().filter(sensors.is_identified)
 	%SensorPower.value = ship.power.level(Roles.COMMS) * 100.0
-	%Clarity.value = ship.intercom.clarity() * 100.0
+	var here := game.universe.place_of(ship.global_position).cell
+	%Position.text = "%d, %d, %d km" % [here.x, here.y, here.z]
 	%Range.text = "%.1f km" % (sensors.detection_range() / 1000.0)
-	%GateFound.on = gate != null and sensors.is_identified(gate)
+	%GateFound.on = known.any(func(c: Contact) -> bool: return c.kind == Contact.Kind.GATE)
+	%StationFound.on = known.any(func(c: Contact) -> bool: return c.kind == Contact.Kind.STATION)
 	%HelmMarker.on = not sensors.nav_targets.is_empty()
 	%HelmMarker.label = "Helm: %d" % sensors.nav_targets.size()
 	%GunnerTarget.on = not sensors.fire_targets.is_empty()
 	%GunnerTarget.label = "Gunner: %d" % sensors.fire_targets.size()
-	%Static.on = ship.intercom.clarity() < 0.995
 
 
 func _update_details() -> void:
@@ -120,8 +120,8 @@ func _update_details() -> void:
 	var sensors := ship.sensors
 	var known := contact != null and sensors.is_identified(contact)
 	var scanning := contact != null and not known
-	# The beacon can be heard from anywhere, but only the scan shows where it is.
-	var located := known or (scanning and contact.kind != Contact.Kind.GATE)
+	# A beacon can be heard from far away, but only the scan shows where it is.
+	var located := known or (scanning and not contact.is_beacon())
 	%ToHelm.disabled = not located
 	%ToGunner.disabled = contact == null or not sensors.can_send_to_gunner(contact)
 	%ToHelm.lit = contact != null and sensors.nav_targets.has(contact.id)
@@ -156,7 +156,7 @@ func _update_position(contact: Contact) -> void:
 		return
 	var away := contact.position - ship.global_position
 	var local := ship.global_basis.inverse() * away.normalized()
-	%Distance.text = "%d m" % roundi(contact.distance_to_ship())
+	%Distance.text = Console.meters(contact.distance_to_ship())
 	%Closing.text = "%d m/s" % roundi((ship.velocity - contact.velocity()).dot(away.normalized()))
 	%Bearing.text = "%03d°" % posmod(roundi(rad_to_deg(atan2(local.x, -local.z))), 360)
 	%Elevation.text = "%+d°" % roundi(rad_to_deg(asin(clampf(local.y, -1.0, 1.0))))

@@ -72,6 +72,7 @@ mouse_filter = 2
 script = ExtResource("2")
 vertical = true
 gap = 3.0
+show_scale = true
 
 [node name="Add" type="BaseButton" parent="Column/Row"]
 unique_name_in_owner = true

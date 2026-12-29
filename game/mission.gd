@@ -1,29 +1,38 @@
 class_name Mission
 extends SyncedNode
-## The journey home: find the jump gate, fly into it, jump, repeat. The host runs
-## this and everyone else watches it.
+## What the ship is up to: flying around freely, jumping somewhere else, or docked at
+## a space station. The host runs this and everyone else watches it.
+##
+## There is no finish line. The crew flies wherever it likes until the ship is lost.
 
 enum Phase {
-	SEARCH,  ## The gate has not been scanned yet. It works anyway if the ship flies in.
-	TRAVEL,  ## The gate is known. Fly there.
-	CHARGE,  ## Inside the gate, charging the jump drive. Skipped if CHARGE_TIME is 0.
-	JUMP,    ## Jumping to the next sector. Nothing can hurt the ship any more.
-	WON,
+	FLY,
+	CHARGE,   ## Inside a jump gate, charging the jump drive. Skipped if CHARGE_TIME is 0.
+	JUMP,     ## On the way somewhere else. Nothing can hurt the ship.
+	DOCKING,  ## A station has the ship and brings it in.
+	DOCKED,   ## Inside, until somebody in the crew presses a key.
+	LEAVING,  ## On the way out again.
 	LOST,
 }
 
-const SECTORS := 4
-## Seconds that the ship has to stay inside the gate to charge the jump drive, with
-## the helm at 100% power. At 0 it jumps as soon as it is inside, so the ambush at
-## the gate never comes.
+## Seconds that the ship has to stay inside a gate to charge the jump drive, with the
+## helm at 100% power. At 0 it jumps as soon as it is inside, so the ambush at the
+## gate never comes.
 const CHARGE_TIME := 0.0
-## How long the jump itself takes, while the screen turns white.
+## How long a jump takes, while the screen turns white.
 const JUMP_TIME := 2.6
 const FIRST_WAVE := 16.0
 const WAVE_INTERVAL := 38.0
 const MAX_HOSTILES := 100
+## Hostiles that are farther away than this have lost the ship. In a station it is
+## hidden, so they give up sooner.
+const LOST_TRACK := 4000.0
+const LOST_TRACK_DOCKED := 1200.0
+## How long the crew has to enjoy the view before a key press sends them off again.
+const SHORTEST_STAY := 1.0
 
-## Who attacks in each sector: [regular waves, ambush at the gate].
+## Who attacks, harder after every jump up to the last line: [regular waves, ambush at
+## a gate].
 const WAVES: Array = [
 	[["drone", "drone", "drone"], ["drone", "drone", "drone", "drone"]],
 	[["drone", "drone", "raider"], ["raider", "raider", "drone", "drone"]],
@@ -31,26 +40,63 @@ const WAVES: Array = [
 	[["gunship", "raider", "drone", "drone"], ["gunship", "gunship", "raider", "drone", "drone"]],
 ]
 
-var phase := Phase.SEARCH
-var sector := 1
+var phase := Phase.FLY
+## Seconds since this phase began.
+var clock := 0.0
 ## How far the jump drive is charged, 0 to 1.
 var charge := 0.0
+## The gate that the ship is in, or 0.
+var gate_id := 0
+## The station that has the ship, or 0.
+var dock_id := 0
+## For the results screen.
+var jumps := 0
+var visits := 0
 var kills := 0
+var distance := 0.0
 ## Mission time in seconds.
 var elapsed := 0.0
-var gate_id := 0
+
+## The same as `clock`, but it runs evenly for everyone. For animations.
+var shown_clock := 0.0
 
 var _wave_timer := FIRST_WAVE
-var _ambush_sent := false
-var _jump_timer := 0.0
+var _tidy_timer := 0.0
+## Where the jump leads, and which way the ship will be facing.
+var _target: Place
+var _target_facing := Basis.IDENTITY
+## How the ship came in, as seen from the station.
+var _entry := Transform3D.IDENTITY
+var _entry_velocity := Vector3.ZERO
+var _shown_phase := Phase.FLY
 
 
 func synced() -> Array[StringName]:
-	return [&"phase", &"sector", &"charge", &"kills", &"elapsed", &"gate_id"]
+	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"elapsed"]
+
+
+func _process(delta: float) -> void:
+	if _shown_phase != phase:
+		_shown_phase = phase
+		shown_clock = clock
+	shown_clock += delta
+	var error := clock - shown_clock
+	shown_clock += error if absf(error) > 0.5 else error * minf(1.0, delta * 2.0)
 
 
 func is_over() -> bool:
-	return phase == Phase.WON or phase == Phase.LOST
+	return phase == Phase.LOST
+
+
+## True while a space station has the ship. The crew's stations are off, and everyone
+## watches from outside.
+func is_docked() -> bool:
+	return phase in [Phase.DOCKING, Phase.DOCKED, Phase.LEAVING]
+
+
+## Nothing can hurt the ship while it is jumping or in a station.
+func is_safe() -> bool:
+	return phase == Phase.JUMP or is_docked()
 
 
 ## How strong the opposition is. Small crews face fewer and weaker attackers.
@@ -63,100 +109,161 @@ func damage_scale() -> float:
 	return lerpf(0.6, 1.0, threat())
 
 
-# --------------------------------------------------------- host: the story
+# --------------------------------------------------------- host: flying around
 
 func begin() -> void:
-	_enter_sector(1)
+	var game := Game.current
+	game.universe.world_seed = Net.world_number()
+	var start := game.universe.start()
+	_arrive(start[0], start[1])
 
 
 func simulate(delta: float) -> void:
 	if is_over():
 		return
 	elapsed += delta
-	if phase == Phase.JUMP:
-		_jump_timer -= delta
-		if _jump_timer <= 0.0:
-			if sector >= SECTORS:
-				phase = Phase.WON
-				Game.current.end_mission(true)
-			else:
-				_enter_sector(sector + 1)
-		return
-
-	var gate := Game.current.contact(gate_id)
-	if gate == null:
-		return
-	if phase == Phase.SEARCH and Game.current.ship.sensors.is_identified(gate):
-		phase = Phase.TRAVEL
-	if phase in [Phase.SEARCH, Phase.TRAVEL] and gate.distance_to_ship() < JumpGate.RADIUS:
-		if CHARGE_TIME > 0.0:
-			_start_charging()
-		else:
-			_jump()
-	elif phase == Phase.CHARGE:
-		_charge_drive(gate, delta)
-	if phase != Phase.JUMP:
-		_run_waves(delta)
+	clock += delta
+	match phase:
+		Phase.JUMP:
+			if clock >= JUMP_TIME:
+				jumps += 1
+				_arrive(_target, _target_facing)
+		Phase.DOCKING, Phase.DOCKED, Phase.LEAVING:
+			_stay_in_station(delta)
+		_:
+			distance += Game.current.ship.velocity.length() * delta
+			_look_for_gates(delta)
+			if phase == Phase.FLY:
+				_look_for_stations(delta)
+			if phase in [Phase.FLY, Phase.CHARGE]:
+				_run_waves(delta)
+	_tidy_up(delta)
 
 
 func ship_lost() -> void:
-	phase = Phase.LOST
-	Game.current.end_mission(false)
+	_go_on_to(Phase.LOST)
+	Game.current.end_mission()
 
 
-func _start_charging() -> void:
-	phase = Phase.CHARGE
-	if not _ambush_sent:
-		_ambush_sent = true
-		_send_wave(WAVES[sector - 1][1])
-		Game.current.ship.intercom.notice("Jump drive charging. Hostiles closing in!")
+func _go_on_to(next: Phase) -> void:
+	phase = next
+	clock = 0.0
+	Game.current.systems_changed = true
+
+
+## The ship appears somewhere, at rest.
+func _arrive(place: Place, facing: Basis) -> void:
+	charge = 0.0
+	gate_id = 0
+	dock_id = 0
+	_wave_timer = FIRST_WAVE
+	_go_on_to(Phase.FLY)
+	Game.current.move_ship_to(place, facing)
+
+
+# ------------------------------------------------------------- host: jumping
+
+func _look_for_gates(delta: float) -> void:
+	var game := Game.current
+	for contact in game.contacts():
+		if contact.kind == Contact.Kind.GATE and (contact.body as JumpGate).is_entered_by(game.ship, delta):
+			if CHARGE_TIME <= 0.0:
+				_jump_through(contact)
+			elif phase == Phase.FLY:
+				gate_id = contact.id
+				_go_on_to(Phase.CHARGE)
+				_send_wave(WAVES[mini(jumps, WAVES.size() - 1)][1])
+			break
+	if phase == Phase.CHARGE:
+		_charge_drive(game.contact(gate_id), delta)
 
 
 func _charge_drive(gate: Contact, delta: float) -> void:
-	if gate.distance_to_ship() > JumpGate.RADIUS * 1.15:
-		phase = Phase.TRAVEL if Game.current.ship.sensors.is_identified(gate) else Phase.SEARCH
+	if gate == null or gate.distance_to_ship() > JumpGate.RADIUS * 1.15:
+		_go_on_to(Phase.FLY)
 		return
 	charge += delta / CHARGE_TIME * Game.current.ship.power.level(Roles.PILOT)
 	if charge >= 1.0:
-		_jump()
+		_jump_through(gate)
 
 
-func _jump() -> void:
+## Comes out in front of the gate at the other end.
+func _jump_through(gate: Contact) -> void:
+	var other := Game.current.universe.gate_beyond(gate.setup.region)
+	gate_id = gate.id
+	_jump(other.place.moved(other.facing.z * JumpGate.EXIT), Basis.looking_at(other.facing.z))
+
+
+## The hyperdrive takes the ship this many kilometers the way its nose points. See
+## Hyperdrive.
+func hyperjump(kilometers: float) -> void:
+	var game := Game.current
+	var nose := -game.ship.global_basis.z
+	var there := game.universe.place_of(game.ship.global_position).moved(nose * kilometers * Place.KILOMETER)
+	_jump(game.universe.room_near(there), game.ship.global_basis)
+
+
+func _jump(to: Place, facing: Basis) -> void:
 	charge = 1.0
-	phase = Phase.JUMP
-	_jump_timer = JUMP_TIME
+	_target = to
+	_target_facing = facing
+	_go_on_to(Phase.JUMP)
 	Game.current.broadcast(Game.current, &"start_jump", [])
 
 
-func _enter_sector(number: int) -> void:
-	sector = number
-	phase = Phase.SEARCH
-	charge = 0.0
-	_ambush_sent = false
-	_wave_timer = FIRST_WAVE
-	var game := Game.current
-	game.broadcast(game, &"enter_sector", [number, randi()])
-	var gate_facing := Basis.looking_at(game.sector.gate_position.normalized())
-	gate_id = game.spawn("jump_gate", Transform3D(gate_facing, game.sector.gate_position)).id
-	_drop_supplies()
-	game.ship.intercom.notice("Gate beacon detected.", Roles.COMMS)
+# ------------------------------------------------------------- host: docking
+
+func _look_for_stations(delta: float) -> void:
+	var ship := Game.current.ship
+	for contact in Game.current.contacts():
+		if contact.kind == Contact.Kind.STATION and (contact.body as SpaceStation).is_entered_by(ship, delta):
+			var into_station := contact.body.global_transform.affine_inverse()
+			_entry = into_station * ship.global_transform
+			_entry_velocity = into_station.basis * ship.velocity
+			dock_id = contact.id
+			visits += 1
+			ship.helm.hand_over()
+			_go_on_to(Phase.DOCKING)
+			return
 
 
-## Hides three supply pods off to the sides of the route.
-func _drop_supplies() -> void:
-	var gate := Game.current.sector.gate_position
-	var sideways := gate.normalized().cross(Vector3.UP)
-	for i in 3:
-		var at := gate * randf_range(0.2 + i * 0.22, 0.34 + i * 0.22)
-		at += sideways * randf_range(140.0, 330.0) * (1.0 if randf() < 0.5 else -1.0) + Vector3.UP * randf_range(-90.0, 90.0)
-		Game.current.spawn("supply_pod", Transform3D(Basis.IDENTITY, at), {"contents": i})
+func _stay_in_station(delta: float) -> void:
+	var ship := Game.current.ship
+	var contact := Game.current.contact(dock_id)
+	var station := contact.body as SpaceStation
+	var before := ship.global_position
+	match phase:
+		Phase.DOCKING:
+			ship.global_transform = station.way_in(_entry, _entry_velocity, clock)
+			if clock >= SpaceStation.DOCK_TIME:
+				_go_on_to(Phase.DOCKED)
+		Phase.DOCKED:
+			ship.global_transform = station.berth()
+		Phase.LEAVING:
+			ship.global_transform = station.way_out(clock)
+			ship.helm.throttle = 0.6 if clock > SpaceStation.GLIDE_OUT_FROM else 0.0  # for the flames
+	ship.velocity = (ship.global_position - before) / delta
+	if phase == Phase.LEAVING and clock >= SpaceStation.LEAVE_TIME:
+		ship.velocity = station.global_basis.z * SpaceStation.EXIT_SPEED
+		ship.helm.throttle = 0.0
+		dock_id = 0
+		_wave_timer = maxf(_wave_timer, FIRST_WAVE)
+		_go_on_to(Phase.FLY)
 
+
+## Somebody in the crew pressed a key.
+func undock() -> void:
+	if phase == Phase.DOCKED and clock >= SHORTEST_STAY:
+		_go_on_to(Phase.LEAVING)
+
+
+# ------------------------------------------------------------- host: hostiles
 
 func _run_waves(delta: float) -> void:
 	_wave_timer -= delta
 	if _wave_timer <= 0.0:
 		_wave_timer = WAVE_INTERVAL
-		_send_wave(WAVES[sector - 1][0])
+		_send_wave(WAVES[mini(jumps, WAVES.size() - 1)][0])
 
 
 func _send_wave(types: Array) -> void:
@@ -165,9 +272,33 @@ func _send_wave(types: Array) -> void:
 	var count := mini(maxi(1, roundi(types.size() * threat())), room)
 	if count <= 0:
 		return
-	# Arrive together from one side, roughly ahead of the ship.
-	var ahead := -game.ship.global_basis.z
-	var from := (ahead + Vector3(randfn(0.0, 0.6), randfn(0.0, 0.3), randfn(0.0, 0.6))).normalized()
+	var from := _side_to_attack_from()
 	for i in count:
 		var at := game.ship.global_position + from * randf_range(650.0, 800.0) + Vector3(randfn(0.0, 40.0), randfn(0.0, 25.0), randfn(0.0, 40.0))
 		game.spawn(types[i % types.size()], Transform3D(Basis.looking_at(-from), at))
+
+
+## They arrive together from one side, roughly ahead of the ship, but not from inside
+## a space station.
+func _side_to_attack_from() -> Vector3:
+	var game := Game.current
+	var ahead := -game.ship.global_basis.z
+	var from := ahead
+	for attempt in 12:
+		from = (ahead + Vector3(randfn(0.0, 0.6), randfn(0.0, 0.3), randfn(0.0, 0.6)) * (1.0 + attempt * 0.4)).normalized()
+		var at := game.ship.global_position + from * 725.0
+		if game.contacts().all(func(c: Contact) -> bool: return c.kind != Contact.Kind.STATION or at.distance_to(c.body.to_global(Vector3(0, 0, -200))) > 450.0):
+			break
+	return from
+
+
+## Forgets hostiles that have lost the ship, so that they do not pile up behind it.
+func _tidy_up(delta: float) -> void:
+	_tidy_timer -= delta
+	if _tidy_timer > 0.0:
+		return
+	_tidy_timer = 1.0
+	var limit := LOST_TRACK_DOCKED if is_docked() else LOST_TRACK
+	for contact in Game.current.hostiles():
+		if contact.distance_to_ship() > limit:
+			Game.current.despawn(contact, false)

@@ -8,7 +8,7 @@ extends Control
 signal contact_clicked(id: int)
 
 ## How a contact is drawn: a dot until it has been scanned.
-enum { UNKNOWN, HOSTILE, GATE, SUPPLY }
+enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION }
 
 ## Seen from straight above, TILT would be 1 and RISE 0.
 const TILT := 0.76
@@ -29,7 +29,7 @@ static func color_of(contact: Contact) -> Color:
 	match symbol_of(contact):
 		HOSTILE:
 			return Color(1.0, 0.42, 0.34)
-		GATE:
+		GATE, STATION:
 			return Color(0.40, 0.95, 0.95)
 		SUPPLY:
 			return Color(1.0, 0.83, 0.40)
@@ -44,6 +44,8 @@ static func symbol_of(contact: Contact) -> int:
 			return HOSTILE
 		Contact.Kind.GATE:
 			return GATE
+		Contact.Kind.STATION:
+			return STATION
 	return SUPPLY
 
 
@@ -53,6 +55,9 @@ static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Colo
 			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, 6), at + Vector2(6, -5), at + Vector2(-6, -5)]), tint)
 		GATE:
 			canvas.draw_arc(at, 6.5, 0.0, TAU, 24, tint, 2.5, true)
+		STATION:
+			canvas.draw_rect(Rect2(at - Vector2(6, 5), Vector2(12, 10)), tint, false, 2.0)
+			canvas.draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), tint)
 		SUPPLY:
 			canvas.draw_rect(Rect2(at - Vector2(4.5, 4.5), Vector2(9, 9)), tint)
 		_:
@@ -109,7 +114,7 @@ func _draw() -> void:
 	for contact in game.contacts():
 		if contact.kind == Contact.Kind.FRIENDLY or not sensors.can_detect(contact):
 			continue
-		if contact.kind == Contact.Kind.GATE and not sensors.is_identified(contact):
+		if contact.is_beacon() and not sensors.is_identified(contact):
 			continue  # its position is what the scan is for
 		_draw_contact(contact, into_ship * contact.position / reach, middle, radius, font)
 

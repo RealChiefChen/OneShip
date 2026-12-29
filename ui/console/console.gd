@@ -82,6 +82,11 @@ static func leds(canvas: CanvasItem, rect: Rect2, share: float, tint: Color, cel
 		canvas.draw_rect(Rect2(rect.position + Vector2(i * step, 0), Vector2(step - 2.0, rect.size.y)), Color(tint, lerpf(0.14, 1.0, part)))
 
 
+## A distance, in kilometers if it is a long one.
+static func meters(distance: float) -> String:
+	return "%d m" % roundi(distance) if distance < 10000.0 else "%.1f km" % (distance / 1000.0)
+
+
 ## The color for a reading that is fine, or past one of its limits.
 static func reading_color(value: float, normal: Color, danger_above: float, danger_below: float) -> Color:
 	return DANGER if value > danger_above or value < danger_below else normal

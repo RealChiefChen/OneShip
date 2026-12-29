@@ -85,7 +85,7 @@ func _process(delta: float) -> void:
 	_screens.set_shader_parameter(&"effort", ship.helm.effort() * ship.engines.thrust() * (1.6 if ship.helm.boosting else 1.0))
 	_screens.set_shader_parameter(&"heats", Vector2(ship.engines.heat[0], ship.engines.heat[1]) / 100.0)
 
-	var body := ship.get_global_transform_interpolated().basis.orthonormalized()
+	var body := ship.shown().basis.orthonormalized()
 	_ball.set_shader_parameter(&"heading", body)
 	var target := ship.sensors.course()
 	_ball.set_shader_parameter(&"course", body.inverse() * ship.global_position.direction_to(target.screen_position()) if target else Vector3.ZERO)

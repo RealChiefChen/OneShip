@@ -1,8 +1,10 @@
 # OneShip
 
-A 3D co-op game for up to five players. Everyone is on the same ship, and each
-person runs one station: Pilot, Gunner, Engineer, Comms or Power. Find the jump
-gate in each of four sectors and fly into it to get home.
+A 3D co-op game for up to five players in a universe without an end. Everyone is on the
+same ship, and each person runs one station: Pilot, Gunner, Engineer, Comms or Power.
+Go wherever you like: dock at space stations, take jump gates, or let the hyperdrive
+throw you 10,000 km away. There is no finish line. See how far you get before the ship
+is lost.
 
 Made for **Godot 4.8**. Also tested on 4.4.1, 4.5.1, 4.6 and 4.7.
 
@@ -12,6 +14,11 @@ Made for **Godot 4.8**. Also tested on 4.4.1, 4.5.1, 4.6 and 4.7.
 2. One player clicks **Host a game**. The lobby shows an address.
 3. The others type that address and click **Join**.
 4. Everyone takes a station and the captain (the host) clicks **Launch**.
+
+**World seed:** the captain can type a number or a word in the lobby. The same seed
+always makes the same world, with every asteroid, station and gate in the same place.
+Without one, every mission gets a new random world. The menu (Esc) shows which one you
+are in.
 
 Everyone needs the same version of the project. To share it with people who do
 not have Godot, use **Project > Export** and send them the exported game.
@@ -28,15 +35,15 @@ taken, its holder is asked to swap. Players can also join in the middle of a mis
 
 | | Job | Controls |
 |---|---|---|
-| **Pilot** (F1) | Steer, dodge, fly into the jump gates, fire the mini gun | Mouse or arrows steer, X or middle click centers the stick, W/S throttle, A/D roll, left click or F mini gun, Shift boost, Space brake, C outside view |
+| **Pilot** (F1) | Steer, dodge, dock at stations, fly into jump gates, fire the mini gun | Mouse or arrows steer, X or middle click centers the stick, W/S throttle, A/D roll, left click or F mini gun, Shift boost, Space brake, C outside view |
 | **Gunner** (F2) | Aim the turrets and torpedoes, manage the shields | Mouse aims, left click fires, right click or F torpedo, Q switches between the top and bottom turret, Shift zoom, W/A/S/D strengthen one shield, X balance, R raise or lower, Tab frees the cursor for the buttons |
-| **Engineer** (F3) | Weld the hull, cool and restart the engines | W/S or 1-6 choose, Space weld, hold Q/E to vent an engine, R restart, drag the hologram to turn it |
-| **Comms** (F4) | Scan contacts, mark targets, keep the crew talking | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner |
+| **Engineer** (F3) | Weld the hull, cool and restart the engines, charge the hyperdrive | W/S or 1-6 choose, Space weld, hold Q/E to vent an engine, R restart, J hyperdrive, drag the hologram to turn it |
+| **Comms** (F4) | Find stations and gates, scan contacts, mark targets | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner |
 | **Power** (F5) | Share out the reactor's power, reset breakers | A/D choose a role, W/S give or take power, Q/E reactor output, arrows type a code |
 
-Everywhere: **G takes one bar of power from the Power station's own share**, Enter
-talks to the crew, V accepts a swap, H hides the key list, Esc opens the menu.
-Every button on the control panels has a key as well.
+Everywhere: **G takes one bar of power from the Power station's own share**, V accepts a
+swap, H hides the key list, Esc opens the menu. Every button on the control panels has a
+key as well.
 
 The plate along the top of a station shows who is where and how much power they get.
 Click a station there, or press its key, to move to it. The Pilot has the same on a panel
@@ -50,6 +57,22 @@ points, and it keeps going at the same speed, in the same direction, until they 
 again. Turning only points the nose somewhere else. Take the throttle back to zero to
 coast, and hold Space to fire the engines against your course until the ship stands
 still. There is no top speed, so start braking early. Shots keep the ship's speed.
+
+**Space stations:** every station has an opening with a barrier of energy in it. Fly
+through the barrier, at any speed, and the station takes over and brings the ship in.
+Everyone sees the station from outside until somebody in the crew presses a key. Then it
+lets the ship go again. Nothing can hurt the ship in there, and enemies that wait outside
+give up after a while.
+
+**Jump gates:** fly into the ring and you come out of another gate, hundreds or thousands
+of kilometers away. That one always leads back.
+
+**Hyperdrive:** the Engineer switches it on with J. It only charges while the Engineer
+has 100% power or more, and it takes 60 seconds of that. With less power it waits, but it
+keeps what it has. Once it is charged, J takes the ship 10,000 km away, the way its nose
+points.
+
+**Enemies** come in waves and get tougher with each of the first three jumps.
 
 **Peaceful:** the captain can choose this difficulty in the lobby. Enemies still show
 up, but they never fire lasers or torpedoes.
@@ -69,19 +92,23 @@ ship keeps flying while the menu is open.
 - **The guns cannot shoot through the ship.** In the Gunner's window the ship is a
   solid white shape, and the turret stops where it begins. Press Q to see whether the
   other turret has a clear shot.
-- **Comms** is the only one who can find the gate, but it works for a ship that flies
-  into it even if it has not been scanned. In the Gunner's window, whatever
-  Comms has scanned is filled in, red if it is hostile and green if not, with its name
-  above it. Comms can send any number of contacts to the Pilot and the Gunner at once, and
-  sending one again takes it back. The Pilot's instruments follow the one closest to
-  straight ahead. Only scanned enemies show up on the Gunner's tracker and get a marker for
-  where to shoot, and they take 30% more damage.
+- **Comms** is the only one who can find stations and gates. They send out beacons that
+  can be picked up from 8 km away, and the closest ones always can. A beacon does not tell
+  what it is or where, that takes a scan. The crew recognizes what it has scanned when it
+  comes back. Stations and gates also work without a scan if you just run into them.
+- In the Gunner's window, whatever Comms has scanned is filled in, red if it is hostile
+  and green if not, with its name above it. Comms can send any number of contacts to the
+  Pilot and the Gunner at once, and sending one again takes it back. The Pilot's
+  instruments follow the one closest to straight ahead. Only scanned enemies show up on
+  the Gunner's tracker and get a marker for where to shoot, and they take 30% more
+  damage.
 - **Torpedoes** go where the turret points and chase whatever was closest to the
   crosshair, scanned or not. A blue diamond marks it if it has been scanned. If nothing
   is close, they go for the closest target Comms has marked, or for the first enemy they find
   by themselves. They can also stop enemy torpedoes.
-- **Power** never has enough for everyone. A role at 100% needs five bars, and the
-  reactor makes 16 for five roles. Pushing the reactor makes more, but also heat.
+- **Power** never has enough for everyone. A role at 100% needs six bars, and the
+  reactor makes 21 for five roles. Two more bars run a role at 125% and 150%, but they
+  strain its breaker until it trips. Pushing the reactor makes more, but also heat.
 - **A station with no power at all is switched off** until it gets some back. Without
   helm power the ship just drifts, and keeps spinning if it was turning. The Power
   station always works, but its own share runs the reactor's cooling, so watch the heat
@@ -89,7 +116,6 @@ ship keeps flying while the menu is open.
 - **The welding torch** gets 10% faster with every weld in a row and repairs that much
   more. A miss puts it back to normal. When something is as good as new, the torch
   moves on to the next broken part.
-- Typed messages run on Comms' power. Starve it and they arrive full of static.
 - **If any one hull section reaches zero, the ship is lost.** Only the Engineer can see
   how the hull is doing, so call it out. The Pilot can turn the weak side away from the
   enemy, the Gunner can shield it, the Engineer can weld it.
@@ -108,11 +134,15 @@ Most numbers are constants at the top of the script they belong to.
 | Turrets, torpedo lock, shields | `ship/systems/weapons.gd`, `shields.gd` |
 | Torpedo speed, damage and blast | `projectiles/torpedo.gd` and `torpedo.tscn` |
 | Hull, welding, engines | `ship/systems/damage_control.gd`, `engines.gd` |
-| Scanning, messages, static | `ship/systems/sensors.gd`, `intercom.gd` |
-| Number of sectors, enemy waves, difficulty, jump charge time | `game/mission.gd` |
+| How far the hyperdrive jumps and how long it charges | `ship/systems/hyperdrive.gd` |
+| Scanning | `ship/systems/sensors.gd` |
+| Enemy waves, difficulty, jump gate charge time | `game/mission.gd` |
+| How many asteroids, stations, gates and pods there are, and fog colors | `world/universe.gd` |
+| What stations are called and painted like, and how long docking takes | `world/space_station.gd` |
+| The shape of the stations | `tools/build_station.py`, which needs Python with numpy |
+| The view of the station while docked | `ui/docking_view.gd` |
 | The version number on the home screen | **Project > Project Settings > Application > Config > Version** |
 | Where the fog starts and ends | `assets/shaders/fog.gdshaderinc` |
-| Asteroids and fog colors | `world/sector.gd` |
 | One enemy's health, speed and guns | its scene in `enemies/`, in the Inspector |
 | Keys | **Project > Project Settings > Input Map** |
 | A station's screen | its folder in `stations/` |
@@ -133,6 +163,22 @@ The ship's model needs parts called `HullFore`, `HullAft`, `HullPort`,
 `HullStarboard`, `EnginePort` and `EngineStarboard`, which show the damage. Where the
 turrets can aim is worked out from the ship's model, so that adapts by itself.
 
+## How the endless world works
+
+Everything that has a place of its own gets it from the world seed, so nothing about the
+world is stored or sent. `world/universe.gd` turns the seed and a place into the same
+random numbers every time, builds what is near the ship and forgets what is far behind.
+
+Positions in a 3D scene get coarser the farther something is from the middle. A few
+kilometers out things start to flicker, and at 200 km the cockpit falls apart. So the ship
+never gets there: as soon as it is 250 m from the middle, everything is moved back. Where
+the middle is right now is a `Place`: a cubic kilometer, counted in whole numbers, and
+where inside it. The numbers go up to two billion kilometers in every direction.
+
+If you add something that moves around in the scene, it has to move back with the rest.
+Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()` in
+`game/game.gd`. Do not keep positions in variables for longer than a moment.
+
 ## How the multiplayer works
 
 The host runs the whole simulation and the other players send requests to it. A
@@ -141,8 +187,12 @@ host, which checks that the sender really holds that station before acting. The
 result comes back to everyone. Each system lists what it shares in `synced()`, so
 sharing something new means adding a variable and putting its name in that list.
 
-If you change any function marked `@rpc`, or where the turrets can aim, raise
-`PROTOCOL` in `autoload/net.gd`. Older copies are then refused with a clear message.
+Every player has their own middle of the scene, so a position that is sent needs the
+origin that it was measured from. See `offset_from()` in `world/universe.gd`.
+
+If you change any function marked `@rpc`, where the turrets can aim, or how the world is
+made from the seed, raise `PROTOCOL` in `autoload/net.gd`. Older copies are then refused
+with a clear message.
 
 ## Test alone
 
@@ -160,7 +210,7 @@ To run a server that nobody plays on, where the first to join is captain:
 godot --headless --path . -- --server
 ```
 
-Add `--port=9000` to use another port.
+Add `--port=9000` to use another port and `--seed=42` to choose the world.
 
 ## Good to know
 

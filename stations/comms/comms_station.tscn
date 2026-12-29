@@ -14,7 +14,7 @@
 [ext_resource type="Script" path="res://ui/console/status_lamp.gd" id="16"]
 [ext_resource type="Script" path="res://ui/console/readout.gd" id="17"]
 
-[node name="CommsStation" type="Control" node_paths=PackedStringArray("messages")]
+[node name="CommsStation" type="Control"]
 theme = ExtResource("theme")
 layout_mode = 3
 anchors_preset = 15
@@ -25,7 +25,6 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1")
 role = 3
-messages = NodePath("Margin/Columns/Left/Intercom/Messages")
 
 [node name="Backdrop" parent="." instance=ExtResource("10")]
 layout_mode = 1
@@ -71,17 +70,6 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Intercom" type="MarginContainer" parent="Margin/Columns/Left"]
-custom_minimum_size = Vector2(0, 152)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("12")
-caption = "Intercom"
-
-[node name="Messages" type="Control" parent="Margin/Columns/Left/Intercom"]
-layout_mode = 2
-mouse_filter = 2
-
 [node name="Center" type="VBoxContainer" parent="Margin/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -114,7 +102,7 @@ clip_contents = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("11")
-title = "Sensors and intercom"
+title = "Sensors"
 accent = Color(0.45, 0.89, 0.62, 1)
 
 [node name="Column" type="VBoxContainer" parent="Margin/Columns/Center/Status"]
@@ -137,15 +125,13 @@ label = "Sensor power"
 max_value = 150.0
 danger_below = 40.0
 
-[node name="Clarity" type="Control" parent="Margin/Columns/Center/Status/Column/Bars"]
+[node name="Position" type="Control" parent="Margin/Columns/Center/Status/Column/Bars"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-script = ExtResource("15")
-label = "Clear line"
-color = Color(0.45, 0.89, 0.62, 1)
-danger_below = 70.0
+script = ExtResource("17")
+label = "Position"
 
 [node name="Readouts" type="HBoxContainer" parent="Margin/Columns/Center/Status/Column"]
 layout_mode = 2
@@ -190,6 +176,15 @@ script = ExtResource("16")
 label = "Gate found"
 color = Color(0.4, 0.95, 0.95, 1)
 
+[node name="StationFound" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Station found"
+color = Color(0.4, 0.95, 0.95, 1)
+
 [node name="HelmMarker" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -207,15 +202,6 @@ mouse_filter = 2
 script = ExtResource("16")
 label = "Gunner: 0"
 color = Color(1, 0.47, 0.4, 1)
-
-[node name="Static" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-script = ExtResource("16")
-label = "Static"
-color = Color(1, 0.76, 0.3, 1)
 
 [node name="Right" type="VBoxContainer" parent="Margin/Columns"]
 custom_minimum_size = Vector2(370, 0)

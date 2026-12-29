@@ -9,6 +9,12 @@ const MAX_SPARKS := 40
 var _sparks := 0
 
 
+## The middle of the scene has moved. See Universe.
+func shift(by: Vector3) -> void:
+	for effect: Node3D in get_children():
+		effect.position -= by
+
+
 func show_explosion(at: Vector3, size: float, tint := Color(1.0, 0.62, 0.28)) -> void:
 	if DisplayServer.get_name() == "headless":
 		return

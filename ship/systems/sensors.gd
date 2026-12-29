@@ -1,11 +1,12 @@
 class_name Sensors
 extends ShipSystem
-## COMMS STATION, part 1: sensors.
+## COMMS STATION: sensors.
 ##
 ## Everything out there starts as an unknown blip. Comms selects one and keeps
 ## the dial tuned to its drifting signal until the scan is done. That reveals
 ## what it is, puts it on the Gunner's tracker, makes hits on it count for more,
-## and is the only way to find the jump gate. Comms can then mark it for the Pilot
+## and is the only way to find jump gates and space stations: they send out a beacon,
+## but a beacon does not tell what it is or where. Comms can then mark it for the Pilot
 ## or the Gunner, as many contacts at once as they like.
 
 const BASE_RANGE := 500.0
@@ -48,10 +49,10 @@ func detection_range() -> float:
 	return BASE_RANGE + POWERED_RANGE * ship.power.level(Roles.COMMS) if has_power() else 0.0
 
 
-## The jump gate's beacon can be picked up from anywhere. Anything else has to be
-## in range. Without power the sensors pick up nothing.
+## Beacons can be picked up from far away. Anything else has to be in range. Without
+## power the sensors pick up nothing.
 func can_detect(contact: Contact) -> bool:
-	return has_power() and (contact.kind == Contact.Kind.GATE or contact.distance_to_ship() <= detection_range())
+	return has_power() and (contact.is_beacon() or contact.distance_to_ship() <= detection_range())
 
 
 func is_identified(contact: Contact) -> bool:
@@ -134,7 +135,6 @@ func _send_to_helm(contact_id: int) -> void:
 		return
 	if not _unmark(nav_targets, contact_id):
 		nav_targets.append(contact_id)
-		ship.intercom.notice("Course to %s sent to the helm." % label_of(Game.current.contact(contact_id)), Roles.COMMS)
 	changed()
 
 
@@ -145,14 +145,13 @@ func _send_to_gunner(contact_id: int) -> void:
 		return
 	if not _unmark(fire_targets, contact_id):
 		fire_targets.append(contact_id)
-		ship.intercom.notice("Target %s sent to the gunner." % label_of(contact), Roles.COMMS)
 	changed()
 
 
 ## What the crew calls a contact: its name once scanned, a number until then.
 func label_of(contact: Contact) -> String:
 	if not is_identified(contact):
-		return "Beacon signal" if contact.kind == Contact.Kind.GATE else "Unknown %02d" % (contact.id % 100)
+		return "%s %02d" % ["Beacon" if contact.is_beacon() else "Unknown", contact.id % 100]
 	return "%s %02d" % [contact.display_name, contact.id % 100] if contact.kind == Contact.Kind.HOSTILE else contact.display_name
 
 
@@ -175,12 +174,18 @@ func simulate(delta: float) -> void:
 func _identify(contact: Contact) -> void:
 	progress.erase(contact.id)
 	identified.append(contact.id)
-	ship.intercom.notice("Scan complete: %s." % label_of(contact), Roles.COMMS)
+	Game.current.universe.remember_scan(contact)
 	Game.current.broadcast(Game.current, &"play_sound", ["scan_done"])
 	changed()
 
 
-## Host only: something is gone for good.
+## Host only: the crew has been here before and knows what this is.
+func recognize(contact: Contact) -> void:
+	identified.append(contact.id)
+	changed()
+
+
+## Host only: something is gone.
 func forget(contact_id: int) -> void:
 	progress.erase(contact_id)
 	_unmark(identified, contact_id)
@@ -203,7 +208,7 @@ func on_vacated(role: int) -> void:
 		scan_target = 0
 
 
-func on_new_sector() -> void:
+func on_arrival() -> void:
 	scan_target = 0
 	nav_targets.clear()
 	fire_targets.clear()

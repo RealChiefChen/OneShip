@@ -97,15 +97,13 @@ func can_launch() -> bool:
 
 
 ## What a torpedo launched now would chase: the hostile closest to the crosshair,
-## or the one that Comms has marked if there is none. Null means that it would fly
+## or the closest one that Comms has marked if there is none. Null means that it would fly
 ## straight ahead and look for something by itself.
 func torpedo_target() -> Contact:
 	var from := ship.to_global(TURRETS[turret])
 	var best := closest_hostile(from, aim, deg_to_rad(LOCK_DEGREES), TORPEDO_RANGE)
 	if best == null:
-		var marked := Game.current.contact(ship.sensors.fire_target)
-		if marked and marked.distance_to_ship() < TORPEDO_RANGE:
-			best = marked
+		best = ship.sensors.fire_target_near(from, aim, TORPEDO_RANGE)
 	return best
 
 

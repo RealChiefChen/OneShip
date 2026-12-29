@@ -7,7 +7,6 @@
 resource_local_to_scene = true
 shader = ExtResource("1")
 shader_parameter/metal = Color(0.105, 0.122, 0.148, 1)
-shader_parameter/hood = 106.0
 shader_parameter/panel_size = Vector2(1280, 720)
 
 [node name="ConsoleBackdrop" type="ColorRect"]

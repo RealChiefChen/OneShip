@@ -38,6 +38,10 @@ Everywhere: **G takes one bar of power from the Power station's own share**, Ent
 talks to the crew, V accepts a swap, H hides the key list, Esc opens the menu.
 Every button on the control panels has a key as well.
 
+The plate along the top of every station shows who is where, what to do next and what
+needs attention. For the Pilot it hangs from the top of the windshield, with the crew's
+messages in it.
+
 **Steering:** the stick stays where you leave it, and the ship keeps turning until
 you move the mouse back or center the stick. Turning does not cost any speed.
 
@@ -62,11 +66,13 @@ ship keeps flying while the menu is open.
 - **Comms** is the only one who can find the gate, but it works for a ship that flies
   into it even if it has not been scanned. In the Gunner's window, whatever
   Comms has scanned is filled in, red if it is hostile and green if not, with its name
-  above it. Only scanned enemies show up on the Gunner's tracker and get a marker for
+  above it. Comms can send any number of contacts to the Pilot and the Gunner at once, and
+  sending one again takes it back. The Pilot's instruments follow the one closest to
+  straight ahead. Only scanned enemies show up on the Gunner's tracker and get a marker for
   where to shoot, and they take 30% more damage.
 - **Torpedoes** go where the turret points and chase whatever was closest to the
   crosshair, scanned or not. A blue diamond marks it if it has been scanned. If nothing
-  is close, they go for the target Comms has marked, or for the first enemy they find
+  is close, they go for the closest target Comms has marked, or for the first enemy they find
   by themselves. They can also stop enemy torpedoes.
 - **Power** never has enough for everyone. A role at 100% needs five bars, and the
   reactor makes 16 for five roles. Pushing the reactor makes more, but also heat.
@@ -103,6 +109,7 @@ Most numbers are constants at the top of the script they belong to.
 | Keys | **Project > Project Settings > Input Map** |
 | A station's screen | its folder in `stations/` |
 | The look of the control panels | `ui/console/console.gd` |
+| The plate along the top of every station | `ui/crew_panel.gd` |
 | The outlines in the Gunner's window | `stations/gunner/outline_view.gd`, `assets/shaders/outline_view.gdshader` |
 | The white ship in that window, and how close to it the guns can aim | `stations/gunner/ship_shape_material.tres`, `ship/systems/firing_arc.gd` |
 | The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_page.gd`, `systems_page.gd` in `stations/pilot/` |

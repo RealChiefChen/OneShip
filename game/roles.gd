@@ -2,7 +2,7 @@ class_name Roles
 ## The five stations.
 ##
 ## The order matters: it is also the order of the power channels, the station
-## tabs at the top of the screen and the F1–F5 keys.
+## buttons along the top of every station and the F1–F5 keys.
 
 enum { PILOT, GUNNER, ENGINEER, COMMS, POWER }
 

@@ -108,8 +108,10 @@ func _update_gauges() -> void:
 	%Clarity.value = ship.intercom.clarity() * 100.0
 	%Range.text = "%.1f km" % (sensors.detection_range() / 1000.0)
 	%GateFound.on = gate != null and sensors.is_identified(gate)
-	%HelmMarker.on = sensors.nav_target != 0
-	%GunnerTarget.on = sensors.fire_target != 0
+	%HelmMarker.on = not sensors.nav_targets.is_empty()
+	%HelmMarker.label = "Helm: %d" % sensors.nav_targets.size()
+	%GunnerTarget.on = not sensors.fire_targets.is_empty()
+	%GunnerTarget.label = "Gunner: %d" % sensors.fire_targets.size()
 	%Static.on = ship.intercom.clarity() < 0.995
 
 
@@ -122,8 +124,8 @@ func _update_details() -> void:
 	var located := known or (scanning and contact.kind != Contact.Kind.GATE)
 	%ToHelm.disabled = not located
 	%ToGunner.disabled = contact == null or not sensors.can_send_to_gunner(contact)
-	%ToHelm.lit = contact != null and sensors.nav_target == contact.id
-	%ToGunner.lit = contact != null and sensors.fire_target == contact.id
+	%ToHelm.lit = contact != null and sensors.nav_targets.has(contact.id)
+	%ToGunner.lit = contact != null and sensors.fire_targets.has(contact.id)
 	%ToHelm.caption = "Clear marker" if %ToHelm.lit else "Send to helm"
 	%ToGunner.caption = "Clear target" if %ToGunner.lit else "Send to gunner"
 

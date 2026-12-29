@@ -44,7 +44,7 @@ func _draw() -> void:
 	var into_ship := ship.global_transform.affine_inverse()
 	var hostiles := 0
 	for contact in game.contacts():
-		var on_course := contact.id == ship.sensors.nav_target
+		var on_course := ship.sensors.nav_targets.has(contact.id)
 		if contact.kind == Contact.Kind.FRIENDLY or not (on_course or ship.sensors.can_detect(contact)):
 			continue
 		var known := ship.sensors.is_identified(contact)

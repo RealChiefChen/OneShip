@@ -2,7 +2,7 @@ class_name TargetMarkers
 extends Control
 ## Draws markers over things in the 3D view.
 ##
-## The Pilot sees the course marker, thin corners around every hostile in sensor
+## The Pilot sees a course marker for everything Comms has sent, thin corners around every hostile in sensor
 ## range, and names once Comms has scanned them. The Gunner's window only marks
 ## what has been scanned: a name above it, corners (or a blue diamond if a torpedo
 ## would chase it), a lead marker that shows where to shoot, and an arrow at the
@@ -60,7 +60,7 @@ func _draw_for_gunner(game: Game) -> void:
 	for contact: Contact in scanned:
 		var at := contact.screen_position()
 		var tracked := sensors.on_tracker(contact)
-		var marked := contact.id == sensors.fire_target
+		var marked := sensors.fire_targets.has(contact.id)
 		if not _in_view(at):
 			if tracked:
 				_draw_edge_arrow(at, OutlineView.color_of(contact), 10.0 if marked else 6.0)
@@ -83,7 +83,7 @@ func _draw_for_pilot(game: Game) -> void:
 	var sensors := game.ship.sensors
 	for contact in game.contacts():
 		if contact.kind == Contact.Kind.HOSTILE and sensors.can_detect(contact):
-			var marked := contact.id == sensors.fire_target
+			var marked := sensors.fire_targets.has(contact.id)
 			if _in_view(contact.screen_position()):
 				var half := _half_size(contact)
 				_draw_hostile(contact, marked, half)
@@ -93,7 +93,7 @@ func _draw_for_pilot(game: Game) -> void:
 						_draw_lead(contact, Minigun.BOLT_SPEED, game.ship.to_global(Minigun.MUZZLE))
 			elif marked:
 				_draw_edge_arrow(contact.screen_position(), HOSTILE, 10.0)
-		if contact.id == sensors.nav_target:
+		if sensors.nav_targets.has(contact.id):
 			_draw_course(contact)
 
 
@@ -158,7 +158,7 @@ func _draw_course(contact: Contact) -> void:
 	draw_circle(spot, 2.0, tint)
 	# The head-up display already says this, so keep the gun sight clear.
 	var from_middle := (spot - size / 2.0).abs() * 720.0 / size.y
-	if from_middle.x < 150.0 and from_middle.y < 130.0:
+	if contact == Game.current.ship.sensors.course() and from_middle.x < 150.0 and from_middle.y < 130.0:
 		return
 	var font := get_theme_default_font()
 	var distance := contact.distance_to_ship()

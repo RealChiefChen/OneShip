@@ -16,6 +16,8 @@ extends MarginContainer
 		padding = new_padding
 		_fit()
 
+var _ink := Ink.new()
+
 
 func _ready() -> void:
 	_fit()
@@ -30,14 +32,16 @@ func _fit() -> void:
 
 
 func _draw() -> void:
-	Console.plate(self, Rect2(Vector2.ZERO, size), 9.0)
-	if not title.is_empty():
-		var font := get_theme_default_font()
-		draw_rect(Rect2(22, 9, 3, 12), accent)
-		draw_string(font, Vector2(32, 20), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Console.ENGRAVED)
-		var from := 42.0 + font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_line(Vector2(from, 15), Vector2(size.x - 24, 15), Color(0, 0, 0, 0.45), 1.0)
-		draw_line(Vector2(from, 16), Vector2(size.x - 24, 16), Color(Console.EDGE_LIGHT, 0.16), 1.0)
-	for i in 4:
-		var corner := Vector2(size.x - 9 if i % 2 else 9.0, size.y - 9 if i > 1 else 9.0)
-		Console.screw(self, corner, 0.6 + i * 1.3)
+	var font := get_theme_default_font()
+	if _ink.is_outdated([size, title, accent]):
+		Console.plate(_ink, Rect2(Vector2.ZERO, size), 9.0)
+		if not title.is_empty():
+			_ink.rect(Rect2(22, 9, 3, 12), accent)
+			var from := 42.0 + font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			_ink.bar(Vector2(from, 15), Vector2(size.x - 24, 15), Color(0, 0, 0, 0.45))
+			_ink.bar(Vector2(from, 16), Vector2(size.x - 24, 16), Color(Console.EDGE_LIGHT, 0.16))
+		for i in 4:
+			var corner := Vector2(size.x - 9 if i % 2 else 9.0, size.y - 9 if i > 1 else 9.0)
+			Console.screw(_ink, corner, 0.6 + i * 1.3)
+	_ink.put_on(self)
+	draw_string(font, Vector2(32, 20), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Console.ENGRAVED)

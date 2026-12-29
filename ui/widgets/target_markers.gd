@@ -29,6 +29,8 @@ const SIGHT := 1900.0
 var _view: Camera3D
 ## Where names have been written this time, so that they do not overlap.
 var _taken: Array[Rect2] = []
+## What to write once all the lines are drawn: [text, where, color, font size].
+var _names: Array[Array] = []
 
 
 func _process(_delta: float) -> void:
@@ -41,10 +43,19 @@ func _draw() -> void:
 	if game == null or _view == null or game.ship.destroyed:
 		return
 	_taken.clear()
+	_names.clear()
 	if for_gunner:
 		_draw_for_gunner(game)
 	else:
 		_draw_for_pilot(game)
+	# Letters come last, which is a lot less work for the graphics card than going back and
+	# forth between lines and letters.
+	var font := get_theme_default_font()
+	for written in _names:
+		if written[3] == 13:
+			draw_string_outline(font, written[1], written[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, SHADOW)
+	for written in _names:
+		draw_string(font, written[1], written[0], HORIZONTAL_ALIGNMENT_LEFT, -1, written[3], written[2])
 
 
 # ------------------------------------------------------------- the Gunner
@@ -129,8 +140,7 @@ func _draw_name(contact: Contact, half: float, tint: Color) -> void:
 	if box.position.y < 0.0:
 		return  # too crowded up there
 	_taken.append(box)
-	draw_string_outline(font, box.position + Vector2(0, 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, 4, SHADOW)
-	draw_string(font, box.position + Vector2(0, 12), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, tint.lightened(0.15))
+	_names.append([text, box.position + Vector2(0, 12), tint.lightened(0.15), 13])
 
 
 ## Shows where to shoot: the same sum the guns do, plus a little extra for
@@ -144,7 +154,7 @@ func _draw_lead(contact: Contact, speed: float, from: Vector3) -> void:
 	if _in_view(lead):
 		var spot := _spot_of(lead)
 		draw_line(_spot_of(at), spot, Color(LEAD, 0.4), 1.0, true)
-		draw_circle(spot, 6.0, LEAD, false, 1.5, true)
+		Console.ring(self, spot, 6.0, LEAD)
 
 
 func _draw_course(contact: Contact) -> void:
@@ -155,16 +165,15 @@ func _draw_course(contact: Contact) -> void:
 		return
 	var spot := _spot_of(at)
 	_draw_diamond(spot, 15.0, tint)
-	draw_circle(spot, 2.0, tint)
+	Console.dot(self, spot, 2.0, tint)
 	# The head-up display already says this, so keep the gun sight clear.
 	var from_middle := (spot - size / 2.0).abs() * 720.0 / size.y
 	if contact == Game.current.ship.sensors.course() and from_middle.x < 150.0 and from_middle.y < 130.0:
 		return
-	var font := get_theme_default_font()
 	var distance := contact.distance_to_ship()
 	var text := "%.1f km" % (distance / 1000.0) if distance >= 1000.0 else "%d m" % roundi(distance)
-	draw_string(font, spot + Vector2(23, -3), Game.current.ship.sensors.label_of(contact), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tint)
-	draw_string(font, spot + Vector2(23, 14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
+	_names.append([Game.current.ship.sensors.label_of(contact), spot + Vector2(23, -3), tint, 14])
+	_names.append([text, spot + Vector2(23, 14), Color.WHITE, 16])
 
 
 func _draw_diamond(spot: Vector2, reach: float, tint: Color) -> void:
@@ -194,9 +203,8 @@ func _draw_edge_arrow(at: Vector3, tint: Color, arrow_size: float) -> void:
 	var reach := minf(limit.x / maxf(absf(direction.x), 0.001), limit.y / maxf(absf(direction.y), 0.001))
 	var spot := middle + direction * reach
 	var side := direction.orthogonal()
-	draw_colored_polygon(PackedVector2Array([
-		spot + direction * arrow_size, spot - direction * arrow_size * 0.6 + side * arrow_size * 0.75,
-		spot - direction * arrow_size * 0.6 - side * arrow_size * 0.75]), tint)
+	Console.triangle(self, spot + direction * arrow_size, spot + (side * 0.75 - direction * 0.6) * arrow_size,
+		spot - (side * 0.75 + direction * 0.6) * arrow_size, tint)
 
 
 ## Where a point in space appears on this control.

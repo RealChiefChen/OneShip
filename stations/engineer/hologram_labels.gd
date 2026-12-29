@@ -55,22 +55,50 @@ func _draw() -> void:
 		return
 	var font := get_theme_default_font()
 	var damage_control := Game.current.ship.damage_control
+	var healths := PackedFloat32Array()
+	var tints := PackedColorArray()
 	for i in 6:
-		var health := damage_control.health_of(i)
-		var tint := ShipDiagram.health_color(health)
+		healths.append(damage_control.health_of(i))
+		tints.append(ShipDiagram.health_color(healths[i]))
+	# All lines first, then all dots, boxes and so on. That way it is only a handful of
+	# orders to the graphics card.
+	var spots := PackedVector2Array()
+	for i in 6:
 		var active := i == hologram.selected
 		var box := Rect2(_corners[i], BOX)
-		var spot := window.spot_of(HologramView.ANCHORS[i]) - position
 		var above := box.position.y < size.y / 2.0
 		var from := Vector2(box.get_center().x, box.end.y if above else box.position.y)
 		var elbow := from + Vector2(0, 12.0 if above else -12.0)
-		draw_polyline(PackedVector2Array([from, elbow, spot]), Color(tint, 0.95 if active else 0.45), 1.5 if active else 1.0, true)
-		draw_circle(spot, 3.5 if active else 2.5, tint, true, -1.0, true)
-		draw_rect(box, Color(tint.darkened(0.80), 0.92 if active else 0.78))
-		draw_rect(box, Color(tint, 1.0 if active or i == _hovered else 0.35), false, 1.5 if active else 1.0)
-		draw_string(font, box.position + Vector2(7, 14), DamageControl.TARGETS[i], HORIZONTAL_ALIGNMENT_LEFT, BOX.x - 10.0, 12, Console.BRIGHT if active else Console.ENGRAVED)
-		draw_string(font, box.position + Vector2(7, 29), "%d%%" % ceili(health), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tint)
-		Console.leds(self, Rect2(box.position + Vector2(48, 20), Vector2(BOX.x - 55.0, 7)), health / 100.0, tint, 6.0)
+		spots.append(window.spot_of(HologramView.ANCHORS[i]) - position)
+		draw_line(from, elbow, Color(tints[i], 0.95 if active else 0.45), 1.5 if active else 1.0, true)
+		draw_line(elbow, spots[i], Color(tints[i], 0.95 if active else 0.45), 1.5 if active else 1.0, true)
+	for i in 6:
+		Console.dot(self, spots[i], 3.5 if i == hologram.selected else 2.5, tints[i])
+	for i in 6:
+		var active := i == hologram.selected
+		var box := Rect2(_corners[i], BOX)
+		draw_rect(box, Color(tints[i].darkened(0.80), 0.92 if active else 0.78))
+		_draw_frame(box, Color(tints[i], 1.0 if active or i == _hovered else 0.35), 1.5 if active else 1.0)
+		_draw_health(Rect2(box.position + Vector2(48, 20), Vector2(BOX.x - 55.0, 7)), healths[i] / 100.0, tints[i])
+	for i in 6:
+		draw_string(font, _corners[i] + Vector2(7, 14), DamageControl.TARGETS[i], HORIZONTAL_ALIGNMENT_LEFT, BOX.x - 10.0, 12, Console.BRIGHT if i == hologram.selected else Console.ENGRAVED)
+	for i in 6:
+		draw_string(font, _corners[i] + Vector2(7, 29), "%d%%" % ceili(healths[i]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tints[i])
+
+
+func _draw_frame(box: Rect2, tint: Color, width: float) -> void:
+	draw_rect(Rect2(box.position.x - width / 2.0, box.position.y - width / 2.0, box.size.x + width, width), tint)
+	draw_rect(Rect2(box.position.x - width / 2.0, box.end.y - width / 2.0, box.size.x + width, width), tint)
+	draw_rect(Rect2(box.position.x - width / 2.0, box.position.y + width / 2.0, width, box.size.y - width), tint)
+	draw_rect(Rect2(box.end.x - width / 2.0, box.position.y + width / 2.0, width, box.size.y - width), tint)
+
+
+## A row of small lights, `share` of them lit.
+func _draw_health(area: Rect2, share: float, tint: Color) -> void:
+	var step := (area.size.x + 2.0) / 10.0
+	for i in 10:
+		var part := clampf(share * 10.0 - i, 0.0, 1.0)
+		draw_rect(Rect2(area.position.x + i * step, area.position.y, step - 2.0, area.size.y), Color(tint, lerpf(0.14, 1.0, part)))
 
 
 func _gui_input(event: InputEvent) -> void:

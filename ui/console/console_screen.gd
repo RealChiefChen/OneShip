@@ -17,6 +17,8 @@ extends MarginContainer
 		caption = new_caption
 		queue_redraw()
 
+var _ink := Ink.new()
+
 
 func _ready() -> void:
 	_fit()
@@ -29,6 +31,7 @@ func _fit() -> void:
 
 
 func _draw() -> void:
-	Console.glass(self, Rect2(Vector2.ZERO, size).grow(-2.0), tint)
-	if not caption.is_empty():
-		draw_string(get_theme_default_font(), Vector2(10, 18), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Console.FAINT)
+	if _ink.is_outdated([size, tint]):
+		Console.glass(_ink, Rect2(Vector2.ZERO, size).grow(-2.0), tint)
+	_ink.put_on(self)
+	draw_string(get_theme_default_font(), Vector2(10, 18), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Console.FAINT)

@@ -1,7 +1,7 @@
 extends Control
 ## The Pilot's head-up display, drawn in one color like a fighter jet's.
 ##
-##   top       compass, with a mark for the course
+##   top       compass, with a mark for each course
 ##   left      speed, right throttle
 ##   middle    where the mini gun points, a ladder that shows which way is up,
 ##             and the stick
@@ -94,8 +94,10 @@ func _draw_compass(ship: PlayerShip, view: Basis) -> void:
 		if tall:
 			_write("%02d" % roundi(posmod(step * 5, 360) / 10.0), Vector2(x, TOP + 9), 12, HORIZONTAL_ALIGNMENT_CENTER, ink)
 	draw_polyline(PackedVector2Array([Vector2(-5, TOP + 29), Vector2(0, TOP + 22), Vector2(5, TOP + 29)]), INK, 1.5, true)
-	var target := Game.current.contact(ship.sensors.nav_target)
-	if target:
+	for id in ship.sensors.nav_targets:
+		var target := Game.current.contact(id)
+		if target == null:
+			continue
 		var way := ship.global_position.direction_to(target.screen_position())
 		var aside := wrapf(rad_to_deg(atan2(way.x, -way.z)) - heading, -180.0, 180.0)
 		var x := clampf(aside * spacing, -98.0, 98.0)
@@ -149,7 +151,7 @@ func _draw_notes(ship: PlayerShip) -> void:
 	var boost := "BOOST" if ship.helm.boosting else "BST RDY" if ship.engines.can_boost() else "NO BST"
 	_write(boost, Vector2(LEFT, 94), 13, HORIZONTAL_ALIGNMENT_LEFT, 1.0 if ship.helm.boosting else 0.75)
 
-	var target := Game.current.contact(ship.sensors.nav_target)
+	var target := ship.sensors.course()
 	if target:
 		var distance := target.distance_to_ship()
 		var closing := ship.velocity.dot(ship.global_position.direction_to(target.position))

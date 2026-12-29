@@ -19,6 +19,8 @@ const SWEEP_TIME := 4.0
 var selected := 0
 
 var _spots := {}  # contact id -> where it was drawn
+## Where labels have been written this time, so that they do not overlap.
+var _taken: Array[Rect2] = []
 var _static := 0.0
 
 
@@ -102,6 +104,7 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([middle + Vector2(0, -9), middle + Vector2(7, 6), middle + Vector2(-7, 6)]), Color(0.92, 0.98, 1.0))
 
 	_spots.clear()
+	_taken.clear()
 	var into_ship := game.ship.global_transform.affine_inverse()
 	for contact in game.contacts():
 		if contact.kind == Contact.Kind.FRIENDLY or not sensors.can_detect(contact):
@@ -147,16 +150,24 @@ func _draw_contact(contact: Contact, local: Vector3, middle: Vector2, radius: fl
 	var marks: PackedStringArray = []
 	if outside:
 		marks.append("Out of range")
-	if contact.id == sensors.nav_target:
+	var for_helm := sensors.nav_targets.has(contact.id)
+	var for_gunner := sensors.fire_targets.has(contact.id)
+	if for_helm:
 		marks.append("Helm")
-	if contact.id == sensors.fire_target:
+	if for_gunner:
 		marks.append("Gunner")
-	if contact.id in [sensors.nav_target, sensors.fire_target]:
+	if for_helm or for_gunner:
 		draw_arc(spot, 11.0, 0.0, TAU, 28, tint, 1.0, true)
 	if not marks.is_empty():
 		var text := ", ".join(marks)
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
-		draw_string(font, Vector2(clampf(spot.x - wide / 2.0, 3.0, size.x - wide - 3.0), spot.y + 25.0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tint)
+		var box := Rect2(clampf(spot.x - wide / 2.0, 3.0, size.x - wide - 3.0), spot.y + 14.0, wide, 13.0)
+		for i in _taken.size():
+			for other in _taken:
+				if other.intersects(box):
+					box.position.y = other.end.y + 0.5
+		_taken.append(box)
+		draw_string(font, box.position + Vector2(0, 11), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tint)
 	if contact.id == selected:
 		var half := 14.0 + sin(Time.get_ticks_msec() * 0.006) * 1.5
 		draw_rect(Rect2(spot - Vector2(half, half), Vector2(half, half) * 2.0), Color.WHITE, false, 1.5)

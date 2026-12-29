@@ -1,12 +1,10 @@
 class_name ShipDiagram
 extends Control
-## The ship seen from above, with the four shields drawn as arcs around it. The
-## Engineer also sees the health of the hull sections and engines as colors.
+## The ship seen from above, with the four shields drawn as arcs around it. It does
+## not show how healthy the ship is, because only the Engineer may know that.
 
 ## Writes the numbers next to each side. For the larger version on the Gunner's screen.
 @export var show_numbers := false
-## Colors every part by its health. Only the Engineer may know that.
-@export var show_health := false
 
 const GOOD := Color(0.42, 0.86, 0.60)
 const FAIR := Color(1.00, 0.76, 0.30)
@@ -46,18 +44,15 @@ func _draw() -> void:
 
 	var shapes: Array = [FORE, AFT, PORT, STARBOARD, PORT_ENGINE, STARBOARD_ENGINE]
 	for i in shapes.size():
-		var health := ship.damage_control.health_of(i)
-		var tint := health_color(health) if show_health else PLAIN
+		var tint := PLAIN
 		if i >= 4 and not ship.engines.online[i - 4]:
 			tint = Color(0.40, 0.44, 0.50)
-		elif show_health and health < 25.0:
-			tint.a = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.012)
 		var points := PackedVector2Array()
 		for point: Vector2 in shapes[i]:
 			points.append(center + point * length)
-		draw_colored_polygon(points, Color(tint, tint.a * 0.80))
+		draw_colored_polygon(points, Color(tint, 0.80))
 		points.append(points[0])
-		draw_polyline(points, Color(tint, tint.a * 0.80), 1.0, true)
+		draw_polyline(points, Color(tint, 0.80), 1.0, true)
 
 	var radius := reach * (0.33 if show_numbers else 0.46)
 	var font := get_theme_default_font()

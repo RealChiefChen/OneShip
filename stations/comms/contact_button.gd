@@ -35,9 +35,9 @@ func show_contact(contact: Contact, selected: bool) -> void:
 	_distance = "%d m" % roundi(contact.distance_to_ship()) if known or contact.kind != Contact.Kind.GATE else "Unknown"
 	_progress = sensors.progress_of(contact) if not known and sensors.progress_of(contact) > 0.0 else -1.0
 	_tags.clear()
-	if contact.id == sensors.fire_target:
+	if sensors.fire_targets.has(contact.id):
 		_tags.append("Gunner")
-	if contact.id == sensors.nav_target:
+	if sensors.nav_targets.has(contact.id):
 		_tags.append("Helm")
 	queue_redraw()
 

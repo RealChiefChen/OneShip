@@ -86,7 +86,7 @@ func _process(delta: float) -> void:
 
 	var body := ship.get_global_transform_interpolated().basis.orthonormalized()
 	_ball.set_shader_parameter(&"heading", body)
-	var target := Game.current.contact(ship.sensors.nav_target)
+	var target := ship.sensors.course()
 	_ball.set_shader_parameter(&"course", body.inverse() * ship.global_position.direction_to(target.screen_position()) if target else Vector3.ZERO)
 
 	_text_timer -= delta
@@ -153,7 +153,7 @@ func _update_plates(ship: PlayerShip) -> void:
 		inbound = inbound or contact.scene_key == "hostile_torpedo" and contact.distance_to_ship() < 700.0
 	_set_plate(5, false, inbound)
 	_set_plate(6, ship.helm.boosting, false, BLUE)
-	_set_plate(7, ship.sensors.nav_target != 0, false, GREEN)
+	_set_plate(7, not ship.sensors.nav_targets.is_empty(), false, GREEN)
 	_plates.set_shader_parameter(&"states", _states)
 	_plates.set_shader_parameter(&"colors", _plate_colors)
 

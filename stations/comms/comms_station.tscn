@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://ui/crew_panel.tscn" id="crew"]
 [ext_resource type="Script" path="res://stations/comms/comms_station.gd" id="1"]
 [ext_resource type="Script" path="res://stations/comms/sensor_scope.gd" id="2"]
 [ext_resource type="Script" path="res://stations/comms/signal_tuner.gd" id="3"]
@@ -29,6 +30,9 @@ messages = NodePath("Margin/Columns/Left/Intercom/Messages")
 [node name="Backdrop" parent="." instance=ExtResource("10")]
 layout_mode = 1
 
+[node name="CrewPanel" parent="." instance=ExtResource("crew")]
+layout_mode = 1
+
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -38,7 +42,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_constants/margin_left = 14
-theme_override_constants/margin_top = 115
+theme_override_constants/margin_top = 95
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 32
 
@@ -192,7 +196,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("16")
-label = "Helm marker"
+label = "Helm: 0"
 color = Color(0.36, 0.78, 0.98, 1)
 
 [node name="GunnerTarget" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
@@ -201,7 +205,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 script = ExtResource("16")
-label = "Gunner target"
+label = "Gunner: 0"
 color = Color(1, 0.47, 0.4, 1)
 
 [node name="Static" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]

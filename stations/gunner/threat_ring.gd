@@ -56,5 +56,5 @@ func _draw() -> void:
 		var tip := foot - Vector2(0, clampf(local.y, -0.35, 0.35) * radius)
 		draw_line(foot, tip, Color(tint, 0.7), 1.0, true)
 		draw_circle(foot, 2.5 if beyond else 4.0, Color(tint, 0.5 if beyond else 1.0), true, -1.0, true)
-		if contact.id == ship.sensors.fire_target:
+		if ship.sensors.fire_targets.has(contact.id):
 			draw_arc(foot, 9.0, 0.0, TAU, 24, tint, 1.5, true)

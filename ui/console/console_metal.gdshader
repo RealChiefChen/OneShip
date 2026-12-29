@@ -1,10 +1,7 @@
 shader_type canvas_item;
-// The brushed metal behind the control panels, with a darker hood along the top
-// where the objective and station tabs sit.
+// The brushed metal behind the control panels.
 
 uniform vec3 metal : source_color = vec3(0.105, 0.122, 0.148);
-// Height of the hood in interface pixels.
-uniform float hood = 106.0;
 uniform vec2 panel_size = vec2(1280.0, 720.0);
 
 float hash(vec2 p) {
@@ -27,10 +24,5 @@ void fragment() {
 	color *= mix(1.15, 0.72, down);
 	float side = abs(UV.x - 0.5) * 2.0;
 	color *= 1.0 - 0.35 * side * side;
-	// The hood, its shadow, and the bright edge between them.
-	float under = at.y - hood;
-	color *= mix(1.0, 0.42, step(under, 0.0));
-	color *= 1.0 - 0.45 * exp(-max(under, 0.0) / 14.0) * step(0.0, under);
-	color += vec3(0.16, 0.19, 0.23) * smoothstep(1.6, 0.0, abs(under));
 	COLOR = vec4(color, 1.0);
 }

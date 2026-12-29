@@ -6,7 +6,7 @@ extends ShipSystem
 ## the dial tuned to its drifting signal until the scan is done. That reveals
 ## what it is, puts it on the Gunner's tracker, makes hits on it count for more,
 ## and is the only way to find the jump gate. Comms can then mark it for the Pilot
-## or the Gunner.
+## or the Gunner, as many contacts at once as they like.
 
 const BASE_RANGE := 500.0
 ## Added at 100% power.
@@ -22,10 +22,10 @@ var scan_target := 0
 var tuning := 0.5
 ## Where the signal is right now.
 var signal_position := 0.5
-## Contact marked for the Pilot, or 0.
-var nav_target := 0
-## Contact marked for the Gunner, or 0.
-var fire_target := 0
+## Ids of the contacts marked for the Pilot, in the order they were sent.
+var nav_targets := PackedInt32Array()
+## Ids of the contacts marked for the Gunner, in the order they were sent.
+var fire_targets := PackedInt32Array()
 ## contact id -> scan progress, 0 to 1.
 var progress := {}
 ## Ids of everything that has been scanned.
@@ -35,7 +35,7 @@ var _time := 0.0
 
 
 func synced() -> Array[StringName]:
-	return [&"scan_target", &"signal_position", &"nav_target", &"fire_target", &"progress", &"identified"]
+	return [&"scan_target", &"signal_position", &"nav_targets", &"fire_targets", &"progress", &"identified"]
 
 
 # ------------------------------------------------------- reading the state
@@ -74,6 +74,31 @@ func progress_of(contact: Contact) -> float:
 	return 1.0 if is_identified(contact) else progress.get(contact.id, 0.0)
 
 
+## Where the Pilot is going: the marked contact closest to straight ahead. Null if
+## Comms has not marked any.
+func course() -> Contact:
+	return _closest_to(nav_targets, ship.global_position, -ship.global_basis.z, INF)
+
+
+## The contact marked for the Gunner that is closest to a line of sight and in
+## reach, or null.
+func fire_target_near(from: Vector3, direction: Vector3, reach: float) -> Contact:
+	return _closest_to(fire_targets, from, direction, reach)
+
+
+func _closest_to(ids: PackedInt32Array, from: Vector3, direction: Vector3, reach: float) -> Contact:
+	var best: Contact = null
+	var best_angle := INF
+	for id in ids:
+		var contact := Game.current.contact(id)
+		if contact and from.distance_to(contact.position) <= reach:
+			var angle := direction.angle_to(contact.position - from)
+			if angle < best_angle:
+				best = contact
+				best_angle = angle
+	return best
+
+
 ## How well a dial position matches the signal, 0 to 1.
 func match_quality(dial: float) -> float:
 	return clampf(1.0 - absf(dial - signal_position) / TOLERANCE, 0.0, 1.0)
@@ -86,12 +111,12 @@ func tune(contact_id: int, dial: float) -> void:
 	_tune.rpc_id(1, contact_id, dial)
 
 
-## Marks a contact for the Pilot, or unmarks it if it already was.
+## Marks one more contact for the Pilot, or unmarks it if it already was.
 func send_to_helm(contact_id: int) -> void:
 	_send_to_helm.rpc_id(1, contact_id)
 
 
-## Marks a scanned contact for the Gunner, or unmarks it if it already was.
+## Marks one more scanned contact for the Gunner, or unmarks it if it already was.
 func send_to_gunner(contact_id: int) -> void:
 	_send_to_gunner.rpc_id(1, contact_id)
 
@@ -107,8 +132,8 @@ func _tune(contact_id: int, dial: float) -> void:
 func _send_to_helm(contact_id: int) -> void:
 	if not from_station(Roles.COMMS) or Game.current.contact(contact_id) == null:
 		return
-	nav_target = 0 if nav_target == contact_id else contact_id
-	if nav_target:
+	if not _unmark(nav_targets, contact_id):
+		nav_targets.append(contact_id)
 		ship.intercom.notice("Course to %s sent to the helm." % label_of(Game.current.contact(contact_id)), Roles.COMMS)
 	changed()
 
@@ -118,8 +143,8 @@ func _send_to_gunner(contact_id: int) -> void:
 	var contact := Game.current.contact(contact_id)
 	if not from_station(Roles.COMMS) or contact == null or not can_send_to_gunner(contact):
 		return
-	fire_target = 0 if fire_target == contact_id else contact_id
-	if fire_target:
+	if not _unmark(fire_targets, contact_id):
+		fire_targets.append(contact_id)
 		ship.intercom.notice("Target %s sent to the gunner." % label_of(contact), Roles.COMMS)
 	changed()
 
@@ -158,15 +183,19 @@ func _identify(contact: Contact) -> void:
 ## Host only: something is gone for good.
 func forget(contact_id: int) -> void:
 	progress.erase(contact_id)
-	var index := identified.find(contact_id)
-	if index >= 0:
-		identified.remove_at(index)
-	if nav_target == contact_id:
-		nav_target = 0
-	if fire_target == contact_id:
-		fire_target = 0
+	_unmark(identified, contact_id)
+	_unmark(nav_targets, contact_id)
+	_unmark(fire_targets, contact_id)
 	if scan_target == contact_id:
 		scan_target = 0
+
+
+## Takes an id off a list. Returns false if it was not on it.
+func _unmark(ids: PackedInt32Array, contact_id: int) -> bool:
+	var index := ids.find(contact_id)
+	if index >= 0:
+		ids.remove_at(index)
+	return index >= 0
 
 
 func on_vacated(role: int) -> void:
@@ -176,7 +205,7 @@ func on_vacated(role: int) -> void:
 
 func on_new_sector() -> void:
 	scan_target = 0
-	nav_target = 0
-	fire_target = 0
+	nav_targets.clear()
+	fire_targets.clear()
 	progress.clear()
 	identified.clear()

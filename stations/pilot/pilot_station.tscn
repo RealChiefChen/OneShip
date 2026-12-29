@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://ui/crew_panel.tscn" id="crew"]
 [ext_resource type="Script" path="res://stations/pilot/pilot_station.gd" id="1"]
 [ext_resource type="PackedScene" path="res://stations/pilot/cockpit.tscn" id="2"]
 [ext_resource type="Script" path="res://ui/widgets/target_markers.gd" id="3"]
@@ -20,7 +21,7 @@ mouse_filter = 2
 script = ExtResource("1")
 captures_mouse = true
 camera = NodePath("Camera")
-messages = NodePath("Intercom")
+messages = NodePath("CrewPanel/Row/Intercom/Messages")
 blackout = 0.5
 
 [node name="Camera" type="Camera3D" parent="."]
@@ -63,15 +64,10 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("4")
 
-[node name="Intercom" type="Control" parent="."]
-unique_name_in_owner = true
-layout_mode = 3
-anchors_preset = 0
-offset_left = 18.0
-offset_top = 104.0
-offset_right = 346.0
-offset_bottom = 190.0
-mouse_filter = 2
+[node name="CrewPanel" parent="." instance=ExtResource("crew")]
+layout_mode = 1
+show_messages = true
+tab_width = 98.0
 
 [node name="Systems" type="PanelContainer" parent="."]
 unique_name_in_owner = true

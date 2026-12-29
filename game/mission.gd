@@ -63,7 +63,7 @@ func objective() -> Array:
 		Phase.TRAVEL:
 			if gate == null:
 				return [Roles.NONE, ""]
-			if game.ship.sensors.nav_target != gate_id and gate.distance_to_ship() > 400.0:
+			if not game.ship.sensors.nav_targets.has(gate_id) and gate.distance_to_ship() > 400.0:
 				return [Roles.COMMS, "Send the jump gate's position to the helm"]
 			return [Roles.PILOT, "Fly into the jump gate"]
 		Phase.CHARGE:

@@ -1,15 +1,12 @@
 class_name Hud
 extends CanvasLayer
-## The parts of the screen that every station shares: the objective, station
-## tabs, warnings, the ship's condition, the intercom and the pause menu.
+## What is drawn on top of every station: the intercom's messages, the list of keys,
+## questions about swapping, flashes and the menus. The crew's tabs and warnings are
+## part of the stations themselves. See crew_panel.gd.
 
-const TAB := preload("res://ui/station_tab.tscn")
 ## The most messages shown at once. Fewer if they do not fit.
 const LOG_MESSAGES := 8
-const MAX_ALERTS := 5
 
-var _alert_timer := 0.0
-var _alert_labels: Array[Label] = []
 var _swap_role := Roles.NONE
 var _banner_time := 0.0
 var _flash_tween: Tween
@@ -23,15 +20,6 @@ var _log_room := Vector2(300, 80)
 
 ## Called by Game once everything else is ready.
 func setup() -> void:
-	for role in Roles.COUNT:
-		var tab: StationTab = TAB.instantiate()
-		tab.role = role
-		%Tabs.add_child(tab)
-	for i in MAX_ALERTS:
-		var chip := Label.new()
-		chip.theme_type_variation = &"Caption"
-		%Alerts.add_child(chip)
-		_alert_labels.append(chip)
 	_game.ship.intercom.received.connect(_on_message)
 	_game.ship.was_hit.connect(_on_ship_hit)
 	%ChatEntry.text_submitted.connect(_on_chat_submitted)
@@ -40,11 +28,6 @@ func setup() -> void:
 
 func _process(delta: float) -> void:
 	_place_log()
-	_alert_timer -= delta
-	if _alert_timer <= 0.0:
-		_alert_timer = 0.2
-		_update_texts()
-		_update_alerts()
 	if _banner_time > 0.0:
 		_banner_time -= delta
 		%Banner.modulate.a = minf(1.0, _banner_time * 3.0)
@@ -89,89 +72,6 @@ func _unhandled_input(event: InputEvent) -> void:
 				Net.request_station(role)
 
 
-# ------------------------------------------------------- status and alerts
-
-func _update_texts() -> void:
-	var ship := _game.ship
-	%SectorLabel.text = "Sector %d of %d" % [_game.mission.sector, Mission.SECTORS]
-	var objective := _game.mission.objective()
-	%ObjectiveLabel.text = objective[1]
-	%ObjectiveLabel.add_theme_color_override(&"font_color", Roles.color_of(objective[0]).lerp(Color.WHITE, 0.25))
-
-	# Only the Engineer knows how the hull is doing, and has to tell the others.
-	var engineer := Net.my_role() == Roles.ENGINEER
-	%HullCaption.visible = engineer
-	%HullLabel.visible = engineer
-	%Diagram.show_health = engineer
-	var weakest := ship.damage_control.weakest()
-	var health := ship.damage_control.sections[weakest]
-	%HullLabel.text = "%s %d%%" % [PlayerShip.FACING_NAMES[weakest], ceili(health)]
-	%HullLabel.add_theme_color_override(&"font_color", ShipDiagram.health_color(health))
-	var total := 0.0
-	for charge in ship.shields.charge:
-		total += charge
-	%ShieldLabel.text = "%d%%" % roundi(total / Shields.CAPACITY * 100.0) if ship.shields.raised else "Lowered"
-
-
-## Everything that needs attention, as [role that can fix it, text]. Worst first.
-## Hull damage is only listed for the Engineer.
-func _alerts() -> Array:
-	var ship := _game.ship
-	var found := []
-	for side in 4:
-		if Net.my_role() == Roles.ENGINEER and ship.damage_control.sections[side] < 35.0:
-			found.append([Roles.ENGINEER, "%s critical" % DamageControl.TARGETS[side]])
-	if ship.power.scrammed:
-		found.append([Roles.POWER, "Reactor down"])
-	for role in Roles.COUNT:
-		if ship.power.is_tripped(role):
-			found.append([Roles.POWER, "%s breaker tripped" % Roles.POWER_FEEDS[role]])
-	for role in Roles.COUNT:
-		if ship.power.is_off(role):
-			found.append([Roles.POWER, "No cooling" if role == Roles.POWER else "%s switched off" % Roles.POWER_FEEDS[role]])
-	for engine in 2:
-		if not ship.engines.online[engine]:
-			found.append([Roles.ENGINEER, "%s out" % Engines.NAMES[engine]])
-	for contact in _game.hostiles():
-		if contact.scene_key == "hostile_torpedo" and contact.distance_to_ship() < 700.0:
-			found.append([Roles.GUNNER, "Torpedo inbound"])
-			break
-	for side in 4:
-		if ship.shields.raised and ship.shields.charge[side] < 12.0:
-			found.append([Roles.GUNNER, "%s shield down" % PlayerShip.FACING_NAMES[side]])
-	for engine in 2:
-		if ship.engines.online[engine] and ship.engines.heat[engine] > 85.0:
-			found.append([Roles.ENGINEER, "%s hot" % Engines.NAMES[engine]])
-	if not ship.power.scrammed and ship.power.heat > 80.0:
-		found.append([Roles.POWER, "Reactor hot"])
-	if not ship.power.scrammed and ship.power.coverage() < 0.99:
-		found.append([Roles.POWER, "Brownout"])
-	if ship.weapons.overheated:
-		found.append([Roles.GUNNER, "Guns overheated"])
-	return found
-
-
-func _update_alerts() -> void:
-	var found := _alerts()
-	for i in MAX_ALERTS:
-		var chip := _alert_labels[i]
-		chip.visible = i < found.size()
-		if not chip.visible or chip.text == found[i][1]:
-			continue
-		var tint := Roles.color_of(found[i][0])
-		var box := StyleBoxFlat.new()
-		box.bg_color = Color(tint.darkened(0.72), 0.94)
-		box.border_width_left = 3
-		box.border_color = tint
-		box.content_margin_left = 9
-		box.content_margin_right = 9
-		box.content_margin_top = 2
-		box.content_margin_bottom = 2
-		chip.text = found[i][1]
-		chip.add_theme_stylebox_override(&"normal", box)
-		chip.add_theme_color_override(&"font_color", tint.lerp(Color.WHITE, 0.35))
-
-
 func _on_ship_hit(_facing: int, shielded: bool, amount: float) -> void:
 	if not shielded:
 		flash(Color(1.0, 0.22, 0.12), 0.35, clampf(amount * 0.03, 0.10, 0.4))
@@ -198,6 +98,7 @@ func _place_log() -> void:
 	%LogBox.size = area.size
 	var typing: float = %ChatEntry.size.y + 6.0 if %ChatEntry.visible else 0.0
 	var room := Vector2(%Log.size.x, area.size.y - typing)
+	%Log.visible = room.y >= 20.0  # the Pilot types in place of the messages
 	if not room.is_equal_approx(_log_room):
 		_log_room = room
 		_draw_log()
@@ -244,8 +145,6 @@ func _update_blocked() -> void:
 func introduce(station: Station) -> void:
 	_station = station
 	_log_area = station.messages
-	_update_texts()
-	_update_alerts()
 	_draw_log()
 	var tint := "#" + Roles.COLORS[station.role].to_html(false)
 	var parts := PackedStringArray()

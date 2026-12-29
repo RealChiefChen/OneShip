@@ -77,7 +77,7 @@ func _add_graphics() -> void:
 			ways[Settings.Smoothing.SMAA] = "SMAA"
 	ways.merge({Settings.Smoothing.MSAA_2X: "MSAA 2x", Settings.Smoothing.MSAA_4X: "MSAA 4x", Settings.Smoothing.MSAA_8X: "MSAA 8x"})
 	_add_choice(&"smoothing", "Smooth edges", ways, "Makes the edges of things less jagged. Higher numbers look better and need a faster graphics card.")
-	_add_choice(&"shadows", "Shadows", {Settings.OFF: "Off", Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High", Settings.ULTRA: "Ultra"}, "How sharp and how smooth the shadows are.")
+	_add_choice(&"shadows", "Shadows", {Settings.OFF: "Off", Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High", Settings.ULTRA: "Ultra"}, "How sharp and how smooth the shadows are. With Low, only what is close has some.")
 	_add_choice(&"fog", "Fog", {Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High"}, "Distant things turn blurry in the fog. Low leaves out the blur.")
 	_add_check(&"glow", "Glow", "Around bright lights", "Bright lights shine beyond their edges.")
 	_add_choice(&"detail", "Model detail", {Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High", Settings.ULTRA: "Ultra"}, "How soon simpler models are used for things that are further away.")

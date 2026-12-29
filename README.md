@@ -231,6 +231,9 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   `world/space_fog.gd` says that there are some. Asteroids and everything with a `Contact`
   are found by themselves. If you put anything else that is solid into space and it can be
   more than a kilometer away, add it there. Otherwise the fog hides it.
+- **A shadow map has only so many pixels.** The closer they are together, the sharper the
+  shadows, and that costs nothing. So every view of the ship tells the sun how far sharp
+  shadows have to reach, see `sharp_until` in `world/sun.gd`.
 - **A control panel has hundreds of shapes.** `ui/console/ink.gd` collects them, so that
   each instrument is drawn in one go. What never changes goes on a layer of its own, see
   `ui/console/layer.gd`.

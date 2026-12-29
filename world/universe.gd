@@ -99,7 +99,7 @@ var _taken := {}
 var _site_timer := 0.0
 
 @onready var _environment: WorldEnvironment = $WorldEnvironment
-@onready var _sun: DirectionalLight3D = $Sun
+@onready var sun: Sun = $Sun
 
 
 ## Something that stands at a fixed place in the world.
@@ -564,8 +564,8 @@ func _paint(here: Place) -> void:
 	to_sun.y = lerpf(0.35, 0.65, _drift(SUN_HEIGHT, here, 6000))
 	to_sun = to_sun.normalized()
 	var sunlight: Color = one.sun.lerp(other.sun, share)
-	_sun.basis = Basis.looking_at(-to_sun)
-	_sun.light_color = sunlight
+	sun.basis = Basis.looking_at(-to_sun)
+	sun.light_color = sunlight
 
 	var colors: Array[Color] = [one.near.lerp(other.near, share), one.far.lerp(other.far, share), sunlight]
 	_mix(FOG, colors, to_sun)

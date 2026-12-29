@@ -10,6 +10,10 @@ const STICK_SPEED := 0.0022
 ## The part around the middle where the stick does nothing.
 const DEAD_ZONE := 0.07
 const CHASE_POSITION := Vector3(0, 9.0, 33.0)
+## How far shadows are sharp, in meters: in the cockpit and on the gun in front of it, and on
+## the whole ship when it is seen from outside.
+const COCKPIT_SHADOWS := 6.0
+const OUTSIDE_SHADOWS := 60.0
 ## How far the view leans into a full turn, in radians. Only for show.
 const LEAN := 0.15
 
@@ -33,13 +37,21 @@ var _lean := 0.0
 
 func setup() -> void:
 	throttle = ship.helm.throttle
-	_chase_basis = ship.global_basis
 	Settings.changed.connect(_follow_settings)
 	_follow_settings()
+	_show_outside(false)
 
 
 func _follow_settings() -> void:
 	camera.fov = Settings.fov
+
+
+func _show_outside(outside: bool) -> void:
+	_outside = outside
+	_chase_basis = ship.global_basis
+	$Camera/Cockpit.set_shown(not outside)
+	%Systems.visible = outside
+	Game.current.universe.sun.sharp_until = OUTSIDE_SHADOWS if outside else COCKPIT_SHADOWS
 
 
 func keys() -> Array:
@@ -55,10 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"center_stick"):
 		stick = Vector2.ZERO
 	elif event.is_action_pressed(&"camera_toggle"):
-		_outside = not _outside
-		_chase_basis = ship.global_basis
-		$Camera/Cockpit.set_shown(not _outside)
-		%Systems.visible = _outside
+		_show_outside(not _outside)
 
 
 func update(delta: float, active: bool) -> void:

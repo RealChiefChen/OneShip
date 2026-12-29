@@ -116,6 +116,8 @@ func _turn_towards(heading: Vector3, delta: float) -> void:
 # ---------------------------------------------------------------- shooting
 
 func _shoot(delta: float, ship: PlayerShip, to_ship: Vector3) -> void:
+	if Net.difficulty == Net.PEACEFUL:
+		return
 	var distance := to_ship.length()
 	_shot_timer -= delta
 	if burst_size > 0 and _shot_timer <= 0.0 and distance < fire_range:

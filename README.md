@@ -39,8 +39,10 @@ talks to the crew, V accepts a swap, H hides the key list, Esc opens the menu.
 Every button on the control panels has a key as well.
 
 **Steering:** the stick stays where you leave it, and the ship keeps turning until
-you move the mouse back or center the stick. Turning does not cost any speed. The
-small winged circle on the glass shows where the ship is really going.
+you move the mouse back or center the stick. Turning does not cost any speed.
+
+**Peaceful:** the captain can choose this difficulty in the lobby. Enemies still show
+up, but they never fire lasers or torpedoes.
 
 **Pausing:** if you are the only player and the game runs on your own computer,
 Esc freezes everything. With a second player, or on a server somewhere else, the
@@ -57,7 +59,8 @@ ship keeps flying while the menu is open.
 - **The guns cannot shoot through the ship.** In the Gunner's window the ship is a
   solid white shape, and the turret stops where it begins. Press Q to see whether the
   other turret has a clear shot.
-- **Comms** is the only one who can find the gate. In the Gunner's window, whatever
+- **Comms** is the only one who can find the gate, but it works for a ship that flies
+  into it even if it has not been scanned. In the Gunner's window, whatever
   Comms has scanned is filled in, red if it is hostile and green if not, with its name
   above it. Only scanned enemies show up on the Gunner's tracker and get a marker for
   where to shoot, and they take 30% more damage.
@@ -74,8 +77,9 @@ ship keeps flying while the menu is open.
   more. A miss puts it back to normal. When something is as good as new, the torch
   moves on to the next broken part.
 - Typed messages run on Comms' power. Starve it and they arrive full of static.
-- **If any one hull section reaches zero, the ship is lost.** The Pilot can turn it
-  away from the enemy, the Gunner can shield it, the Engineer can weld it.
+- **If any one hull section reaches zero, the ship is lost.** Only the Engineer can see
+  how the hull is doing, so call it out. The Pilot can turn the weak side away from the
+  enemy, the Gunner can shield it, the Engineer can weld it.
 - Speed and boost heat the engines. The Engineer has to keep up with the Pilot.
 
 ## Change things

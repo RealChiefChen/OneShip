@@ -5,7 +5,8 @@ extends ShipSystem
 ## Everyone can type to the crew, but the intercom runs on Comms' power: when
 ## Comms is starved, messages arrive full of static.
 
-## A message arrived. The keys are: kind ("chat" or "notice"), from, role, text.
+## A message arrived. The keys are: kind ("chat" or "notice"), from, role, text,
+## private (only for whoever holds that role).
 signal received(message: Dictionary)
 
 const KEEP := 60
@@ -32,18 +33,19 @@ func _say(text: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	text = text.strip_edges().strip_escapes().left(MAX_LENGTH)
 	if Net.crew.has(id) and not text.is_empty():
-		_post("chat", Net.name_of(id), Net.role_of(id), _with_static(text))
+		_post("chat", Net.name_of(id), Net.role_of(id), _with_static(text), false)
 
 
-## Host only: a message from the ship's computer. `role` is who should care.
-func notice(text: String, role := Roles.NONE) -> void:
-	_post("notice", "Computer", role, text)
+## Host only: a message from the ship's computer. `role` is who should care. If it
+## is private, nobody else gets to see it.
+func notice(text: String, role := Roles.NONE, private := false) -> void:
+	_post("notice", "Computer", role, text, private)
 
 
 # --------------------------------------------------------------- delivery
 
-func _post(kind: String, from: String, role: int, text: String) -> void:
-	Game.current.broadcast(self, &"deliver", [{"kind": kind, "from": from, "role": role, "text": text}])
+func _post(kind: String, from: String, role: int, text: String, private: bool) -> void:
+	Game.current.broadcast(self, &"deliver", [{"kind": kind, "from": from, "role": role, "text": text, "private": private}])
 
 
 @rpc("authority", "reliable")

@@ -160,4 +160,4 @@ func damage(facing: int, amount: float) -> void:
 	var before := sections[facing]
 	sections[facing] = maxf(0.0, before - amount)
 	if before >= 35.0 and sections[facing] < 35.0:
-		ship.intercom.notice("%s is CRITICAL." % TARGETS[facing], Roles.ENGINEER)
+		ship.intercom.notice("%s is CRITICAL." % TARGETS[facing], Roles.ENGINEER, true)

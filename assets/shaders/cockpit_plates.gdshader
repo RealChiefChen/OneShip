@@ -6,7 +6,7 @@ render_mode unshaded, shadows_disabled;
 #include "res://assets/shaders/color.gdshaderinc"
 #include "res://assets/shaders/cockpit_blink.gdshaderinc"
 
-const int COUNT = 9;
+const int COUNT = 8;
 
 // 0 is off, 1 is on, 2 is blinking.
 uniform float states[COUNT];

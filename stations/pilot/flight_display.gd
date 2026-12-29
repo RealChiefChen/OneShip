@@ -4,7 +4,7 @@ extends Control
 ##   top       compass, with a mark for the course
 ##   left      speed, right throttle
 ##   middle    where the mini gun points, a ladder that shows which way is up,
-##             the stick, and a small winged circle where the ship is really going
+##             and the stick
 ##   bottom    how hard the turn is, the boost, and the distance to go
 ##
 ## Sizes are for a screen 720 pixels high; everything is scaled from the middle,
@@ -48,7 +48,6 @@ func _draw() -> void:
 	_draw_tape(LEFT, ship.velocity.length(), 1.1, 10, "M/S", 0.0, 1000.0, ship.helm.top_speed())
 	_draw_tape(RIGHT, _station.throttle * 100.0, 0.75, 20, "THR %", -100.0, 100.0, NAN)
 	_draw_stick()
-	_draw_path(ship, view)
 	_draw_gun(ship)
 	_draw_notes(ship)
 	_draw_charge()
@@ -133,21 +132,6 @@ func _draw_stick() -> void:
 		if hand.length() > 14.0:
 			draw_line(out * 12.0, hand - out * 4.0, Color(INK, 0.55), 1.5, true)
 		draw_circle(hand, 4.0, INK, false, 2.0, true)
-
-
-## A small circle with wings where the ship is heading, which is a little behind
-## the nose in a hard turn.
-func _draw_path(ship: PlayerShip, view: Basis) -> void:
-	if ship.velocity.length() < 4.0:
-		return
-	var way := view.inverse() * ship.velocity.normalized()
-	if way.z > -0.2:
-		return
-	var spot := (Vector2(way.x, -way.y) / -way.z * _focal).limit_length(112.0)
-	draw_circle(spot, 5.0, Color(INK, 0.9), false, 1.5, true)
-	draw_line(spot + Vector2(-13, 0), spot + Vector2(-5, 0), Color(INK, 0.9), 1.5)
-	draw_line(spot + Vector2(5, 0), spot + Vector2(13, 0), Color(INK, 0.9), 1.5)
-	draw_line(spot + Vector2(0, -10), spot + Vector2(0, -5), Color(INK, 0.9), 1.5)
 
 
 func _draw_gun(ship: PlayerShip) -> void:

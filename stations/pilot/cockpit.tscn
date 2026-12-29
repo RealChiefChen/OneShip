@@ -143,18 +143,7 @@ font = ExtResource("font")
 font_size = 40
 outline_size = 0
 
-[node name="HullLabel" type="Label3D" parent="Labels"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.163996, -0.589909, -0.892137)
-pixel_size = 0.000559077
-double_sided = false
-render_priority = 2
-modulate = Color(0.78, 0.84, 0.88, 1)
-text = "HULL"
-font = ExtResource("font")
-font_size = 40
-outline_size = 0
-
-[node name="Warning6" type="Label3D" parent="Labels"]
+[node name="Warning5" type="Label3D" parent="Labels"]
 transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.270622, -0.312151, -0.99272)
 pixel_size = 0.00060587
 double_sided = false
@@ -176,7 +165,7 @@ font = ExtResource("font")
 font_size = 40
 outline_size = 0
 
-[node name="Warning7" type="Label3D" parent="Labels"]
+[node name="Warning6" type="Label3D" parent="Labels"]
 transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.270622, -0.312151, -0.99272)
 pixel_size = 0.00060587
 double_sided = false
@@ -187,7 +176,7 @@ font = ExtResource("font")
 font_size = 40
 outline_size = 0
 
-[node name="Warning8" type="Label3D" parent="Labels"]
+[node name="Warning7" type="Label3D" parent="Labels"]
 transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.266236, -0.356763, -0.976629)
 pixel_size = 0.00059605
 double_sided = false
@@ -198,7 +187,7 @@ font = ExtResource("font")
 font_size = 40
 outline_size = 0
 
-[node name="Warning2" type="Label3D" parent="Labels"]
+[node name="Warning1" type="Label3D" parent="Labels"]
 transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.383724, -0.311795, -0.968757)
 pixel_size = 0.000590538
 double_sided = false
@@ -209,24 +198,13 @@ font = ExtResource("font")
 font_size = 40
 outline_size = 0
 
-[node name="Warning1" type="Label3D" parent="Labels"]
+[node name="Warning0" type="Label3D" parent="Labels"]
 transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.475837, -0.31196, -0.912385)
 pixel_size = 0.000556174
 double_sided = false
 render_priority = 2
 modulate = Color(0.45, 0.5, 0.56, 1)
 text = "SHIELDS"
-font = ExtResource("font")
-font_size = 40
-outline_size = 0
-
-[node name="Warning0" type="Label3D" parent="Labels"]
-transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.558693, -0.312108, -0.861678)
-pixel_size = 0.000525264
-double_sided = false
-render_priority = 2
-modulate = Color(0.45, 0.5, 0.56, 1)
-text = "HULL"
 font = ExtResource("font")
 font_size = 40
 outline_size = 0
@@ -330,7 +308,7 @@ font = ExtResource("font")
 font_size = 40
 outline_size = 0
 
-[node name="Warning3" type="Label3D" parent="Labels"]
+[node name="Warning2" type="Label3D" parent="Labels"]
 transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.383724, -0.311795, -0.968757)
 pixel_size = 0.000590538
 double_sided = false
@@ -341,7 +319,7 @@ font = ExtResource("font")
 font_size = 40
 outline_size = 0
 
-[node name="Warning4" type="Label3D" parent="Labels"]
+[node name="Warning3" type="Label3D" parent="Labels"]
 transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.475837, -0.31196, -0.912385)
 pixel_size = 0.000556174
 double_sided = false
@@ -352,7 +330,7 @@ font = ExtResource("font")
 font_size = 40
 outline_size = 0
 
-[node name="Warning5" type="Label3D" parent="Labels"]
+[node name="Warning4" type="Label3D" parent="Labels"]
 transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.558693, -0.312108, -0.861678)
 pixel_size = 0.000525264
 double_sided = false

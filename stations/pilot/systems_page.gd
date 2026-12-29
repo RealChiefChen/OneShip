@@ -1,5 +1,5 @@
 extends Control
-## The right-hand screen in the cockpit: the ship from above with its hull and
+## The right-hand screen in the cockpit: the ship from above with its
 ## shields, the heat of both engines, and how much power every role gets.
 
 const INK := Color(0.36, 0.95, 0.55)
@@ -26,8 +26,6 @@ func _draw() -> void:
 	var ship := game.ship
 	var font := get_theme_default_font()
 	draw_string(font, Vector2(12, 30), "SYSTEMS", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
-	var hull := ship.damage_control.sections[ship.damage_control.weakest()]
-	draw_string(font, Vector2(0, 30), "HULL %d" % ceili(hull), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 24, ShipDiagram.health_color(hull))
 
 	for engine in 2:
 		var heat := ship.engines.heat[engine]

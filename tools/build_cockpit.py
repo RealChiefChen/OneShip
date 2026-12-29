@@ -80,7 +80,7 @@ def foot(side):
 
 
 # The warning plates. cockpit.gd lights them in this order.
-WARNINGS = ["HULL", "SHIELDS", "LOW PWR", "L ENG", "R ENG", "REACTOR", "TORPEDO", "BOOST", "COURSE"]
+WARNINGS = ["SHIELDS", "LOW PWR", "L ENG", "R ENG", "REACTOR", "TORPEDO", "BOOST", "COURSE"]
 
 
 # ------------------------------------------------------------------------ colors
@@ -539,29 +539,29 @@ def keypad():
 
 def middle_of_dashboard():
     keypad()
-    # The attitude ball between two dials.
+    # The attitude ball between keys and the shield dial.
     frame, px = at(1, 0, 654)
     top = screwed_plate(frame, oblong(0, 0, 334 * px, 104 * px, 8 * px))
     radius = 40 * px
     bezel(top, 0, 0, radius, 48, 1.2)
     ball.face([top.at(c * radius, s * radius, 0.004) for c, s in circle(48)], top.out, (1, 1, 1, 1), [(c, -s) for c, s in circle(48)])
     for side in (-1, 1):
-        frame, px = at(side, 88, 643)
-        name = ("Hull", "HULL") if side < 0 else ("Shields", "SHIELD")
-        dial(frame.moved(0, 0, 0.005), px, 24, name[0], name[1])
-        for row in range(6):  # two columns of keys beyond each dial
-            for column in range(2):
+        if side > 0:
+            frame, px = at(side, 88, 643)
+            dial(frame.moved(0, 0, 0.005), px, 24, "Shields", "SHIELD")
+        for row in range(6):  # two columns of keys beyond the dial, five where there is none
+            for column in range(-3 if side < 0 else 0, 2):
                 frame, px = at(side, 130 + column * 21, 612 + row * 14.5)
                 key(frame.moved(0, 0, 0.005), 0, 0, 17 * px, 10.5 * px, blinks=side < 0 and row == 2 and column == 0)
         # Torpedo warning and master caution to port, boost and course to starboard.
         frame, px = at(side, 134, 516)
-        warning(6 if side < 0 else 7, frame, px, 60)
+        warning(5 if side < 0 else 6, frame, px, 60)
         frame, px = at(side, 134, 541)
         if side < 0:
             block(shell, frame, 0, 0, 64 * px, 25 * px, 0, 2 * px, paint(DEEP))
             lit_key(frame, 0, 0, 58 * px, 20 * px, AMBER, ALARM, 1.0, 2 * px)
         else:
-            warning(8, frame, px, 60)
+            warning(7, frame, px, 60)
         frame, px = at(side, 134, 573)
         small_screen(frame, px, 56, 22, VIBRATION if side < 0 else HEAT)
     for i in range(17):  # one long row along the bottom
@@ -571,13 +571,13 @@ def middle_of_dashboard():
 
 def wing(side):
     """The part of the dashboard on one side, turned a little towards the pilot."""
-    # Three warning plates under the hood, following its edge.
+    # Warning plates under the hood, following its edge: two to port, three to starboard.
     panel = WINGS[side]
-    for i in range(3):
+    order = [1, 0] if side < 0 else [2, 3, 4]
+    for i in range(len(order)):
         across = 197 + i * 62
         x, _ = panel.spot(640 + side * across, 520)
         frame = panel.moved(x, -0.056)
-        order = [2, 1, 0] if side < 0 else [3, 4, 5]
         warning(order[i], frame, -frame.origin[2] * PIXEL, 56, 16)
     frame, px = at(side, 254, 621)
     multi_function_screen(frame, 0.90 * px, RADAR if side < 0 else SYSTEMS)

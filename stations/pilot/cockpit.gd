@@ -17,7 +17,6 @@ const WHITE := Color(0.90, 0.95, 1.0)
 ## Every dial, in the order that tools/build_cockpit.py put them in the model.
 ## For each one: the reading at each end of the scale, the readings below and above which it is red, and the needle's color.
 const DIALS := {
-	"Hull": [0.0, 100.0, 35.0, INF, GREEN],
 	"Shields": [0.0, 100.0, 20.0, INF, BLUE],
 	"Speed": [0.0, 150.0, -INF, INF, WHITE],
 	"Throttle": [-100.0, 100.0, -INF, INF, WHITE],
@@ -30,7 +29,7 @@ const DIALS := {
 	"ReactorHeat": [0.0, 100.0, -INF, 75.0, YELLOW],
 	"StarboardEngine": [0.0, 100.0, 35.0, INF, GREEN],
 }
-const PLATES := 9
+const PLATES := 8
 ## Seconds between updates of the numbers and warning plates.
 const TEXT_INTERVAL := 0.12
 ## How far the cabin moves around the pilot's head, in meters.
@@ -107,7 +106,6 @@ func _read(ship: PlayerShip) -> Dictionary:
 		"Speed": ship.velocity.length(),
 		"Throttle": throttle * 100.0,
 		"HelmPower": ship.power.level(Roles.PILOT) * 100.0,
-		"Hull": ship.damage_control.sections[ship.damage_control.weakest()],
 		"Shields": total / Shields.CAPACITY * 100.0 if ship.shields.raised else 0.0,
 		"PortHeat": ship.engines.heat[0],
 		"StarboardHeat": ship.engines.heat[1],
@@ -139,30 +137,28 @@ func _write(label: String, text: String) -> void:
 		(get_node("Labels/" + label) as Label3D).text = text
 
 
-## Lights the nine warning plates: hull, shields and helm power on the left, the
+## Lights the eight warning plates: shields and helm power on the left, the
 ## engines and the reactor on the right, torpedo, boost and course by the keypad.
 func _update_plates(ship: PlayerShip) -> void:
-	var hull := ship.damage_control.sections[ship.damage_control.weakest()]
-	_set_plate(0, hull < 60.0, hull < 35.0)
 	var down := false
 	for charge in ship.shields.charge:
 		down = down or charge < 12.0
-	_set_plate(1, not ship.shields.raised, down)
-	_set_plate(2, ship.power.level(Roles.PILOT) < 0.5, ship.power.is_tripped(Roles.PILOT))
+	_set_plate(0, not ship.shields.raised, down)
+	_set_plate(1, ship.power.level(Roles.PILOT) < 0.5, ship.power.is_tripped(Roles.PILOT))
 	for engine in 2:
-		_set_plate(3 + engine, ship.engines.heat[engine] > 80.0 or ship.engines.condition[engine] < 35.0, ship.engines.online[engine] == 0)
-	_set_plate(5, ship.power.heat > 75.0, ship.power.scrammed)
+		_set_plate(2 + engine, ship.engines.heat[engine] > 80.0 or ship.engines.condition[engine] < 35.0, ship.engines.online[engine] == 0)
+	_set_plate(4, ship.power.heat > 75.0, ship.power.scrammed)
 	var inbound := false
 	for contact in Game.current.hostiles():
 		inbound = inbound or contact.scene_key == "hostile_torpedo" and contact.distance_to_ship() < 700.0
-	_set_plate(6, false, inbound)
-	_set_plate(7, ship.helm.boosting, false, BLUE)
-	_set_plate(8, ship.sensors.nav_target != 0, false, GREEN)
+	_set_plate(5, false, inbound)
+	_set_plate(6, ship.helm.boosting, false, BLUE)
+	_set_plate(7, ship.sensors.nav_target != 0, false, GREEN)
 	_plates.set_shader_parameter(&"states", _states)
 	_plates.set_shader_parameter(&"colors", _plate_colors)
 
 	var alarm := 0.0
-	for i in 7:
+	for i in 6:
 		alarm = maxf(alarm, 1.0 if _states[i] > 1.5 else 0.0)
 	for material in _powered:
 		material.set_shader_parameter(&"alarm", alarm)

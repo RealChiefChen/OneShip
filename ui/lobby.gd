@@ -11,6 +11,7 @@ func _ready() -> void:
 		%Cards.add_child(card)
 	for level in Net.DIFFICULTIES:
 		%Difficulty.add_item(level)
+	%Difficulty.set_item_tooltip(Net.PEACEFUL, "Enemies never fire")
 	%Difficulty.item_selected.connect(Net.choose_difficulty)
 	%Launch.pressed.connect(Net.launch)
 	%Leave.pressed.connect(func() -> void: Net.leave())

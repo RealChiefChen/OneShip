@@ -1,14 +1,17 @@
 class_name ShipDiagram
 extends Control
-## The ship seen from above: four hull sections colored by their health, with
-## the four shields drawn as arcs around them.
+## The ship seen from above, with the four shields drawn as arcs around it. The
+## Engineer also sees the health of the hull sections and engines as colors.
 
 ## Writes the numbers next to each side. For the larger version on the Gunner's screen.
 @export var show_numbers := false
+## Colors every part by its health. Only the Engineer may know that.
+@export var show_health := false
 
 const GOOD := Color(0.42, 0.86, 0.60)
 const FAIR := Color(1.00, 0.76, 0.30)
 const POOR := Color(1.00, 0.34, 0.26)
+const PLAIN := Color(0.50, 0.58, 0.66)
 const SHIELD := Color(0.42, 0.80, 1.00)
 ## Direction of each side on screen, in the order of PlayerShip's facings.
 const SIDES: Array[Vector2] = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]
@@ -44,10 +47,10 @@ func _draw() -> void:
 	var shapes: Array = [FORE, AFT, PORT, STARBOARD, PORT_ENGINE, STARBOARD_ENGINE]
 	for i in shapes.size():
 		var health := ship.damage_control.health_of(i)
-		var tint := health_color(health)
+		var tint := health_color(health) if show_health else PLAIN
 		if i >= 4 and not ship.engines.online[i - 4]:
 			tint = Color(0.40, 0.44, 0.50)
-		elif health < 25.0:
+		elif show_health and health < 25.0:
 			tint.a = 0.65 + 0.35 * sin(Time.get_ticks_msec() * 0.012)
 		var points := PackedVector2Array()
 		for point: Vector2 in shapes[i]:

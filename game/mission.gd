@@ -4,7 +4,7 @@ extends SyncedNode
 ## this and everyone else watches it.
 
 enum Phase {
-	SEARCH,  ## The gate has not been found yet.
+	SEARCH,  ## The gate has not been scanned yet. It works anyway if the ship flies in.
 	TRAVEL,  ## The gate is known. Fly there.
 	CHARGE,  ## Inside the gate, charging the jump drive. Skipped if CHARGE_TIME is 0.
 	JUMP,    ## Jumping to the next sector. Nothing can hurt the ship any more.
@@ -78,7 +78,7 @@ func objective() -> Array:
 ## How strong the opposition is. Small crews face fewer and weaker attackers.
 func threat() -> float:
 	var for_crew: float = [0.4, 0.4, 0.5, 0.62, 0.74, 0.85][clampi(Net.crew.size(), 0, 5)]
-	return for_crew * [0.7, 1.0, 1.2][Net.difficulty]
+	return for_crew * [0.7, 0.7, 1.0, 1.2][Net.difficulty]
 
 
 func damage_scale() -> float:
@@ -110,7 +110,7 @@ func simulate(delta: float) -> void:
 		return
 	if phase == Phase.SEARCH and Game.current.ship.sensors.is_identified(gate):
 		phase = Phase.TRAVEL
-	if phase == Phase.TRAVEL and gate.distance_to_ship() < JumpGate.RADIUS:
+	if phase in [Phase.SEARCH, Phase.TRAVEL] and gate.distance_to_ship() < JumpGate.RADIUS:
 		if CHARGE_TIME > 0.0:
 			_start_charging()
 		else:
@@ -136,7 +136,7 @@ func _start_charging() -> void:
 
 func _charge_drive(gate: Contact, delta: float) -> void:
 	if gate.distance_to_ship() > JumpGate.RADIUS * 1.15:
-		phase = Phase.TRAVEL
+		phase = Phase.TRAVEL if Game.current.ship.sensors.is_identified(gate) else Phase.SEARCH
 		return
 	charge += delta / CHARGE_TIME * Game.current.ship.power.level(Roles.PILOT)
 	if charge >= 1.0:

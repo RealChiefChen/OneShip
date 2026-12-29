@@ -12,8 +12,13 @@ var fullscreen := false
 ## Whether the controls panel is open. Remembered between stations.
 var show_help := true
 
+## What each setting is before anything has been loaded.
+var _defaults := {}
+
 
 func _ready() -> void:
+	for key in _keys():
+		_defaults[key] = get(key)
 	var file := ConfigFile.new()
 	if file.load(PATH) == OK:
 		for key in _keys():
@@ -29,6 +34,11 @@ func save() -> void:
 	for key in _keys():
 		file.set_value("player", key, get(key))
 	file.save(PATH)
+
+
+## What a setting is until the player changes it.
+func default_of(setting: StringName) -> Variant:
+	return _defaults[String(setting)]
 
 
 func apply() -> void:

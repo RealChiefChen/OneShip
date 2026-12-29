@@ -42,32 +42,25 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Status" type="MarginContainer" parent="Row"]
+[node name="Warnings" type="VBoxContainer" parent="Row"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-script = ExtResource("2")
-padding = 5
+theme_override_constants/separation = 5
 
-[node name="Column" type="VBoxContainer" parent="Row/Status"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 4
-
-[node name="Objective" type="Label" parent="Row/Status/Column"]
+[node name="Heading" type="Label" parent="Row/Warnings"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
-text = "Scan the gate beacon to find the way out"
-text_overrun_behavior = 3
+theme_type_variation = &"Caption"
+text = "No warnings"
 
-[node name="Room" type="Control" parent="Row/Status/Column"]
+[node name="Room" type="Control" parent="Row/Warnings"]
 clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="Alerts" type="HBoxContainer" parent="Row/Status/Column/Room"]
+[node name="Alerts" type="HBoxContainer" parent="Row/Warnings/Room"]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 10
@@ -77,7 +70,7 @@ grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="More" type="Label" parent="Row/Status/Column/Room/Alerts"]
+[node name="More" type="Label" parent="Row/Warnings/Room/Alerts"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2

@@ -38,9 +38,8 @@ Everywhere: **G takes one bar of power from the Power station's own share**, Ent
 talks to the crew, V accepts a swap, H hides the key list, Esc opens the menu.
 Every button on the control panels has a key as well.
 
-The plate along the top of every station shows who is where, what to do next and what
-needs attention. For the Pilot it hangs from the top of the windshield, with the crew's
-messages in it.
+The plate along the top of every station shows who is where and what needs attention.
+For the Pilot it hangs from the top of the windshield, with the crew's messages in it.
 
 **Steering:** the stick stays where you leave it, and the ship keeps turning until
 you move the mouse back or center the stick. Turning does not cost any speed.

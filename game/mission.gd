@@ -53,28 +53,6 @@ func is_over() -> bool:
 	return phase == Phase.WON or phase == Phase.LOST
 
 
-## What the crew should do next: [role that has to act, text].
-func objective() -> Array:
-	var game := Game.current
-	var gate := game.contact(gate_id)
-	match phase:
-		Phase.SEARCH:
-			return [Roles.COMMS, "Scan the gate beacon to find the way out"]
-		Phase.TRAVEL:
-			if gate == null:
-				return [Roles.NONE, ""]
-			if not game.ship.sensors.nav_targets.has(gate_id) and gate.distance_to_ship() > 400.0:
-				return [Roles.COMMS, "Send the jump gate's position to the helm"]
-			return [Roles.PILOT, "Fly into the jump gate"]
-		Phase.CHARGE:
-			if game.ship.power.is_off(Roles.PILOT):
-				return [Roles.POWER, "The jump drive runs on the helm's power. Give the helm some"]
-			return [Roles.PILOT, "Hold inside the gate while the drive charges: %d%%" % floori(charge * 100.0)]
-		Phase.JUMP:
-			return [Roles.NONE, "Jumping…"]
-	return [Roles.NONE, ""]
-
-
 ## How strong the opposition is. Small crews face fewer and weaker attackers.
 func threat() -> float:
 	var for_crew: float = [0.4, 0.4, 0.5, 0.62, 0.74, 0.85][clampi(Net.crew.size(), 0, 5)]
@@ -161,7 +139,7 @@ func _enter_sector(number: int) -> void:
 	var gate_facing := Basis.looking_at(game.sector.gate_position.normalized())
 	gate_id = game.spawn("jump_gate", Transform3D(gate_facing, game.sector.gate_position)).id
 	_drop_supplies()
-	game.ship.intercom.notice("Sector %d of %d. Gate beacon detected." % [number, SECTORS], Roles.COMMS)
+	game.ship.intercom.notice("Gate beacon detected.", Roles.COMMS)
 
 
 ## Hides three supply pods off to the sides of the route.

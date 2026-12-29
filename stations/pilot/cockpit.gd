@@ -124,10 +124,9 @@ func _update_numbers(readings: Dictionary) -> void:
 		if dial_name == "PortHeat" and ship.engines.online[0] == 0 or dial_name == "StarboardHeat" and ship.engines.online[1] == 0:
 			text = "OUT"
 		_write(dial_name + "Value", text)
-	# The three readouts on the keypad.
-	_write("Readout0", "SECT %d/%d" % [Game.current.mission.sector, Mission.SECTORS])
-	_write("Readout1", "TORP %d" % ship.weapons.torpedoes)
-	_write("Readout2", "GUN %s" % ("FIRE" if ship.minigun.firing else "RDY"))
+	# The two readouts on the keypad.
+	_write("Readout0", "TORP %d" % ship.weapons.torpedoes)
+	_write("Readout1", "GUN %s" % ("FIRE" if ship.minigun.firing else "RDY"))
 
 
 ## Changes a piece of lettering, but only if it says something else already.

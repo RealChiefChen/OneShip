@@ -1,7 +1,7 @@
 class_name CrewPanel
 extends ConsolePlate
-## The plate along the top of every station: who is where, what the crew should do
-## next and what needs attention. The Pilot has no panel with an intercom, so there
+## The plate along the top of every station: who is where and what needs
+## attention. The Pilot has no panel with an intercom, so there
 ## this one shows the messages as well.
 
 const TAB := preload("res://ui/station_tab.tscn")
@@ -12,7 +12,7 @@ const INTERVAL := 0.2
 ## Adds a display for the intercom's messages.
 @export var show_messages := false
 ## How wide the button for each station is.
-@export var tab_width := 112.0
+@export var tab_width := 134.0
 
 var _timer := 0.0
 var _alert_labels: Array[Label] = []
@@ -38,9 +38,6 @@ func _process(delta: float) -> void:
 	_timer -= delta
 	if _timer <= 0.0:
 		_timer = INTERVAL
-		var objective := Game.current.mission.objective()
-		%Objective.text = objective[1]
-		%Objective.add_theme_color_override(&"font_color", Roles.color_of(objective[0]).lerp(Color.WHITE, 0.25))
 		_update_alerts()
 
 
@@ -99,6 +96,7 @@ func _update_alerts() -> void:
 			chip.visible = false
 		else:
 			shown += 1
+	%Heading.text = "No warnings" if found.is_empty() else "Warnings"
 	%More.visible = found.size() > shown
 	%More.text = "+%d" % (found.size() - shown)
 

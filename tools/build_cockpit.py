@@ -510,13 +510,13 @@ def dashboard():
 
 
 def keypad():
-    """The keypad under the head-up display, with three readouts above it."""
+    """The keypad under the head-up display, with two readouts above it."""
     base, px = at(1, 0, 547)
     prism(shell, base, oblong(0, 0, 196 * px, 104 * px, 8 * px), 0, 15 * px, paint(BLACK, 1.2), 3 * px)
     top = base.moved(0, 0, 15 * px)
-    for i in range(3):
-        x = (i - 1) * 62 * px
-        block(shell, top, x, 37 * px, 57 * px, 18 * px, 0, 1.2 * px, paint(DEEP, 0.5))
+    for i in range(2):
+        x = (i - 0.5) * 92 * px
+        block(shell, top, x, 37 * px, 86 * px, 18 * px, 0, 1.2 * px, paint(DEEP, 0.5))
         label("Readout%d" % i, top, x, 37 * px, "-", 12 * px, HUD_GREEN, 2.2 * px)
     for row in range(3):
         for column in range(4):

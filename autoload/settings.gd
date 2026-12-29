@@ -221,7 +221,7 @@ func _set_up_window() -> void:
 			# Even if it only moves, or it would forget how large it was before.
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 		if moves and was_full:
-			DisplayServer.window_set_position(DisplayServer.screen_get_position(monitor) + DisplayServer.screen_get_size(monitor) / 4)
+			DisplayServer.window_set_position(DisplayServer.screen_get_position(monitor) + Vector2i(DisplayServer.screen_get_size(monitor) * 0.25))
 		elif moves:
 			DisplayServer.window_set_current_screen(monitor)
 		if screen != Screen.WINDOW:

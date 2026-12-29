@@ -1,0 +1,182 @@
+class_name Sensors
+extends ShipSystem
+## COMMS STATION, part 1: sensors.
+##
+## Everything out there starts as an unknown blip. Comms selects one and keeps
+## the dial tuned to its drifting signal until the scan is done. That reveals
+## what it is, puts it on the Gunner's tracker, makes hits on it count for more,
+## and is the only way to find the jump gate. Comms can then mark it for the Pilot
+## or the Gunner.
+
+const BASE_RANGE := 500.0
+## Added at 100% power.
+const POWERED_RANGE := 1700.0
+## Seconds for a scan with perfect tuning at 100% power.
+const SCAN_TIME := 4.0
+## How far off the dial can be and still pick up something. The dial is 0 to 1.
+const TOLERANCE := 0.16
+
+## Id of the contact being scanned, or 0.
+var scan_target := 0
+## Where Comms has set the dial.
+var tuning := 0.5
+## Where the signal is right now.
+var signal_position := 0.5
+## Contact marked for the Pilot, or 0.
+var nav_target := 0
+## Contact marked for the Gunner, or 0.
+var fire_target := 0
+## contact id -> scan progress, 0 to 1.
+var progress := {}
+## Ids of everything that has been scanned.
+var identified := PackedInt32Array()
+
+var _time := 0.0
+
+
+func synced() -> Array[StringName]:
+	return [&"scan_target", &"signal_position", &"nav_target", &"fire_target", &"progress", &"identified"]
+
+
+# ------------------------------------------------------- reading the state
+
+func has_power() -> bool:
+	return not ship.power.is_off(Roles.COMMS)
+
+
+func detection_range() -> float:
+	return BASE_RANGE + POWERED_RANGE * ship.power.level(Roles.COMMS) if has_power() else 0.0
+
+
+## The jump gate's beacon can be picked up from anywhere. Anything else has to be
+## in range. Without power the sensors pick up nothing.
+func can_detect(contact: Contact) -> bool:
+	return has_power() and (contact.kind == Contact.Kind.GATE or contact.distance_to_ship() <= detection_range())
+
+
+func is_identified(contact: Contact) -> bool:
+	return contact.auto_identify or identified.has(contact.id)
+
+
+## Whether Comms can mark this for the Gunner. It has to be scanned first, because
+## until then nobody knows that it is hostile.
+func can_send_to_gunner(contact: Contact) -> bool:
+	return contact.kind == Contact.Kind.HOSTILE and is_identified(contact)
+
+
+## Whether the Gunner's instruments follow something: only scanned hostiles that
+## are still in range.
+func on_tracker(contact: Contact) -> bool:
+	return contact.kind == Contact.Kind.HOSTILE and is_identified(contact) and can_detect(contact)
+
+
+func progress_of(contact: Contact) -> float:
+	return 1.0 if is_identified(contact) else progress.get(contact.id, 0.0)
+
+
+## How well a dial position matches the signal, 0 to 1.
+func match_quality(dial: float) -> float:
+	return clampf(1.0 - absf(dial - signal_position) / TOLERANCE, 0.0, 1.0)
+
+
+# --------------------------------------------------------------- requests
+
+## Sends the selected contact and the dial. Called several times a second.
+func tune(contact_id: int, dial: float) -> void:
+	_tune.rpc_id(1, contact_id, dial)
+
+
+## Marks a contact for the Pilot, or unmarks it if it already was.
+func send_to_helm(contact_id: int) -> void:
+	_send_to_helm.rpc_id(1, contact_id)
+
+
+## Marks a scanned contact for the Gunner, or unmarks it if it already was.
+func send_to_gunner(contact_id: int) -> void:
+	_send_to_gunner.rpc_id(1, contact_id)
+
+
+@rpc("any_peer", "call_local", "unreliable_ordered", 1)
+func _tune(contact_id: int, dial: float) -> void:
+	if from_station(Roles.COMMS) and is_finite(dial):
+		scan_target = contact_id
+		tuning = clampf(dial, 0.0, 1.0)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _send_to_helm(contact_id: int) -> void:
+	if not from_station(Roles.COMMS) or Game.current.contact(contact_id) == null:
+		return
+	nav_target = 0 if nav_target == contact_id else contact_id
+	if nav_target:
+		ship.intercom.notice("Course to %s sent to the helm." % label_of(Game.current.contact(contact_id)), Roles.COMMS)
+	changed()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _send_to_gunner(contact_id: int) -> void:
+	var contact := Game.current.contact(contact_id)
+	if not from_station(Roles.COMMS) or contact == null or not can_send_to_gunner(contact):
+		return
+	fire_target = 0 if fire_target == contact_id else contact_id
+	if fire_target:
+		ship.intercom.notice("Target %s sent to the gunner." % label_of(contact), Roles.COMMS)
+	changed()
+
+
+## What the crew calls a contact: its name once scanned, a number until then.
+func label_of(contact: Contact) -> String:
+	if not is_identified(contact):
+		return "Beacon signal" if contact.kind == Contact.Kind.GATE else "Unknown %02d" % (contact.id % 100)
+	return "%s %02d" % [contact.display_name, contact.id % 100] if contact.kind == Contact.Kind.HOSTILE else contact.display_name
+
+
+# ------------------------------------------------------------- simulation
+
+func simulate(delta: float) -> void:
+	_time += delta
+	var contact := Game.current.contact(scan_target)
+	if contact == null or Net.holder_of(Roles.COMMS) == 0:
+		return
+	signal_position = clampf(contact.frequency + 0.09 * sin(_time * 0.6 + contact.id), 0.0, 1.0)
+	if is_identified(contact) or not can_detect(contact):
+		return
+	var gained := match_quality(tuning) * ship.power.level(Roles.COMMS) * delta / SCAN_TIME
+	progress[contact.id] = progress_of(contact) + gained
+	if progress[contact.id] >= 1.0:
+		_identify(contact)
+
+
+func _identify(contact: Contact) -> void:
+	progress.erase(contact.id)
+	identified.append(contact.id)
+	ship.intercom.notice("Scan complete: %s." % label_of(contact), Roles.COMMS)
+	Game.current.broadcast(Game.current, &"play_sound", ["scan_done"])
+	changed()
+
+
+## Host only: something is gone for good.
+func forget(contact_id: int) -> void:
+	progress.erase(contact_id)
+	var index := identified.find(contact_id)
+	if index >= 0:
+		identified.remove_at(index)
+	if nav_target == contact_id:
+		nav_target = 0
+	if fire_target == contact_id:
+		fire_target = 0
+	if scan_target == contact_id:
+		scan_target = 0
+
+
+func on_vacated(role: int) -> void:
+	if role == Roles.COMMS:
+		scan_target = 0
+
+
+func on_new_sector() -> void:
+	scan_target = 0
+	nav_target = 0
+	fire_target = 0
+	progress.clear()
+	identified.clear()

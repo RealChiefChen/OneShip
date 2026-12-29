@@ -1,0 +1,390 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://stations/power/power_station.gd" id="1"]
+[ext_resource type="PackedScene" path="res://stations/power/reactor_view.tscn" id="2"]
+[ext_resource type="Script" path="res://stations/power/code_display.gd" id="4"]
+[ext_resource type="PackedScene" path="res://ui/console/console_backdrop.tscn" id="10"]
+[ext_resource type="Script" path="res://ui/console/console_plate.gd" id="11"]
+[ext_resource type="Script" path="res://ui/console/console_screen.gd" id="12"]
+[ext_resource type="Script" path="res://ui/console/console_button.gd" id="13"]
+[ext_resource type="Script" path="res://ui/console/dial_gauge.gd" id="14"]
+[ext_resource type="Script" path="res://ui/console/status_lamp.gd" id="16"]
+[ext_resource type="Script" path="res://ui/console/readout.gd" id="17"]
+[ext_resource type="Script" path="res://ui/console/view_window.gd" id="18"]
+
+[node name="PowerStation" type="Control" node_paths=PackedStringArray("messages")]
+theme = ExtResource("theme")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+role = 4
+messages = NodePath("Margin/Columns/Left/Intercom/Messages")
+
+[node name="Backdrop" parent="." instance=ExtResource("10")]
+layout_mode = 1
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 115
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 32
+
+[node name="Columns" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Left" type="VBoxContainer" parent="Margin/Columns"]
+custom_minimum_size = Vector2(370, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Reactor" type="MarginContainer" parent="Margin/Columns/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("11")
+title = "Reactor"
+accent = Color(0.74, 0.62, 1, 1)
+
+[node name="Column" type="VBoxContainer" parent="Margin/Columns/Left/Reactor"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="Dials" type="HBoxContainer" parent="Margin/Columns/Left/Reactor/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="Output" type="Control" parent="Margin/Columns/Left/Reactor/Column/Dials"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 162)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("14")
+label = "Output"
+min_value = 50.0
+max_value = 150.0
+danger_above = 125.0
+color = Color(0.74, 0.62, 1, 1)
+numbers = 3
+
+[node name="Heat" type="Control" parent="Margin/Columns/Left/Reactor/Column/Dials"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 162)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("14")
+label = "Heat"
+suffix = ""
+danger_above = 75.0
+color = Color(1, 0.6, 0.35, 1)
+numbers = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Margin/Columns/Left/Reactor/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Less" type="BaseButton" parent="Margin/Columns/Left/Reactor/Column/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "Less output"
+key = "Q"
+tint = Color(0.74, 0.62, 1, 1)
+centered = true
+
+[node name="More" type="BaseButton" parent="Margin/Columns/Left/Reactor/Column/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "More output"
+key = "E"
+tint = Color(0.74, 0.62, 1, 1)
+centered = true
+
+[node name="Readouts" type="GridContainer" parent="Margin/Columns/Left/Reactor/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+columns = 3
+
+[node name="Made" type="Control" parent="Margin/Columns/Left/Reactor/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Made"
+
+[node name="Used" type="Control" parent="Margin/Columns/Left/Reactor/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Used"
+
+[node name="Spare" type="Control" parent="Margin/Columns/Left/Reactor/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Spare"
+
+[node name="Trend" type="Control" parent="Margin/Columns/Left/Reactor/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("17")
+label = "Heat trend"
+
+[node name="Lamps" type="GridContainer" parent="Margin/Columns/Left/Reactor/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 2
+columns = 2
+
+[node name="Online" type="Control" parent="Margin/Columns/Left/Reactor/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Online"
+
+[node name="Hot" type="Control" parent="Margin/Columns/Left/Reactor/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Overheating"
+color = Color(1, 0.76, 0.3, 1)
+
+[node name="Brownout" type="Control" parent="Margin/Columns/Left/Reactor/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Brownout"
+color = Color(1, 0.36, 0.28, 1)
+
+[node name="ShutDown" type="Control" parent="Margin/Columns/Left/Reactor/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Shut down"
+color = Color(1, 0.36, 0.28, 1)
+
+[node name="Intercom" type="MarginContainer" parent="Margin/Columns/Left"]
+custom_minimum_size = Vector2(0, 152)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("12")
+caption = "Intercom"
+
+[node name="Messages" type="Control" parent="Margin/Columns/Left/Intercom"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Block" type="VBoxContainer" parent="Margin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Top" type="HBoxContainer" parent="Margin/Columns/Block"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Chamber" type="MarginContainer" parent="Margin/Columns/Block/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("11")
+title = "Reactor chamber"
+accent = Color(0.74, 0.62, 1, 1)
+
+[node name="Window" type="Control" parent="Margin/Columns/Block/Top/Chamber"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 200)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("18")
+frame = 17.0
+bolts = 7
+
+[node name="View" type="SubViewport" parent="Margin/Columns/Block/Top/Chamber/Window"]
+own_world_3d = true
+handle_input_locally = false
+msaa_3d = 2
+size = Vector2i(500, 230)
+render_target_update_mode = 4
+
+[node name="ReactorView" parent="Margin/Columns/Block/Top/Chamber/Window/View" instance=ExtResource("2")]
+
+[node name="Breakers" type="MarginContainer" parent="Margin/Columns/Block/Top"]
+custom_minimum_size = Vector2(296, 0)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("11")
+title = "Breakers"
+accent = Color(1, 0.36, 0.28, 1)
+
+[node name="Column" type="VBoxContainer" parent="Margin/Columns/Block/Top/Breakers"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+alignment = 1
+
+[node name="Lamps" type="GridContainer" parent="Margin/Columns/Block/Top/Breakers/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 3
+columns = 2
+
+[node name="Breaker0" type="Control" parent="Margin/Columns/Block/Top/Breakers/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+
+[node name="Breaker1" type="Control" parent="Margin/Columns/Block/Top/Breakers/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+
+[node name="Breaker2" type="Control" parent="Margin/Columns/Block/Top/Breakers/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+
+[node name="Breaker3" type="Control" parent="Margin/Columns/Block/Top/Breakers/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+
+[node name="Breaker4" type="Control" parent="Margin/Columns/Block/Top/Breakers/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+
+[node name="Screen" type="MarginContainer" parent="Margin/Columns/Block/Top/Breakers/Column"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("12")
+padding = 10
+
+[node name="Box" type="VBoxContainer" parent="Margin/Columns/Block/Top/Breakers/Column/Screen"]
+custom_minimum_size = Vector2(0, 64)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="CodeHint" type="Label" parent="Margin/Columns/Block/Top/Breakers/Column/Screen/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 14
+text = "All breakers closed"
+horizontal_alignment = 1
+
+[node name="CodeDisplay" type="Control" parent="Margin/Columns/Block/Top/Breakers/Column/Screen/Box"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("4")
+cell = 36.0
+
+[node name="Keypad" type="HBoxContainer" parent="Margin/Columns/Block/Top/Breakers/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Left" type="BaseButton" parent="Margin/Columns/Block/Top/Breakers/Column/Keypad"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "←"
+tint = Color(1, 0.76, 0.3, 1)
+centered = true
+
+[node name="Up" type="BaseButton" parent="Margin/Columns/Block/Top/Breakers/Column/Keypad"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "↑"
+tint = Color(1, 0.76, 0.3, 1)
+centered = true
+
+[node name="Down" type="BaseButton" parent="Margin/Columns/Block/Top/Breakers/Column/Keypad"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "↓"
+tint = Color(1, 0.76, 0.3, 1)
+centered = true
+
+[node name="Right" type="BaseButton" parent="Margin/Columns/Block/Top/Breakers/Column/Keypad"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "→"
+tint = Color(1, 0.76, 0.3, 1)
+centered = true
+
+[node name="Channels" type="HBoxContainer" parent="Margin/Columns/Block"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 262)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8

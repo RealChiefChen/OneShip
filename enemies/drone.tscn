@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/drone.glb" id="2"]
+[ext_resource type="Script" path="res://game/contact.gd" id="3"]
+
+[sub_resource type="SphereShape3D" id="Shape"]
+radius = 3.8
+
+[node name="Drone" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1")
+max_health = 36.0
+speed = 58.0
+turn_rate = 1.8
+bolt_damage = 9.0
+reload_time = 2.5
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("3")
+display_name = "Drone"
+description = "Fast and fragile. Attacks in dives with fixed guns."
+blast = 6.0

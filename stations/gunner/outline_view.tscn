@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://stations/gunner/outline_view.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/outline_view.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="Material"]
+render_priority = -100
+shader = ExtResource("2")
+
+[sub_resource type="QuadMesh" id="Mesh"]
+flip_faces = true
+size = Vector2(2, 2)
+
+[node name="OutlineView" type="MeshInstance3D"]
+physics_interpolation_mode = 2
+material_override = SubResource("Material")
+cast_shadow = 0
+extra_cull_margin = 16384.0
+custom_aabb = AABB(-10000, -10000, -10000, 20000, 20000, 20000)
+mesh = SubResource("Mesh")
+script = ExtResource("1")

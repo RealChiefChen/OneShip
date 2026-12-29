@@ -1,0 +1,99 @@
+class_name Station
+extends Control
+## Base class for the five station screens. Only the local player's own station
+## exists; it is swapped for another when they move.
+##
+## A station reads the ship's systems to draw itself and calls their public
+## methods to act. It never changes the ship directly.
+##
+## A station that is given no power is switched off: is_active() turns false and
+## ui/no_power.tscn covers the screen.
+
+const NO_POWER := preload("res://ui/no_power.tscn")
+
+@export_enum("Pilot", "Gunner", "Engineer", "Comms", "Power") var role := 0
+## Hides the cursor and uses mouse movement for steering or aiming.
+@export var captures_mouse := false
+## The view of space, for stations that have one.
+@export var camera: Camera3D
+## Where this station has room for the intercom's messages.
+@export var messages: Control
+## How dark the screen gets when the station has no power, 0 to 1.
+@export_range(0.0, 1.0) var blackout := 0.84
+
+var game: Game
+var ship: PlayerShip
+
+var _shake := 0.0
+
+
+func _ready() -> void:
+	game = Game.current
+	ship = game.ship
+	ship.was_hit.connect(_on_ship_hit)
+	if camera:
+		camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		camera.make_current()
+	setup()
+	var cover: NoPower = NO_POWER.instantiate()
+	cover.station = self
+	add_child(cover)
+	game.hud.introduce(self)
+
+
+func _exit_tree() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _process(delta: float) -> void:
+	var active := is_active()
+	var capture := captures_mouse and active and get_window().has_focus()
+	var wanted := Input.MOUSE_MODE_CAPTURED if capture else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != wanted:
+		Input.mouse_mode = wanted
+	update(delta, active)
+	if camera:
+		_shake = move_toward(_shake, 0.0, delta * maxf(_shake, 0.3) * 3.5)
+		camera.rotate_object_local(Vector3.FORWARD, randf_range(-1.0, 1.0) * _shake * 0.03)
+		camera.rotate_object_local(Vector3.RIGHT, randf_range(-1.0, 1.0) * _shake * 0.02)
+
+
+## False while a menu or the chat box is open, while the station has no power, or
+## when the mission is over.
+func is_active() -> bool:
+	return has_power() and not game.input_blocked and not ship.destroyed and not game.mission.is_over()
+
+
+## The Power station always works, or nobody could ever hand out power again.
+func has_power() -> bool:
+	return role == Roles.POWER or not ship.power.is_off(role)
+
+
+## Moves one bar of power from the Power station's share to this station.
+func take_power() -> void:
+	if ship.power.can_take(role):
+		ship.power.take_pip()
+		Sfx.play("pickup", -9.0, 1.2)
+	else:
+		Sfx.play("deny", -8.0)
+
+
+# ----------------------------------------------- for each station to fill in
+
+## Called once, when the station opens.
+func setup() -> void:
+	pass
+
+
+## Called every frame. Ignore the player's input unless `active` is true.
+func update(_delta: float, _active: bool) -> void:
+	pass
+
+
+## The controls listed along the bottom of the screen: [keys, what they do].
+func keys() -> Array:
+	return []
+
+
+func _on_ship_hit(_facing: int, shielded: bool, amount: float) -> void:
+	_shake = minf(1.0, _shake + amount * (0.02 if shielded else 0.05))

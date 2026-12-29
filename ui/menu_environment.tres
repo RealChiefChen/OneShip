@@ -1,0 +1,31 @@
+[gd_resource type="Environment" format=3 uid="uid://bogf7anijjrev"]
+
+[ext_resource type="Shader" uid="uid://d06o2fxjwlj0s" path="res://assets/shaders/sky.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="SkyMaterial"]
+shader = ExtResource("1")
+shader_parameter/near_color = Color(0.27, 0.36, 0.6, 1)
+shader_parameter/far_color = Color(0.16, 0.44, 0.5, 1)
+shader_parameter/planet_color = Color(0.36, 0.55, 0.72, 1)
+shader_parameter/planet_direction = Vector3(0.45, 0.05, -0.9)
+shader_parameter/planet_size = 0.24
+shader_parameter/offset = Vector3(0, 0, 0)
+
+[sub_resource type="Sky" id="Sky"]
+sky_material = SubResource("SkyMaterial")
+process_mode = 1
+radiance_size = 4
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.42, 0.5, 0.66, 1)
+ambient_light_energy = 0.42
+reflected_light_source = 2
+tonemap_mode = 2
+tonemap_white = 1.6
+glow_enabled = true
+glow_intensity = 0.55
+glow_strength = 0.9
+glow_hdr_threshold = 1.05

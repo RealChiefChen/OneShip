@@ -1,0 +1,159 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://stations/power/reactor_view.gd" id="1"]
+[ext_resource type="Shader" path="res://assets/shaders/reactor_core.gdshader" id="2"]
+[ext_resource type="Script" path="res://stations/power/lightning.gd" id="3"]
+[ext_resource type="Shader" path="res://assets/shaders/lightning.gdshader" id="4"]
+
+[sub_resource type="Environment" id="Environment"]
+background_mode = 1
+background_color = Color(0.008, 0.014, 0.028, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.4, 0.5, 0.7, 1)
+ambient_light_energy = 0.28
+tonemap_mode = 2
+glow_enabled = true
+glow_intensity = 0.7
+glow_blend_mode = 1
+
+[sub_resource type="ShaderMaterial" id="CoreMaterial"]
+shader = ExtResource("2")
+shader_parameter/heat = 0.2
+shader_parameter/output = 1.0
+
+[sub_resource type="ShaderMaterial" id="BoltMaterial"]
+shader = ExtResource("4")
+
+[sub_resource type="SphereMesh" id="CoreMesh"]
+radius = 1.25
+height = 2.5
+radial_segments = 48
+rings = 24
+
+[sub_resource type="StandardMaterial3D" id="Metal"]
+albedo_color = Color(0.4, 0.45, 0.53, 1)
+metallic = 0.5
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="DarkMetal"]
+albedo_color = Color(0.2, 0.23, 0.29, 1)
+metallic = 0.4
+roughness = 0.6
+
+[sub_resource type="TorusMesh" id="RingLarge"]
+material = SubResource("Metal")
+inner_radius = 2.75
+outer_radius = 3.0
+rings = 72
+ring_segments = 6
+
+[sub_resource type="TorusMesh" id="RingMedium"]
+material = SubResource("Metal")
+inner_radius = 2.3
+outer_radius = 2.5
+rings = 64
+ring_segments = 6
+
+[sub_resource type="TorusMesh" id="RingSmall"]
+material = SubResource("DarkMetal")
+inner_radius = 1.85
+outer_radius = 2.05
+rings = 56
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="Cap"]
+material = SubResource("DarkMetal")
+top_radius = 1.5
+bottom_radius = 0.75
+height = 1.4
+radial_segments = 10
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Column"]
+material = SubResource("DarkMetal")
+top_radius = 0.34
+bottom_radius = 0.34
+height = 12.0
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="Wall"]
+material = SubResource("DarkMetal")
+flip_faces = true
+top_radius = 9.5
+bottom_radius = 9.5
+height = 14.0
+radial_segments = 16
+rings = 3
+cap_top = false
+cap_bottom = false
+
+[node name="ReactorView" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("1")
+
+[node name="Environment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment")
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 8.4)
+fov = 35.0
+
+[node name="CoreLight" type="OmniLight3D" parent="."]
+light_color = Color(0.35, 0.72, 1, 1)
+light_energy = 4.0
+omni_range = 16.0
+
+[node name="KeyLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 4, 6)
+light_color = Color(1, 0.82, 0.62, 1)
+light_energy = 1.6
+omni_range = 18.0
+
+[node name="Core" type="MeshInstance3D" parent="."]
+material_override = SubResource("CoreMaterial")
+mesh = SubResource("CoreMesh")
+
+[node name="RingA" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.866025, -0.5, 0, 0.5, 0.866025, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("RingLarge")
+
+[node name="RingB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.5, -0.866025, 0, 0.866025, 0.5, 0, 0, 0)
+mesh = SubResource("RingMedium")
+
+[node name="RingC" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.5, 0.866025, 0, -0.866025, 0.5, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("RingSmall")
+
+[node name="Lightning" type="MeshInstance3D" parent="."]
+material_override = SubResource("BoltMaterial")
+extra_cull_margin = 20.0
+script = ExtResource("3")
+
+[node name="CapTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, 0)
+mesh = SubResource("Cap")
+
+[node name="CapBottom" type="MeshInstance3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, -1, 0, 0, 0, 1, 0, -3.9, 0)
+mesh = SubResource("Cap")
+
+[node name="ColumnA" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.6, 0, -2.4)
+mesh = SubResource("Column")
+
+[node name="ColumnB" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0, -2.4)
+mesh = SubResource("Column")
+
+[node name="ColumnC" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7, 0, 0.5)
+mesh = SubResource("Column")
+
+[node name="ColumnD" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0, 0.5)
+mesh = SubResource("Column")
+
+[node name="Wall" type="MeshInstance3D" parent="."]
+mesh = SubResource("Wall")

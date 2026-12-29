@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="SparkMaterial"]
+shading_mode = 0
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+albedo_color = Color(1.6, 1.6, 1.6, 1)
+
+[sub_resource type="BoxMesh" id="SparkMesh"]
+material = SubResource("SparkMaterial")
+size = Vector3(0.3, 0.3, 0.3)
+
+[sub_resource type="Curve" id="SparkScale"]
+_data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.2, 0.0, 0, 0]
+point_count = 2
+
+[node name="Spark" type="CPUParticles3D"]
+physics_interpolation_mode = 2
+cast_shadow = 0
+emitting = false
+amount = 9
+lifetime = 0.5
+one_shot = true
+explosiveness = 1.0
+randomness = 0.5
+mesh = SubResource("SparkMesh")
+direction = Vector3(0, 1, 0)
+spread = 180.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 5.0
+initial_velocity_max = 20.0
+scale_amount_curve = SubResource("SparkScale")

@@ -1,0 +1,497 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://stations/pilot/cockpit.gd" id="script"]
+[ext_resource type="PackedScene" path="res://assets/models/cockpit.glb" id="model"]
+[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-SemiBold.ttf" id="font"]
+[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://stations/pilot/radar_page.gd" id="radar_page"]
+[ext_resource type="Script" path="res://stations/pilot/systems_page.gd" id="systems_page"]
+[ext_resource type="Shader" path="res://assets/shaders/cockpit_lamps.gdshader" id="cockpit_lamps"]
+[ext_resource type="Shader" path="res://assets/shaders/cockpit_halos.gdshader" id="cockpit_halos"]
+[ext_resource type="Shader" path="res://assets/shaders/cockpit_dials.gdshader" id="cockpit_dials"]
+[ext_resource type="Shader" path="res://assets/shaders/cockpit_screens.gdshader" id="cockpit_screens"]
+[ext_resource type="Shader" path="res://assets/shaders/cockpit_glass.gdshader" id="cockpit_glass"]
+[ext_resource type="Shader" path="res://assets/shaders/cockpit_plates.gdshader" id="cockpit_plates"]
+[ext_resource type="Shader" path="res://assets/shaders/attitude_ball.gdshader" id="attitude_ball"]
+
+[sub_resource type="StandardMaterial3D" id="Paint"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+metallic = 0.08
+roughness = 0.68
+
+[sub_resource type="StandardMaterial3D" id="Metal"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+metallic = 0.55
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="Mirror"]
+vertex_color_use_as_albedo = true
+vertex_color_is_srgb = true
+metallic = 1.0
+roughness = 0.06
+
+[sub_resource type="ShaderMaterial" id="Lamps"]
+render_priority = 0
+shader = ExtResource("cockpit_lamps")
+
+[sub_resource type="ShaderMaterial" id="Halos"]
+render_priority = 1
+shader = ExtResource("cockpit_halos")
+
+[sub_resource type="ShaderMaterial" id="Dials"]
+render_priority = 0
+shader = ExtResource("cockpit_dials")
+
+[sub_resource type="ShaderMaterial" id="Screens"]
+render_priority = 0
+shader = ExtResource("cockpit_screens")
+
+[sub_resource type="ShaderMaterial" id="Glass"]
+render_priority = 2
+shader = ExtResource("cockpit_glass")
+
+[sub_resource type="ShaderMaterial" id="Plates"]
+render_priority = 0
+shader = ExtResource("cockpit_plates")
+
+[sub_resource type="ShaderMaterial" id="Ball"]
+render_priority = 0
+shader = ExtResource("attitude_ball")
+
+[node name="Cockpit" type="Node3D"]
+script = ExtResource("script")
+
+[node name="Model" parent="." instance=ExtResource("model")]
+
+[node name="Shell" parent="Model" index="0"]
+material_override = SubResource("Paint")
+
+[node name="Metal" parent="Model" index="1"]
+material_override = SubResource("Metal")
+
+[node name="Mirrors" parent="Model" index="2"]
+material_override = SubResource("Mirror")
+
+[node name="Lamps" parent="Model" index="3"]
+material_override = SubResource("Lamps")
+cast_shadow = 0
+
+[node name="Halos" parent="Model" index="4"]
+material_override = SubResource("Halos")
+cast_shadow = 0
+
+[node name="Dials" parent="Model" index="5"]
+material_override = SubResource("Dials")
+cast_shadow = 0
+
+[node name="Screens" parent="Model" index="6"]
+material_override = SubResource("Screens")
+cast_shadow = 0
+
+[node name="Plates" parent="Model" index="7"]
+material_override = SubResource("Plates")
+cast_shadow = 0
+
+[node name="Ball" parent="Model" index="8"]
+material_override = SubResource("Ball")
+cast_shadow = 0
+
+[node name="Glass" parent="Model" index="9"]
+material_override = SubResource("Glass")
+cast_shadow = 0
+
+[node name="ThrottleLever" parent="Model" index="10"]
+material_override = SubResource("Paint")
+
+[node name="Stick" parent="Model" index="11"]
+material_override = SubResource("Paint")
+
+[node name="Labels" type="Node3D" parent="."]
+
+[node name="Readout0" type="Label3D" parent="Labels"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.122706, -0.289643, -0.973713)
+pixel_size = 0.00059374
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 1, 0.58, 1)
+text = "-"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Readout1" type="Label3D" parent="Labels"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, -0.289643, -0.973713)
+pixel_size = 0.00059374
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 1, 0.58, 1)
+text = "-"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Readout2" type="Label3D" parent="Labels"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.122706, -0.289643, -0.973713)
+pixel_size = 0.00059374
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 1, 0.58, 1)
+text = "-"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="HullLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.163996, -0.589909, -0.892137)
+pixel_size = 0.000559077
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "HULL"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning6" type="Label3D" parent="Labels"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.270622, -0.312151, -0.99272)
+pixel_size = 0.00060587
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "TORPEDO"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="ShieldsLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.163996, -0.589909, -0.892137)
+pixel_size = 0.000559077
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "SHIELD"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning7" type="Label3D" parent="Labels"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.270622, -0.312151, -0.99272)
+pixel_size = 0.00060587
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "BOOST"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning8" type="Label3D" parent="Labels"]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.266236, -0.356763, -0.976629)
+pixel_size = 0.00059605
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "COURSE"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning2" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.383724, -0.311795, -0.968757)
+pixel_size = 0.000590538
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "LOW PWR"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning1" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.475837, -0.31196, -0.912385)
+pixel_size = 0.000556174
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "SHIELDS"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning0" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.558693, -0.312108, -0.861678)
+pixel_size = 0.000525264
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "HULL"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="SpeedLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.611417, -0.398458, -0.79761)
+pixel_size = 0.000495202
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "SPEED"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="SpeedValue" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.616576, -0.362718, -0.805961)
+pixel_size = 0.00041597
+double_sided = false
+render_priority = 2
+modulate = Color(0.95, 0.98, 1, 1)
+text = "0"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="ThrottleLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.690831, -0.388544, -0.752793)
+pixel_size = 0.00046746
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "THROTTLE"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="ThrottleValue" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.695618, -0.354749, -0.760541)
+pixel_size = 0.000392667
+double_sided = false
+render_priority = 2
+modulate = Color(0.95, 0.98, 1, 1)
+text = "0"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="HelmPowerLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.588569, -0.501162, -0.767786)
+pixel_size = 0.000476741
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "HELM PWR"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="HelmPowerValue" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.59348, -0.466716, -0.775736)
+pixel_size = 0.000400463
+double_sided = false
+render_priority = 2
+modulate = Color(0.95, 0.98, 1, 1)
+text = "0"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="CoolantLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.666417, -0.486047, -0.726161)
+pixel_size = 0.000450976
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "COOLANT"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="CoolantValue" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.670983, -0.453407, -0.733552)
+pixel_size = 0.000378819
+double_sided = false
+render_priority = 2
+modulate = Color(0.95, 0.98, 1, 1)
+text = "0"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="PortEngineLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.756412, -0.36965, -0.720363)
+pixel_size = 0.000445067
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "L ENG"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning3" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.383724, -0.311795, -0.968757)
+pixel_size = 0.000590538
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "L ENG"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning4" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.475837, -0.31196, -0.912385)
+pixel_size = 0.000556174
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "R ENG"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="Warning5" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.558693, -0.312108, -0.861678)
+pixel_size = 0.000525264
+double_sided = false
+render_priority = 2
+modulate = Color(0.45, 0.5, 0.56, 1)
+text = "REACTOR"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="PortHeatLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.611417, -0.398458, -0.79761)
+pixel_size = 0.000495202
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "L HEAT"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="PortHeatValue" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.616576, -0.362718, -0.805961)
+pixel_size = 0.00041597
+double_sided = false
+render_priority = 2
+modulate = Color(0.95, 0.98, 1, 1)
+text = "0"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="StarboardHeatLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.690831, -0.388544, -0.752793)
+pixel_size = 0.00046746
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "R HEAT"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="StarboardHeatValue" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.695618, -0.354749, -0.760541)
+pixel_size = 0.000392667
+double_sided = false
+render_priority = 2
+modulate = Color(0.95, 0.98, 1, 1)
+text = "0"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="ThrustLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.588569, -0.501162, -0.767786)
+pixel_size = 0.000476741
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "THRUST"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="ThrustValue" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.59348, -0.466716, -0.775736)
+pixel_size = 0.000400463
+double_sided = false
+render_priority = 2
+modulate = Color(0.95, 0.98, 1, 1)
+text = "0"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="ReactorHeatLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.666417, -0.486047, -0.726161)
+pixel_size = 0.000450976
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "CORE"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="ReactorHeatValue" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.670983, -0.453407, -0.733552)
+pixel_size = 0.000378819
+double_sided = false
+render_priority = 2
+modulate = Color(0.95, 0.98, 1, 1)
+text = "0"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="StarboardEngineLabel" type="Label3D" parent="Labels"]
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.756412, -0.36965, -0.720363)
+pixel_size = 0.000445067
+double_sided = false
+render_priority = 2
+modulate = Color(0.78, 0.84, 0.88, 1)
+text = "R ENG"
+font = ExtResource("font")
+font_size = 40
+outline_size = 0
+
+[node name="RadarPage" type="SubViewport" parent="."]
+disable_3d = true
+gui_disable_input = true
+size = Vector2i(384, 336)
+render_target_update_mode = 4
+
+[node name="Page" type="Control" parent="RadarPage"]
+theme = ExtResource("theme")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("radar_page")
+
+[node name="SystemsPage" type="SubViewport" parent="."]
+disable_3d = true
+gui_disable_input = true
+size = Vector2i(384, 336)
+render_target_update_mode = 4
+
+[node name="Page" type="Control" parent="SystemsPage"]
+theme = ExtResource("theme")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("systems_page")
+
+[editable path="Model"]

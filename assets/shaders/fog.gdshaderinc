@@ -1,0 +1,21 @@
+// How thick the fog around the ship is. Include this in any see-through
+// material that can be far away (flames, explosions, the gate's swirl) and
+// multiply its light by fog_clear(). Solid things are handled for you by
+// space_fog.gdshader.
+
+const float FOG_START = 1000.0;  // meters from the ship: clear up to here
+const float FOG_END = 2000.0;    // nothing is visible from here on
+// To see farther than this, also raise two limits that save the graphics card work:
+// Far on the cameras in the pilot, gunner and comms scenes in stations/, and
+// Visibility Range > End on the mesh in world/asteroid.tscn.
+
+// How hidden something is at this distance: 0 is clear, 1 is invisible.
+float fog_amount(float meters) {
+	float depth = clamp((meters - FOG_START) / (FOG_END - FOG_START), 0.0, 1.0);
+	return 1.0 - pow(1.0 - depth, 1.5);
+}
+
+// The opposite: 1 is clear, 0 is invisible.
+float fog_clear(float meters) {
+	return 1.0 - fog_amount(meters);
+}

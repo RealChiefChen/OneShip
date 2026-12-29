@@ -1,0 +1,122 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://stations/power/power_channel.gd" id="1"]
+[ext_resource type="Script" path="res://ui/widgets/pip_bar.gd" id="2"]
+[ext_resource type="Script" path="res://ui/console/led_bar.gd" id="3"]
+[ext_resource type="Script" path="res://stations/power/code_display.gd" id="4"]
+[ext_resource type="Script" path="res://ui/console/console_button.gd" id="5"]
+[ext_resource type="Script" path="res://ui/console/console_screen.gd" id="6"]
+
+[node name="PowerChannel" type="MarginContainer"]
+theme = ExtResource("theme")
+custom_minimum_size = Vector2(140, 0)
+size_flags_horizontal = 3
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 12
+script = ExtResource("1")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Names" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Column/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 17
+text = "Pilot"
+
+[node name="Feeds" type="Label" parent="Column/Names"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Helm"
+
+[node name="Row" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 7
+alignment = 1
+
+[node name="Remove" type="BaseButton" parent="Column/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+size_flags_vertical = 8
+script = ExtResource("5")
+caption = "–"
+centered = true
+
+[node name="Well" type="MarginContainer" parent="Column/Row"]
+custom_minimum_size = Vector2(54, 104)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("6")
+padding = 7
+
+[node name="Pips" type="Control" parent="Column/Row/Well"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2")
+vertical = true
+gap = 3.0
+
+[node name="Add" type="BaseButton" parent="Column/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+size_flags_vertical = 8
+script = ExtResource("5")
+caption = "+"
+centered = true
+
+[node name="Level" type="Label" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+text = "83%"
+horizontal_alignment = 1
+
+[node name="Bottom" type="Control" parent="Column"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Strain" type="Control" parent="Column/Bottom"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3")
+label = "Strain"
+color = Color(1, 0.6, 0.35, 1)
+danger_above = 60.0
+
+[node name="Code" type="Control" parent="Column/Bottom"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4")

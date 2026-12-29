@@ -1,0 +1,221 @@
+class_name PowerGrid
+extends ShipSystem
+## POWER STATION: the reactor, and how its output is shared between the roles.
+##
+## Power is counted in pips. Five pips run a role at 100%, but there are never
+## enough for everyone. A role with none is switched off: nothing at that station
+## works. The reactor can be pushed past 100% for more pips, which heats it up;
+## Power's own share feeds the cooling. If the reactor reaches 100 heat it shuts
+## down and has to be restarted by typing a code.
+##
+## Every other station can also help itself, one pip at a time, to Power's share.
+
+const MAX_PIPS := 8
+## Pips for a role to run at 100%.
+const PIPS_FOR_FULL := 5.0
+## Pips the reactor makes at 100% output.
+const SUPPLY_AT_FULL := 16.0
+## Pips from the batteries while the reactor is down.
+const SUPPLY_BACKUP := 5
+## How well a role works while its breaker is tripped.
+const EMERGENCY_LEVEL := 0.15
+const OUTPUT_MIN := 50
+const OUTPUT_MAX := 150
+const OUTPUT_STEP := 10
+## Seven or more pips on one role strain its breaker until it trips.
+const SAFE_PIPS := 6
+const STRAIN_PER_PIP := 6.0
+const STRAIN_RECOVERY := 10.0
+## Heat the reactor loses per second by itself, and more for each of Power's pips.
+## Two pips are enough at 100% output.
+const COOLING := 3.0
+const COOLING_PER_PIP := 1.5
+## The reactor can be restarted once it has cooled to this.
+const RESTART_BELOW := 50.0
+
+## Pips given to each role, in the order of Roles.
+var pips := PackedInt32Array([4, 4, 3, 3, 2])
+## Reactor output in percent.
+var output := 100
+## Reactor heat, 0 to 100.
+var heat := 25.0
+var scrammed := false
+## Breaker strain for each role, 0 to 100.
+var strain := PackedFloat32Array([0, 0, 0, 0, 0])
+## A tripped breaker's reset code, made of the letters U, D, L and R. Empty
+## while the breaker is fine.
+var codes := PackedStringArray(["", "", "", "", ""])
+var restart_code := ""
+
+
+func synced() -> Array[StringName]:
+	return [&"pips", &"output", &"heat", &"scrammed", &"strain", &"codes", &"restart_code"]
+
+
+# ------------------------------------------------------- reading the state
+
+## How well a role's equipment works: 1.0 is normal, up to about 1.5 with extra
+## power, and 0.0 when it is switched off. Every other system multiplies by this.
+func level(role: int) -> float:
+	if is_off(role):
+		return 0.0
+	if is_tripped(role):
+		return EMERGENCY_LEVEL
+	return lerpf(EMERGENCY_LEVEL, 1.0, pips[role] * coverage() / PIPS_FOR_FULL)
+
+
+## True for a role that gets no pips at all. Its station does nothing until it
+## has some again. (Power's own station keeps working, but the cooling stops.)
+func is_off(role: int) -> bool:
+	return pips[role] <= 0
+
+
+## Whether this role could take a pip from Power's share.
+func can_take(role: int) -> bool:
+	return role >= 0 and role != Roles.POWER and pips[Roles.POWER] > 0 and pips[role] < MAX_PIPS
+
+
+func is_tripped(role: int) -> bool:
+	return not codes[role].is_empty()
+
+
+func supply() -> int:
+	return SUPPLY_BACKUP if scrammed else roundi(SUPPLY_AT_FULL * output / 100.0)
+
+
+func demand() -> int:
+	var total := 0
+	for amount in pips:
+		total += amount
+	return total
+
+
+## The share of the requested power that is really there. Below 1.0 the ship is
+## in a brownout and every role gets proportionally less.
+func coverage() -> float:
+	return minf(1.0, supply() / maxf(demand(), 1.0))
+
+
+## Heat gained (or lost, if negative) per second.
+func heat_rate() -> float:
+	if scrammed:
+		return -8.0
+	var heating := 6.0 * pow(output / 100.0, 2.0)
+	var cooling := COOLING + COOLING_PER_PIP * pips[Roles.POWER]
+	return heating - cooling
+
+
+# --------------------------------------------------------------- requests
+
+func add_pip(role: int) -> void:
+	_change_pips.rpc_id(1, role, 1)
+
+
+func remove_pip(role: int) -> void:
+	_change_pips.rpc_id(1, role, -1)
+
+
+## Moves one pip from Power's own share to whoever asks. For every other station.
+func take_pip() -> void:
+	_take_pip.rpc_id(1)
+
+
+func change_output(steps: int) -> void:
+	_change_output.rpc_id(1, steps)
+
+
+## Sends a finished code: a role to reset its breaker, or -1 for the reactor.
+func enter_code(target: int, code: String) -> void:
+	_enter_code.rpc_id(1, target, code)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _change_pips(role: int, step: int) -> void:
+	if not from_station(Roles.POWER) or role < 0 or role >= Roles.COUNT:
+		return
+	if step > 0 and pips[role] < MAX_PIPS and demand() < supply():
+		pips[role] += 1
+	elif step < 0 and pips[role] > 0:
+		pips[role] -= 1
+	changed()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _take_pip() -> void:
+	var role := Net.role_of(multiplayer.get_remote_sender_id())
+	if can_take(role):
+		pips[Roles.POWER] -= 1
+		pips[role] += 1
+		changed()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _change_output(steps: int) -> void:
+	if from_station(Roles.POWER) and not scrammed:
+		output = clampi(output + signi(steps) * OUTPUT_STEP, OUTPUT_MIN, OUTPUT_MAX)
+		changed()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _enter_code(target: int, code: String) -> void:
+	if not from_station(Roles.POWER) or code.is_empty():
+		return
+	if target == -1:
+		if scrammed and heat < RESTART_BELOW and code == restart_code:
+			scrammed = false
+			output = 100
+			restart_code = ""
+			ship.intercom.notice("Reactor back online.", Roles.POWER)
+	elif target >= 0 and target < Roles.COUNT and code == codes[target]:
+		codes[target] = ""
+		strain[target] = 0.0
+		ship.intercom.notice("%s breaker reset." % Roles.POWER_FEEDS[target], Roles.POWER)
+	changed()
+
+
+# ------------------------------------------------------------- simulation
+
+func simulate(delta: float) -> void:
+	heat = clampf(heat + heat_rate() * delta, 0.0, 100.0)
+	if heat >= 100.0 and not scrammed:
+		scrammed = true
+		restart_code = _new_code(6)
+		ship.intercom.notice("REACTOR SHUTDOWN. Running on batteries.", Roles.POWER)
+		Game.current.broadcast(Game.current, &"play_sound", ["breaker"])
+		changed()
+	for role in Roles.COUNT:
+		if is_tripped(role):
+			continue
+		if pips[role] > SAFE_PIPS and not scrammed:
+			strain[role] += (pips[role] - SAFE_PIPS) * STRAIN_PER_PIP * delta
+			if strain[role] >= 100.0:
+				trip(role)
+		else:
+			strain[role] = maxf(0.0, strain[role] - STRAIN_RECOVERY * delta)
+
+
+## Host only: cuts the power to one role until its code is typed in.
+func trip(role: int) -> void:
+	if is_tripped(role):
+		return
+	codes[role] = _new_code(4)
+	ship.intercom.notice("%s breaker tripped." % Roles.POWER_FEEDS[role], Roles.POWER)
+	Game.current.broadcast(Game.current, &"play_sound", ["breaker"])
+	changed()
+
+
+## Host only: damage to the hull can knock out a breaker.
+func surge(damage: float) -> void:
+	if randf() < damage * 0.012:
+		trip(randi_range(Roles.PILOT, Roles.COMMS))
+
+
+func on_new_sector() -> void:
+	heat = minf(heat, 40.0)
+
+
+func _new_code(length: int) -> String:
+	var code := ""
+	for i in length:
+		code += "UDLR"[randi() % 4]
+	return code

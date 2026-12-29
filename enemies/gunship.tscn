@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/enemy.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/gunship.glb" id="2"]
+[ext_resource type="Script" path="res://game/contact.gd" id="3"]
+
+[sub_resource type="BoxShape3D" id="Shape"]
+size = Vector3(17, 7, 21)
+
+[node name="Gunship" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1")
+tactic = 2
+max_health = 230.0
+speed = 34.0
+turn_rate = 0.5
+burst_size = 0
+torpedo_reload = 7.5
+
+[node name="Model" parent="." instance=ExtResource("2")]
+transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="."]
+shape = SubResource("Shape")
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("3")
+display_name = "Gunship"
+description = "Slow and armored. Launches torpedoes from far away."
+blast = 18.0

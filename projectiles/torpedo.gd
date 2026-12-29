@@ -1,0 +1,120 @@
+class_name Torpedo
+extends CharacterBody3D
+## A guided torpedo. Used by both sides; hostile ones can be shot down.
+##
+## Ours are the clever ones. They leave in the direction the turret was aimed,
+## steer around asteroids, look for a new target if they have none, and catch
+## everything hostile that is close when they go off.
+
+@export var hostile := false
+@export var speed := 130.0
+@export var turn_rate := 1.6
+@export var damage := 24.0
+@export var lifetime := 14.0
+
+const SHIP := 1
+const HOSTILES := 2
+const ASTEROIDS := 4
+## Ours go off when they get this close to their target.
+const FUSE := 9.0
+## Hostiles within this distance of one of our torpedoes going off are hurt too,
+## less the farther away they are.
+const BLAST_RADIUS := 28.0
+## How far, and how far off to the side, ours can find a target by themselves.
+const SEEKER_RANGE := 500.0
+const SEEKER_DEGREES := 32.0
+## How far ahead ours look for asteroids.
+const FEELER_LENGTH := 110.0
+
+var _target: Contact
+
+@onready var contact: Contact = $Contact
+
+
+func _ready() -> void:
+	set_physics_process(multiplayer.is_server())
+	velocity = -global_basis.z * speed * 0.5
+	if not hostile:
+		_target = Game.current.contact(contact.setup.get("target", 0))
+		velocity += Game.current.ship.velocity
+
+
+func _physics_process(delta: float) -> void:
+	lifetime -= delta
+	if lifetime <= 0.0:
+		_explode(null)
+		return
+	var heading := _choose_heading()
+	var forward := -global_basis.z
+	var axis := forward.cross(heading)
+	if axis.length_squared() > 0.000001:
+		var angle := minf(forward.angle_to(heading), turn_rate * delta)
+		global_basis = global_basis.rotated(axis.normalized(), angle).orthonormalized()
+	# Ours slow down in a tight turn, or they would circle a close target forever.
+	var pace := speed if hostile else speed * clampf(forward.dot(heading), 0.3, 1.0)
+	velocity = velocity.lerp(-global_basis.z * pace, 1.0 - exp(-3.0 * delta))
+
+	var next := global_position + velocity * delta
+	var mask := (SHIP if hostile else HOSTILES) | ASTEROIDS
+	var query := PhysicsRayQueryParameters3D.create(global_position, next - global_basis.z * 2.0, mask, [get_rid()])
+	query.hit_from_inside = true
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	global_position = next
+	var struck: Object = hit.get("collider")
+	if struck is Torpedo and not (is_instance_valid(_target) and _target.body == struck):
+		struck = null  # torpedoes heading the other way fly past each other
+	if struck == null and is_instance_valid(_target) and global_position.distance_to(_target.position) < FUSE:
+		struck = _target.body
+	if struck:
+		_explode(struck)
+
+
+## Called when a laser hits it.
+func take_damage(_amount: float) -> void:
+	Game.current.despawn(contact, true)
+
+
+# -------------------------------------------------------------- guidance
+
+func _choose_heading() -> Vector3:
+	if hostile:
+		return global_position.direction_to(Game.current.ship.global_position)
+	if not is_instance_valid(_target):
+		_target = Weapons.closest_hostile(global_position, -global_basis.z, deg_to_rad(SEEKER_DEGREES), SEEKER_RANGE)
+	if _target == null:
+		return -global_basis.z
+	var goal := Weapons.lead_point(global_position, _target.position, _target.velocity(), speed)
+	return _around_asteroids(global_position.direction_to(goal), global_position.distance_to(goal))
+
+
+func _around_asteroids(heading: Vector3, distance: float) -> Vector3:
+	var reach := minf(FEELER_LENGTH, distance)
+	var query := PhysicsRayQueryParameters3D.create(global_position, global_position + heading * reach, ASTEROIDS)
+	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	if hit.is_empty():
+		return heading
+	# Slide past on the side that is closest.
+	var rock: Node3D = hit.collider
+	var away: Vector3 = hit.position - rock.global_position
+	var sideways := away - heading * away.dot(heading)
+	if sideways.length_squared() < 0.01:
+		sideways = global_basis.x
+	var urgency := 1.0 - global_position.distance_to(hit.position) / FEELER_LENGTH
+	return (heading + sideways.normalized() * lerpf(0.5, 2.0, urgency)).normalized()
+
+
+# ------------------------------------------------------------- explosion
+
+## `struck` is whatever it ran into, or null.
+func _explode(struck: Object) -> void:
+	if struck is PlayerShip:
+		(struck as PlayerShip).take_damage(damage, global_position)
+	elif struck is Asteroid:
+		(struck as Asteroid).take_damage(damage)
+	if not hostile:
+		for other in Game.current.hostiles():
+			var distance := global_position.distance_to(other.position)
+			var share := 1.0 if other.body == struck else clampf(1.25 - distance / BLAST_RADIUS, 0.0, 1.0)
+			if share > 0.0 and other.body.has_method(&"take_damage"):
+				other.body.call(&"take_damage", damage * share * Weapons.bonus_against(other))
+	Game.current.despawn(contact, true)

@@ -1,0 +1,60 @@
+class_name OutlineView
+extends MeshInstance3D
+## Turns the picture of the camera it is in into a drawing. Everything out there
+## is only an outline until Comms has scanned it. Then it is filled in, with a
+## color that shows whose side it is on. Names are drawn by TargetMarkers.
+##
+## Things on the 3D layer "Hidden from the turret window" are left out: our own
+## ship, dust and flames. The camera's cull mask takes care of that. The ship is
+## then added again as a plain white shape, see ship_shape.gd.
+
+const FILL := preload("res://assets/shaders/scanned_fill.gdshader")
+const HOSTILE := Color(1.0, 0.30, 0.22)
+const HARMLESS := Color(0.30, 0.92, 0.55)
+const HIDDEN_LAYER := 2
+
+## The camera whose picture is a drawing, while the local player is looking at one.
+## Shots and explosions then look the part.
+static var camera: Camera3D
+
+var _materials := {}  # color -> ShaderMaterial
+var _filled := {}     # contact id -> true
+
+
+static func color_of(contact: Contact) -> Color:
+	return HOSTILE if contact.kind == Contact.Kind.HOSTILE else HARMLESS
+
+
+func _enter_tree() -> void:
+	camera = get_parent()
+
+
+func _ready() -> void:
+	for tint: Color in [HOSTILE, HARMLESS]:
+		var material := ShaderMaterial.new()
+		material.shader = FILL
+		material.set_shader_parameter(&"tint", tint)
+		_materials[tint] = material
+
+
+func _process(_delta: float) -> void:
+	var game := Game.current
+	for contact in game.contacts():
+		if not _filled.has(contact.id) and game.ship.sensors.is_identified(contact):
+			_filled[contact.id] = true
+			_fill(contact, _materials[color_of(contact)])
+
+
+## The drawing is only for the Gunner, so nothing is left behind.
+func _exit_tree() -> void:
+	camera = null
+	if Game.current:
+		for contact in Game.current.contacts():
+			_fill(contact, null)
+	_filled.clear()
+
+
+func _fill(contact: Contact, material: ShaderMaterial) -> void:
+	for part: MeshInstance3D in contact.body.find_children("*", "MeshInstance3D", true, false):
+		if part.layers & HIDDEN_LAYER == 0:
+			part.material_overlay = material

@@ -1,0 +1,414 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://stations/comms/comms_station.gd" id="1"]
+[ext_resource type="Script" path="res://stations/comms/sensor_scope.gd" id="2"]
+[ext_resource type="Script" path="res://stations/comms/signal_tuner.gd" id="3"]
+[ext_resource type="PackedScene" path="res://ui/console/console_backdrop.tscn" id="10"]
+[ext_resource type="Script" path="res://ui/console/console_plate.gd" id="11"]
+[ext_resource type="Script" path="res://ui/console/console_screen.gd" id="12"]
+[ext_resource type="Script" path="res://ui/console/console_button.gd" id="13"]
+[ext_resource type="Script" path="res://ui/console/tuning_knob.gd" id="14"]
+[ext_resource type="Script" path="res://ui/console/led_bar.gd" id="15"]
+[ext_resource type="Script" path="res://ui/console/status_lamp.gd" id="16"]
+[ext_resource type="Script" path="res://ui/console/readout.gd" id="17"]
+
+[node name="CommsStation" type="Control" node_paths=PackedStringArray("messages")]
+theme = ExtResource("theme")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+role = 3
+messages = NodePath("Margin/Columns/Left/Intercom/Messages")
+
+[node name="Backdrop" parent="." instance=ExtResource("10")]
+layout_mode = 1
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 115
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 32
+
+[node name="Columns" type="HBoxContainer" parent="Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Left" type="VBoxContainer" parent="Margin/Columns"]
+custom_minimum_size = Vector2(370, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Known" type="MarginContainer" parent="Margin/Columns/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("11")
+title = "Contacts"
+accent = Color(0.45, 0.89, 0.62, 1)
+
+[node name="Contacts" type="VBoxContainer" parent="Margin/Columns/Left/Known"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Intercom" type="MarginContainer" parent="Margin/Columns/Left"]
+custom_minimum_size = Vector2(0, 152)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("12")
+caption = "Intercom"
+
+[node name="Messages" type="Control" parent="Margin/Columns/Left/Intercom"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Center" type="VBoxContainer" parent="Margin/Columns"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Sensors" type="MarginContainer" parent="Margin/Columns/Center"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("11")
+title = "Sensor scope"
+accent = Color(0.45, 0.89, 0.62, 1)
+
+[node name="Screen" type="MarginContainer" parent="Margin/Columns/Center/Sensors"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("12")
+tint = Color(0.45, 0.89, 0.62, 1)
+
+[node name="Scope" type="Control" parent="Margin/Columns/Center/Sensors/Screen"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 220)
+layout_mode = 2
+mouse_default_cursor_shape = 3
+script = ExtResource("2")
+clip_contents = true
+
+[node name="Status" type="MarginContainer" parent="Margin/Columns/Center"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("11")
+title = "Sensors and intercom"
+accent = Color(0.45, 0.89, 0.62, 1)
+
+[node name="Column" type="VBoxContainer" parent="Margin/Columns/Center/Status"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Bars" type="HBoxContainer" parent="Margin/Columns/Center/Status/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="SensorPower" type="Control" parent="Margin/Columns/Center/Status/Column/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("15")
+label = "Sensor power"
+max_value = 150.0
+danger_below = 40.0
+
+[node name="Clarity" type="Control" parent="Margin/Columns/Center/Status/Column/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("15")
+label = "Clear line"
+color = Color(0.45, 0.89, 0.62, 1)
+danger_below = 70.0
+
+[node name="Readouts" type="HBoxContainer" parent="Margin/Columns/Center/Status/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Range" type="Control" parent="Margin/Columns/Center/Status/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Range"
+
+[node name="Count" type="Control" parent="Margin/Columns/Center/Status/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Contacts"
+
+[node name="Hostiles" type="Control" parent="Margin/Columns/Center/Status/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Hostile"
+
+[node name="Lamps" type="HBoxContainer" parent="Margin/Columns/Center/Status/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="GateFound" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Gate found"
+color = Color(0.4, 0.95, 0.95, 1)
+
+[node name="HelmMarker" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Helm marker"
+color = Color(0.36, 0.78, 0.98, 1)
+
+[node name="GunnerTarget" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Gunner target"
+color = Color(1, 0.47, 0.4, 1)
+
+[node name="Static" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Static"
+color = Color(1, 0.76, 0.3, 1)
+
+[node name="Right" type="VBoxContainer" parent="Margin/Columns"]
+custom_minimum_size = Vector2(370, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Receiver" type="MarginContainer" parent="Margin/Columns/Right"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("11")
+title = "Receiver"
+accent = Color(0.45, 0.89, 0.62, 1)
+
+[node name="Column" type="VBoxContainer" parent="Margin/Columns/Right/Receiver"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Screen" type="MarginContainer" parent="Margin/Columns/Right/Receiver/Column"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("12")
+tint = Color(0.45, 0.89, 0.62, 1)
+padding = 6
+
+[node name="Tuner" type="Control" parent="Margin/Columns/Right/Receiver/Column/Screen"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+mouse_default_cursor_shape = 10
+script = ExtResource("3")
+clip_contents = true
+
+[node name="Tuning" type="HBoxContainer" parent="Margin/Columns/Right/Receiver/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Lower" type="BaseButton" parent="Margin/Columns/Right/Receiver/Column/Tuning"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+script = ExtResource("13")
+caption = "Lower"
+key = "A"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="Knob" type="Control" parent="Margin/Columns/Right/Receiver/Column/Tuning"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 88)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+script = ExtResource("14")
+tint = Color(0.45, 0.89, 0.62, 1)
+
+[node name="Higher" type="BaseButton" parent="Margin/Columns/Right/Receiver/Column/Tuning"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+script = ExtResource("13")
+caption = "Higher"
+key = "D"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="Bars" type="HBoxContainer" parent="Margin/Columns/Right/Receiver/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="Match" type="Control" parent="Margin/Columns/Right/Receiver/Column/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("15")
+label = "Match"
+
+[node name="Scan" type="Control" parent="Margin/Columns/Right/Receiver/Column/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("15")
+label = "Scan"
+color = Color(0.42, 0.9, 0.6, 1)
+
+[node name="Selected" type="MarginContainer" parent="Margin/Columns/Right"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("11")
+title = "Selected contact"
+accent = Color(0.45, 0.89, 0.62, 1)
+
+[node name="Column" type="VBoxContainer" parent="Margin/Columns/Right/Selected"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Screen" type="MarginContainer" parent="Margin/Columns/Right/Selected/Column"]
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("12")
+tint = Color(0.45, 0.89, 0.62, 1)
+padding = 10
+
+[node name="Text" type="VBoxContainer" parent="Margin/Columns/Right/Selected/Column/Screen"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="ContactName" type="Label" parent="Margin/Columns/Right/Selected/Column/Screen/Text"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 18
+text = "Beacon signal"
+
+[node name="ContactInfo" type="Label" parent="Margin/Columns/Right/Selected/Column/Screen/Text"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 13
+text = "Match the waves to scan it."
+autowrap_mode = 3
+
+[node name="Readouts" type="GridContainer" parent="Margin/Columns/Right/Selected/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
+columns = 2
+
+[node name="Distance" type="Control" parent="Margin/Columns/Right/Selected/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Distance"
+
+[node name="Closing" type="Control" parent="Margin/Columns/Right/Selected/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Closing"
+
+[node name="Bearing" type="Control" parent="Margin/Columns/Right/Selected/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Bearing"
+
+[node name="Elevation" type="Control" parent="Margin/Columns/Right/Selected/Column/Readouts"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Elevation"
+
+[node name="Send" type="HBoxContainer" parent="Margin/Columns/Right/Selected/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="ToHelm" type="BaseButton" parent="Margin/Columns/Right/Selected/Column/Send"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "Send to helm"
+key = "1"
+tint = Color(0.36, 0.78, 0.98, 1)
+centered = true
+
+[node name="ToGunner" type="BaseButton" parent="Margin/Columns/Right/Selected/Column/Send"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "Send to gunner"
+key = "2"
+tint = Color(1, 0.47, 0.4, 1)
+centered = true

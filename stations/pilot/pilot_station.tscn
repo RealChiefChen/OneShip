@@ -1,0 +1,128 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://stations/pilot/pilot_station.gd" id="1"]
+[ext_resource type="PackedScene" path="res://stations/pilot/cockpit.tscn" id="2"]
+[ext_resource type="Script" path="res://ui/widgets/target_markers.gd" id="3"]
+[ext_resource type="Script" path="res://stations/pilot/flight_display.gd" id="4"]
+[ext_resource type="PackedScene" path="res://world/space_fog.tscn" id="6"]
+[ext_resource type="Script" path="res://ui/widgets/meter.gd" id="5"]
+
+[node name="PilotStation" type="Control" node_paths=PackedStringArray("camera", "messages")]
+theme = ExtResource("theme")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1")
+captures_mouse = true
+camera = NodePath("Camera")
+messages = NodePath("Intercom")
+blackout = 0.5
+
+[node name="Camera" type="Camera3D" parent="."]
+fov = 72.0
+far = 2200.0
+
+[node name="SpaceFog" parent="Camera" instance=ExtResource("6")]
+
+[node name="Cockpit" parent="Camera" instance=ExtResource("2")]
+
+[node name="CabinLight" type="OmniLight3D" parent="Camera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.25)
+light_color = Color(0.62, 0.78, 1, 1)
+light_energy = 0.5
+omni_range = 3.0
+
+[node name="DashLight" type="OmniLight3D" parent="Camera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.62)
+light_color = Color(1, 0.8, 0.62, 1)
+light_energy = 0.32
+omni_range = 1.8
+
+[node name="Markers" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3")
+
+[node name="FlightDisplay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="Intercom" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 104.0
+offset_right = 346.0
+offset_bottom = 190.0
+mouse_filter = 2
+
+[node name="Systems" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -96.0
+offset_right = 240.0
+offset_bottom = -36.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+
+[node name="Row" type="HBoxContainer" parent="Systems"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 22
+
+[node name="HelmPower" type="Control" parent="Systems/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("5")
+label = "Helm power"
+max_value = 151.0
+danger_below = 40.0
+
+[node name="PortHeat" type="Control" parent="Systems/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("5")
+label = "Port heat"
+suffix = ""
+color = Color(1, 0.74, 0.32, 1)
+danger_above = 85.0
+
+[node name="StarboardHeat" type="Control" parent="Systems/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("5")
+label = "Starb. heat"
+suffix = ""
+color = Color(1, 0.74, 0.32, 1)
+danger_above = 85.0

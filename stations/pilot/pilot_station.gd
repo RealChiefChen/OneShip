@@ -105,7 +105,7 @@ func _read_controls(delta: float) -> void:
 
 
 func _place_camera(delta: float) -> void:
-	var body := ship.get_global_transform_interpolated()
+	var body := ship.shown()
 	_lean = lerpf(_lean, turn.y * LEAN, 1.0 - exp(-3.5 * delta))
 	if _outside:
 		_chase_basis = _chase_basis.slerp(body.basis.orthonormalized(), 1.0 - exp(-6.0 * delta)).orthonormalized()

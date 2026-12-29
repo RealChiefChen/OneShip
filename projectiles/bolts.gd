@@ -45,19 +45,28 @@ func _ready() -> void:
 ## Host only.
 func fire(from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> void:
 	_next_id += 1
-	Game.current.broadcast(self, &"_add", [_next_id, from, bolt_velocity, kind, damage])
+	var origin := Game.current.universe.origin
+	Game.current.broadcast(self, &"_add", [_next_id, origin.cell, origin.inside, from, bolt_velocity, kind, damage])
 
 
 func clear() -> void:
 	_bolts.clear()
 
 
+## The middle of the scene has moved. See Universe.
+func shift(by: Vector3) -> void:
+	for bolt in _bolts:
+		bolt.position -= by
+
+
+## `cell` and `inside` are the origin that the position was measured from.
 @rpc("authority", "reliable")
-func _add(id: int, from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> void:
+func _add(id: int, cell: Vector3i, inside: Vector3, from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> void:
 	if _bolts.size() >= MAX_BOLTS:
 		return
 	var bolt := Bolt.new()
 	bolt.id = id
+	from += Game.current.universe.offset_from(cell, inside)
 	bolt.position = from
 	bolt.velocity = bolt_velocity
 	bolt.kind = kind
@@ -74,12 +83,12 @@ func _add(id: int, from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: fl
 
 
 @rpc("authority", "reliable")
-func _remove(id: int, at: Vector3, spark: Color) -> void:
+func _remove(id: int, cell: Vector3i, inside: Vector3, at: Vector3, spark: Color) -> void:
 	for i in _bolts.size():
 		if _bolts[i].id == id:
 			_bolts.remove_at(i)
 			break
-	Game.current.effects.show_spark(at, spark)
+	Game.current.effects.show_spark(at + Game.current.universe.offset_from(cell, inside), spark)
 
 
 ## Host only: moves every bolt and checks what it ran into.
@@ -142,4 +151,5 @@ func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
 	elif collider is Asteroid:
 		(collider as Asteroid).take_damage(bolt.damage)
 		spark = Color(0.75, 0.68, 0.6)
-	Game.current.broadcast(self, &"_remove", [bolt.id, at, spark])
+	var origin := Game.current.universe.origin
+	Game.current.broadcast(self, &"_remove", [bolt.id, origin.cell, origin.inside, at, spark])

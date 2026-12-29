@@ -55,14 +55,17 @@ func _physics_process(delta: float) -> void:
 	if ship.destroyed:
 		return
 	var to_ship := ship.global_position - global_position
-	var heading := _avoid_asteroids(_choose_heading(to_ship))
+	# A ship inside a space station is out of reach, so they give up and fly away.
+	var hidden := Game.current.mission.is_docked()
+	var heading := _avoid_asteroids(-to_ship.normalized() if hidden else _choose_heading(to_ship))
 	_turn_towards(heading, delta)
 	var pace := speed
-	if tactic == Tactic.SIEGE and to_ship.length() < 420.0:
+	if tactic == Tactic.SIEGE and to_ship.length() < 420.0 and not hidden:
 		pace *= 0.35
 	velocity = velocity.lerp(-global_basis.z * pace, 1.0 - exp(-2.5 * delta))
 	global_position += velocity * delta
-	_shoot(delta, ship, to_ship)
+	if not hidden:
+		_shoot(delta, ship, to_ship)
 
 
 func take_damage(amount: float) -> void:

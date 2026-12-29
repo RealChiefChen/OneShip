@@ -16,7 +16,7 @@
 [ext_resource type="Script" path="res://ui/console/readout.gd" id="17"]
 [ext_resource type="Script" path="res://ui/console/view_window.gd" id="18"]
 
-[node name="EngineerStation" type="Control" node_paths=PackedStringArray("messages")]
+[node name="EngineerStation" type="Control"]
 theme = ExtResource("theme")
 layout_mode = 3
 anchors_preset = 15
@@ -27,7 +27,6 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("1")
 role = 2
-messages = NodePath("Margin/Columns/Left/Intercom/Messages")
 
 [node name="Backdrop" parent="." instance=ExtResource("10")]
 layout_mode = 1
@@ -88,16 +87,57 @@ size_flags_vertical = 3
 mouse_filter = 2
 theme_override_constants/separation = 5
 
-[node name="Intercom" type="MarginContainer" parent="Margin/Columns/Left"]
-custom_minimum_size = Vector2(0, 152)
+[node name="Hyperdrive" type="MarginContainer" parent="Margin/Columns/Left"]
 layout_mode = 2
 mouse_filter = 2
-script = ExtResource("12")
-caption = "Intercom"
+script = ExtResource("11")
+title = "Hyperdrive"
+accent = Color(0.62, 0.72, 1, 1)
 
-[node name="Messages" type="Control" parent="Margin/Columns/Left/Intercom"]
+[node name="Column" type="VBoxContainer" parent="Margin/Columns/Left/Hyperdrive"]
 layout_mode = 2
 mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="JumpCharge" type="Control" parent="Margin/Columns/Left/Hyperdrive/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("15")
+label = "Charge"
+color = Color(0.62, 0.72, 1, 1)
+
+[node name="Row" type="HBoxContainer" parent="Margin/Columns/Left/Hyperdrive/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="JumpRange" type="Control" parent="Margin/Columns/Left/Hyperdrive/Column/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("17")
+label = "Range"
+
+[node name="JumpPower" type="Control" parent="Margin/Columns/Left/Hyperdrive/Column/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("16")
+label = "Full power"
+color = Color(0.42, 0.9, 0.6, 1)
+
+[node name="Jump" type="BaseButton" parent="Margin/Columns/Left/Hyperdrive/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+script = ExtResource("13")
+caption = "Charge the hyperdrive"
+key = "J"
+tint = Color(0.62, 0.72, 1, 1)
+centered = true
 
 [node name="Center" type="VBoxContainer" parent="Margin/Columns"]
 layout_mode = 2

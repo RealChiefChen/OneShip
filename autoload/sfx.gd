@@ -8,10 +8,10 @@ const FOLDER := "res://assets/sounds/%s.wav"
 const NAMES: Array[String] = [
 	"laser", "enemy_laser", "minigun", "torpedo", "explosion", "shield_hit", "hull_hit",
 	"click", "deny", "message", "attention", "scan_done", "good", "perfect", "pickup",
-	"weld", "breaker", "jump", "turret",
+	"weld", "breaker", "jump", "turret", "barrier", "doors",
 ]
 ## These repeat until they are told to stop.
-const LOOPS: Array[String] = ["engine", "alarm", "vent"]
+const LOOPS: Array[String] = ["engine", "alarm", "vent", "hyperdrive"]
 const VOICES := 20
 
 var _streams := {}

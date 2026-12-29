@@ -86,7 +86,6 @@ func _restart() -> void:
 	for engine in 2:
 		if can_restart(engine):
 			online[engine] = 1
-			ship.intercom.notice("%s running again." % NAMES[engine], Roles.ENGINEER)
 	changed()
 
 
@@ -127,7 +126,7 @@ func on_vacated(role: int) -> void:
 		venting = PackedByteArray([0, 0])
 
 
-func on_new_sector() -> void:
+func on_arrival() -> void:
 	for engine in 2:
 		heat[engine] = minf(heat[engine], 40.0)
 		online[engine] = 1
@@ -136,6 +135,5 @@ func on_new_sector() -> void:
 func _flame_out(engine: int) -> void:
 	online[engine] = 0
 	condition[engine] = maxf(0.0, condition[engine] - 12.0)
-	ship.intercom.notice("%s OVERHEATED and went out." % NAMES[engine], Roles.ENGINEER)
 	Game.current.broadcast(Game.current, &"play_sound", ["breaker"])
 	changed()

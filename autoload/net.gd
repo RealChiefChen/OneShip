@@ -11,9 +11,12 @@ signal crew_changed
 const DEFAULT_PORT := 7777
 const MAX_CREW := Roles.COUNT
 ## Raise this whenever an RPC changes, or a rule that every copy works out for
-## itself, such as where the turrets can aim. Old builds are then turned away with a
-## clear message instead of failing in strange ways.
-const PROTOCOL := 7
+## itself, such as where the turrets can aim or how the world is made from its seed. Old
+## builds are then turned away with a clear message instead of failing in strange ways.
+const PROTOCOL := 8
+
+## The longest a world seed can be.
+const MAX_SEED := 20
 
 const DIFFICULTIES: Array[String] = ["Peaceful", "Relaxed", "Standard", "Hard"]
 ## The difficulty where enemies never fire.
@@ -27,6 +30,9 @@ const GAME_SCENE := "res://game/game.tscn"
 var crew := {}
 ## An index into DIFFICULTIES, chosen by the captain in the lobby.
 var difficulty := 2
+## What the world is made from, as the captain typed it in the lobby. Everyone who
+## uses the same one gets the same world.
+var world_seed := ""
 ## True from the moment the captain launches until everyone is back in the lobby.
 var mission_running := false
 ## True on a server that has no player of its own.
@@ -36,11 +42,14 @@ var last_error := ""
 
 ## Two-way swaps waiting for the other player to agree: peer id -> wanted role.
 var _swap_requests := {}
+## Whether the captain has chosen the seed. If not, every mission gets a new one.
+var _seed_chosen := false
 ## Station asked for on the command line, taken as soon as we are aboard.
 var _first_role := Roles.NONE
 
 
 func _ready() -> void:
+	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected_to_server)
 	multiplayer.connection_failed.connect(leave.bind("No answer from that address. Check the IP and that the host is in the lobby."))
@@ -99,10 +108,21 @@ func _reset() -> void:
 	mission_running = false
 	dedicated = false
 	last_error = ""
+	_seed_chosen = false
+	world_seed = _random_seed()
 
 
 func _on_connected_to_server() -> void:
 	_register.rpc_id(1, PROTOCOL, Settings.player_name)
+
+
+## The network library holds back most updates for a few seconds when the other side is
+## slow to answer, and it always is while it loads the mission. They are small, so they
+## are sent anyway. This goes for both directions.
+func _on_peer_connected(id: int) -> void:
+	var peer := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if multiplayer.is_server() and peer:
+		peer.get_peer(id).throttle_configure(5000, 32, 0)
 
 
 func _on_peer_disconnected(id: int) -> void:
@@ -191,14 +211,15 @@ func am_captain() -> bool:
 func _publish_crew() -> void:
 	for id: int in crew:
 		if id != 1:
-			_receive_crew.rpc_id(id, crew, difficulty)
+			_receive_crew.rpc_id(id, crew, difficulty, world_seed)
 	crew_changed.emit()
 
 
 @rpc("authority", "reliable")
-func _receive_crew(new_crew: Dictionary, new_difficulty: int) -> void:
+func _receive_crew(new_crew: Dictionary, new_difficulty: int, new_seed: String) -> void:
 	crew = new_crew
 	difficulty = new_difficulty
+	world_seed = new_seed
 	crew_changed.emit()
 	_take_first_role()
 
@@ -267,6 +288,20 @@ func choose_difficulty(level: int) -> void:
 	_request_difficulty.rpc_id(1, level)
 
 
+## Captain only: chooses the world. An empty seed stands for a random one.
+func choose_seed(text: String) -> void:
+	_request_seed.rpc_id(1, text)
+
+
+## The world seed as a number. Anything that is not a number is turned into one.
+func world_number() -> int:
+	return world_seed.to_int() if world_seed.is_valid_int() and world_seed.length() < 19 else world_seed.hash()
+
+
+func _random_seed() -> String:
+	return str(randi() % 1000000000)
+
+
 ## Captain only: takes everyone back to the lobby.
 func return_to_lobby() -> void:
 	_request_lobby.rpc_id(1)
@@ -291,6 +326,15 @@ func _request_launch() -> void:
 func _request_difficulty(level: int) -> void:
 	if multiplayer.get_remote_sender_id() == captain() and not mission_running and level >= 0 and level < DIFFICULTIES.size():
 		difficulty = level
+		_publish_crew()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_seed(text: String) -> void:
+	if multiplayer.get_remote_sender_id() == captain() and not mission_running:
+		text = text.strip_edges().strip_escapes().left(MAX_SEED)
+		_seed_chosen = not text.is_empty()
+		world_seed = text if _seed_chosen else _random_seed()
 		_publish_crew()
 
 
@@ -321,6 +365,9 @@ func _enter_game() -> void:
 @rpc("authority", "reliable")
 func _enter_lobby() -> void:
 	mission_running = false
+	if multiplayer.is_server() and not _seed_chosen:
+		world_seed = _random_seed()
+		_publish_crew()
 	get_tree().change_scene_to_file(LOBBY_SCENE)
 
 
@@ -328,7 +375,7 @@ func _enter_lobby() -> void:
 
 ## Reads options given after "--", which makes it quick to start several copies
 ## for testing:
-##   godot --path . -- --host --name=Ana --role=pilot --launch
+##   godot --path . -- --host --name=Ana --role=pilot --seed=42 --launch
 ##   godot --path . -- --join=127.0.0.1 --name=Ben --role=gunner
 ##   godot --path . --headless -- --server
 func run_command_line() -> void:
@@ -341,6 +388,9 @@ func run_command_line() -> void:
 	_first_role = Roles.NAMES.find(options.get("role", "").capitalize())
 	if options.has("server") or options.has("host"):
 		var error := host(player_name, port, options.has("server"))
+		if options.has("seed"):
+			world_seed = options.seed.left(MAX_SEED)
+			_seed_chosen = true
 		if error != OK:
 			push_error("Could not host on port %d (error %d)." % [port, error])
 		elif options.has("server"):

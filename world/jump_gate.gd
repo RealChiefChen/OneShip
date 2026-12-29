@@ -1,16 +1,35 @@
 class_name JumpGate
 extends Node3D
-## The way out of a sector. The ship jumps once it is inside the ring; Mission
-## takes care of that.
+## A shortcut through space. A ship that flies into the ring comes out of another
+## gate far away, which leads back to this one. Mission takes care of that.
 
 ## How close to the middle of the ring counts as inside.
 const RADIUS := 62.0
+
+## Where a ship comes out, this far in front of the ring.
+const EXIT := 160.0
 
 @onready var contact: Contact = $Contact
 @onready var _vortex: MeshInstance3D = $Vortex
 
 
+func _ready() -> void:
+	var universe := Game.current.universe
+	var other := universe.gate_beyond(contact.setup.region)
+	var kilometers := universe.place_of(global_position).to(other.place).length() / Place.KILOMETER
+	contact.display_name = "Jump gate %s" % contact.setup.name
+	contact.description = "Fly into the ring to come out of gate %s, %d km away." % [other.extra.name, roundi(kilometers)]
+
+
 func _process(delta: float) -> void:
 	$Model.rotate_z(delta * 0.05)
-	var charge := Game.current.mission.charge
+	var mission := Game.current.mission
+	var charge := mission.charge if mission.gate_id == contact.id else 0.0
 	_vortex.set_instance_shader_parameter(&"power", 0.25 + 0.75 * charge)
+
+
+## Whether the ship has been inside the ring since the last physics step, however
+## fast it is.
+func is_entered_by(ship: PlayerShip, delta: float) -> bool:
+	var before := ship.global_position - ship.velocity * delta
+	return Geometry3D.get_closest_point_to_segment(global_position, before, ship.global_position).distance_to(global_position) < RADIUS

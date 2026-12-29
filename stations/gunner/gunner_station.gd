@@ -158,7 +158,7 @@ func update(delta: float, active: bool) -> void:
 
 	var zoomed: bool = active and (Input.is_action_pressed(&"zoom") or %Zoom.button_pressed)
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoomed else WIDE_FOV, 1.0 - exp(-14.0 * delta))
-	var body := ship.get_global_transform_interpolated()
+	var body := ship.shown()
 	camera.global_transform = Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), body * Weapons.TURRETS[_turret])
 
 	%Fire.lit = firing and not ship.weapons.overheated

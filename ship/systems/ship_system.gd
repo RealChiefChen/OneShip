@@ -25,8 +25,8 @@ func on_vacated(_role: int) -> void:
 	pass
 
 
-## Host only: the ship has arrived somewhere new.
-func on_new_sector() -> void:
+## Host only: the ship has jumped and arrived somewhere new.
+func on_arrival() -> void:
 	pass
 
 

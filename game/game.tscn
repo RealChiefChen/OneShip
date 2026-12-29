@@ -2,7 +2,7 @@
 
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
 [ext_resource type="Script" path="res://game/game.gd" id="1"]
-[ext_resource type="Script" path="res://world/sector.gd" id="2"]
+[ext_resource type="Script" path="res://world/universe.gd" id="2"]
 [ext_resource type="Script" path="res://game/mission.gd" id="3"]
 [ext_resource type="Script" path="res://projectiles/bolts.gd" id="4"]
 [ext_resource type="Script" path="res://effects/effects.gd" id="5"]
@@ -43,13 +43,13 @@ mesh = SubResource("BoltMesh")
 [node name="Game" type="Node3D"]
 script = ExtResource("1")
 
-[node name="Sector" type="Node3D" parent="."]
+[node name="Universe" type="Node3D" parent="."]
 script = ExtResource("2")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="Sector"]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Universe"]
 environment = ExtResource("9")
 
-[node name="Sun" type="DirectionalLight3D" parent="Sector"]
+[node name="Sun" type="DirectionalLight3D" parent="Universe"]
 physics_interpolation_mode = 2
 transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 0, 0, 0)
 light_energy = 1.45

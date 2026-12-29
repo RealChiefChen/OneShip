@@ -23,6 +23,7 @@ lifetime = 0.5
 one_shot = true
 explosiveness = 1.0
 randomness = 0.5
+local_coords = true
 mesh = SubResource("SparkMesh")
 direction = Vector3(0, 1, 0)
 spread = 180.0

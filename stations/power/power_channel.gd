@@ -44,7 +44,7 @@ func _process(delta: float) -> void:
 	%Pips.tripped = tripped
 	%Pips.starved = power.pips[role] * (1.0 - power.coverage())
 	%Level.text = "Off" if power.is_off(role) else "Tripped" if tripped else "%d%%" % roundi(power.level(role) * 100.0)
-	%Level.add_theme_color_override(&"font_color", Console.DANGER if tripped or power.level(role) < 0.4 else Console.BRIGHT)
+	%Level.add_theme_color_override(&"font_color", Console.DANGER if tripped or power.level(role) < 0.3 else Console.WARNING if power.level(role) > 1.01 else Console.BRIGHT)
 	%Strain.visible = not tripped
 	%Strain.value = power.strain[role]
 	%Code.visible = tripped

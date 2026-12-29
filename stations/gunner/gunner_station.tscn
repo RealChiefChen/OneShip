@@ -23,7 +23,7 @@
 [sub_resource type="Environment" id="Drawing"]
 background_mode = 1
 
-[node name="GunnerStation" type="Control" node_paths=PackedStringArray("camera", "messages")]
+[node name="GunnerStation" type="Control" node_paths=PackedStringArray("camera")]
 theme = ExtResource("theme")
 layout_mode = 3
 anchors_preset = 15
@@ -36,7 +36,6 @@ script = ExtResource("1")
 role = 1
 captures_mouse = true
 camera = NodePath("Margin/Columns/Center/Turret/Column/Row/Window/View/Camera")
-messages = NodePath("Margin/Columns/Left/Intercom/Messages")
 
 [node name="Backdrop" parent="." instance=ExtResource("10")]
 layout_mode = 1
@@ -182,17 +181,6 @@ script = ExtResource("13")
 caption = "Lower shields"
 key = "R"
 tint = Color(1, 0.36, 0.28, 1)
-
-[node name="Intercom" type="MarginContainer" parent="Margin/Columns/Left"]
-custom_minimum_size = Vector2(0, 152)
-layout_mode = 2
-mouse_filter = 2
-script = ExtResource("12")
-caption = "Intercom"
-
-[node name="Messages" type="Control" parent="Margin/Columns/Left/Intercom"]
-layout_mode = 2
-mouse_filter = 2
 
 [node name="Center" type="VBoxContainer" parent="Margin/Columns"]
 layout_mode = 2

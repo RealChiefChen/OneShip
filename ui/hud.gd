@@ -1,33 +1,24 @@
 class_name Hud
 extends CanvasLayer
-## What is drawn on top of every station: the intercom's messages, the list of keys,
-## questions about swapping, flashes and the menus. The buttons for the stations are
-## part of the stations themselves. See crew_panel.gd.
-
-## The most messages shown at once. Fewer if they do not fit.
-const LOG_MESSAGES := 8
+## What is drawn on top of every station: the list of keys, questions about swapping,
+## flashes and the menus. The buttons for the stations are part of the stations
+## themselves. See crew_panel.gd.
 
 var _swap_role := Roles.NONE
 var _banner_time := 0.0
 var _flash_tween: Tween
-var _log_area: Control
 var _station: Station
-## Width and height that the messages have.
-var _log_room := Vector2(300, 80)
 
 @onready var _game: Game = get_parent()
 
 
 ## Called by Game once everything else is ready.
 func setup() -> void:
-	_game.ship.intercom.received.connect(_on_message)
 	_game.ship.was_hit.connect(_on_ship_hit)
-	%ChatEntry.text_submitted.connect(_on_chat_submitted)
 	%PauseMenu.closed.connect(_update_blocked)
 
 
 func _process(delta: float) -> void:
-	_place_log()
 	if _banner_time > 0.0:
 		_banner_time -= delta
 		%Banner.modulate.a = minf(1.0, _banner_time * 3.0)
@@ -35,10 +26,13 @@ func _process(delta: float) -> void:
 			_hide_banner()
 
 
+## While the ship is docked, any key lets it go again, except for the one that opens
+## the menu.
 func _input(event: InputEvent) -> void:
-	# Caught here because the text box would otherwise keep Esc for itself.
-	if %ChatEntry.visible and event.is_action_pressed(&"pause"):
-		_close_chat()
+	if _game.mission.phase != Mission.Phase.DOCKED or _game.input_blocked or event.is_action(&"pause"):
+		return
+	if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed() and not event.is_echo():
+		_game.undock()
 		get_viewport().set_input_as_handled()
 
 
@@ -50,12 +44,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif _game.input_blocked:
 		return
-	elif event.is_action_pressed(&"chat"):
-		%ChatEntry.show()
-		%ChatEntry.clear()
-		%ChatEntry.grab_focus()
-		_update_blocked()
-		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed(&"toggle_help"):
 		Settings.show_help = not Settings.show_help
 		Settings.save()
@@ -77,65 +65,8 @@ func _on_ship_hit(_facing: int, shielded: bool, amount: float) -> void:
 		flash(Color(1.0, 0.22, 0.12), 0.35, clampf(amount * 0.03, 0.10, 0.4))
 
 
-# --------------------------------------------------------------- intercom
-
-func _on_message(message: Dictionary) -> void:
-	_draw_log()
-	if message.kind == "chat":
-		Sfx.play("message", -8.0)
-
-
-## Keeps the messages where the station has room for them. In the lower half of
-## the screen the newest is at the bottom edge, in the upper half they start at
-## the top.
-func _place_log() -> void:
-	if not is_instance_valid(_log_area):
-		return
-	var area := _log_area.get_global_rect()
-	var low: bool = area.get_center().y > %Root.size.y / 2.0
-	%LogBox.alignment = BoxContainer.ALIGNMENT_END if low else BoxContainer.ALIGNMENT_BEGIN
-	%LogBox.position = area.position
-	%LogBox.size = area.size
-	var typing: float = %ChatEntry.size.y + 6.0 if %ChatEntry.visible else 0.0
-	var room := Vector2(%Log.size.x, area.size.y - typing)
-	if not room.is_equal_approx(_log_room):
-		_log_room = room
-		_draw_log()
-
-
-## Shows the latest messages for this station, as many as there is room for.
-func _draw_log() -> void:
-	var role := Net.my_role()
-	var mine := _game.ship.intercom.history.filter(func(m: Dictionary) -> bool: return not m.private or m.role == role)
-	var lines: Array = mine.slice(-LOG_MESSAGES).map(_format)
-	while true:
-		%Log.text = "\n".join(lines)
-		if lines.size() < 2 or %Log.get_content_height() <= _log_room.y + 3.0:
-			break
-		lines.pop_front()
-
-
-func _format(message: Dictionary) -> String:
-	var tint: String = "#" + Roles.color_of(message.role).to_html(false)
-	var text: String = message.text.replace("[", "[lb]")
-	var from: String = message.from.replace("[", "[lb]")
-	if message.kind == "notice":
-		return "[color=%s]•[/color] [color=#a9b8c6]%s[/color]" % [tint, text]
-	return "[color=%s][b]%s:[/b][/color] %s" % [tint, from, text]
-
-
-func _on_chat_submitted(text: String) -> void:
-	_game.ship.intercom.say(text)
-	_close_chat()
-
-
-func _close_chat() -> void:
-	%ChatEntry.hide()
-	_update_blocked()
-
-
 func _update_blocked() -> void:
-	_game.input_blocked = %ChatEntry.visible or %PauseMenu.visible or %ResultScreen.visible
+	_game.input_blocked = %PauseMenu.visible or %ResultScreen.visible
 
 
 # ------------------------------------------------- banners, keys, flashes
@@ -143,14 +74,12 @@ func _update_blocked() -> void:
 ## Called by a station when it opens.
 func introduce(station: Station) -> void:
 	_station = station
-	_log_area = station.messages
-	_draw_log()
 	var tint := "#" + Roles.COLORS[station.role].to_html(false)
 	var parts := PackedStringArray()
 	var keys := station.keys()
 	if station.role != Roles.POWER:
 		keys.append(["G", "Take power"])
-	for item: Array in keys + [["Enter", "Talk"], ["H", "Hide keys"]]:
+	for item: Array in keys + [["H", "Hide keys"]]:
 		parts.append("[color=%s]%s[/color] %s" % [tint, item[0], item[1]])
 	%Keys.text = "[font_size=13]%s[/font_size]" % "    ".join(parts)
 	_update_keys_visible()
@@ -194,7 +123,13 @@ func _hide_banner() -> void:
 
 
 func _update_keys_visible() -> void:
-	%Keys.visible = Settings.show_help
+	%Keys.visible = Settings.show_help and not _game.mission.is_docked()
+
+
+## Called by Game when the view from outside replaces the station, and when it ends.
+func change_scene() -> void:
+	_update_keys_visible()
+	flash(Color(0.01, 0.015, 0.03), 0.35)
 
 
 ## Called by Game when time stops or starts again.
@@ -229,9 +164,8 @@ func _start_flash(tint: Color, strength: float) -> void:
 	_flash_tween = create_tween()
 
 
-func show_result(won: bool) -> void:
+func show_result() -> void:
 	%Flash.hide()
 	%PauseMenu.hide()
-	%ChatEntry.hide()
-	%ResultScreen.open(won, _game)
+	%ResultScreen.open(_game)
 	_update_blocked()

@@ -16,8 +16,6 @@ const NO_POWER := preload("res://ui/no_power.tscn")
 @export var captures_mouse := false
 ## The view of space, for stations that have one.
 @export var camera: Camera3D
-## Where this station has room for the intercom's messages.
-@export var messages: Control
 ## How dark the screen gets when the station has no power, 0 to 1.
 @export_range(0.0, 1.0) var blackout := 0.84
 
@@ -58,10 +56,10 @@ func _process(delta: float) -> void:
 		camera.rotate_object_local(Vector3.RIGHT, randf_range(-1.0, 1.0) * _shake * 0.02)
 
 
-## False while a menu or the chat box is open, while the station has no power, or
-## when the mission is over.
+## False while a menu is open, while the station has no power, while the ship is docked
+## or when the mission is over.
 func is_active() -> bool:
-	return has_power() and not game.input_blocked and not ship.destroyed and not game.mission.is_over()
+	return has_power() and not game.input_blocked and not ship.destroyed and not game.mission.is_over() and not game.mission.is_docked()
 
 
 ## The Power station always works, or nobody could ever hand out power again.

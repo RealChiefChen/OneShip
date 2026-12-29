@@ -21,6 +21,8 @@ extends Control
 @export var gap := 2.0
 ## Cells from this one on are the ones that strain the breaker.
 @export var overload_from := 6
+## Writes on every cell how many percent a role gets with that much power.
+@export var show_scale := false
 
 ## Filled cells that are not really powered, because of a brownout.
 var starved := 0.0:
@@ -49,3 +51,7 @@ func _draw() -> void:
 		else:
 			var powered := clampf(filled - starved - i, 0.0, 1.0)
 			draw_rect(rect, Color(tint, lerpf(0.28, 1.0, powered)))
+		if show_scale:
+			var ink := Color(0.02, 0.03, 0.05, 0.85) if i < filled and not tripped else Color(tint.lightened(0.35), 0.55)
+			var percent := roundi(PowerGrid.share_of(i + 1) * 100.0)
+			draw_string(get_theme_default_font(), Vector2(rect.position.x, rect.get_center().y + 4.0), str(percent), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x, 11, ink)

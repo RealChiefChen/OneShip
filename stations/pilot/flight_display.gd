@@ -11,7 +11,6 @@ extends Control
 ## so that it stays inside the pane of glass in the cockpit.
 
 const INK := Color(0.45, 1.0, 0.58)
-const WARNING := Color(1.0, 0.42, 0.28)
 const STICK_RADIUS := 46.0
 const LEFT := -134.0
 const RIGHT := 134.0
@@ -153,16 +152,6 @@ func _draw_notes(ship: PlayerShip) -> void:
 		var closing := ship.velocity.dot(ship.global_position.direction_to(target.position))
 		_write(target.display_name.to_upper(), Vector2(RIGHT, 78), 13, HORIZONTAL_ALIGNMENT_RIGHT)
 		_write("%.1f KM  %s" % [distance / 1000.0, "%d S" % roundi(distance / closing) if closing > 3.0 else "--"], Vector2(RIGHT, 94), 13, HORIZONTAL_ALIGNMENT_RIGHT)
-
-	var trouble := ""
-	if Game.current.hostiles().any(func(c: Contact) -> bool: return c.scene_key == "hostile_torpedo" and c.distance_to_ship() < 700.0):
-		trouble = "TORPEDO"
-	elif ship.engines.online.has(0):
-		trouble = "ENGINE OUT"
-	elif ship.power.level(Roles.PILOT) < 0.35:
-		trouble = "LOW POWER"
-	if not trouble.is_empty() and fmod(Time.get_ticks_msec() / 1000.0, 0.5) < 0.32:
-		_write(trouble, Vector2(0, 80), 17, HORIZONTAL_ALIGNMENT_CENTER, 1.0, WARNING)
 
 
 ## Progress while the jump drive charges, and the jump itself.

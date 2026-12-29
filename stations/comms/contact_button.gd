@@ -32,7 +32,7 @@ func show_contact(contact: Contact, selected: bool) -> void:
 	_title = sensors.label_of(contact)
 	_symbol = SensorScope.symbol_of(contact)
 	_ink = SensorScope.color_of(contact)
-	_distance = "%d m" % roundi(contact.distance_to_ship()) if known or contact.kind != Contact.Kind.GATE else "Unknown"
+	_distance = Console.meters(contact.distance_to_ship()) if known or not contact.is_beacon() else "Unknown"
 	_progress = sensors.progress_of(contact) if not known and sensors.progress_of(contact) > 0.0 else -1.0
 	_tags.clear()
 	if sensors.fire_targets.has(contact.id):

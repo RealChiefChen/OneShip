@@ -13,10 +13,10 @@ const NAMES: Array[String] = ["Pilot", "Gunner", "Engineer", "Comms", "Power"]
 
 ## Shown on the role cards in the lobby.
 const DUTIES: Array[String] = [
-	"Fly the ship through asteroids and enemy fire and into the jump gates, and fire the mini gun.",
+	"Fly the ship through asteroids and enemy fire, dock at space stations, and fire the mini gun.",
 	"Aim the turrets, launch torpedoes and choose which side the shields protect.",
-	"Weld the hull before a section fails, faster with every weld you land, and keep both engines running.",
-	"Tune the sensors to find the way home, scan enemies so that the Gunner can track them, and keep the crew talking.",
+	"Weld the hull before a section fails, keep both engines running, and charge the hyperdrive.",
+	"Tune the sensors to find space stations and jump gates, and scan enemies so that the Gunner can track them.",
 	"Run the reactor and decide how much power every role gets, down to none at all.",
 ]
 

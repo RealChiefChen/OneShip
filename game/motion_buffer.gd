@@ -18,6 +18,12 @@ func clear() -> void:
 	_rotations.clear()
 
 
+## The middle of the scene has moved. See Universe.
+func shift(by: Vector3) -> void:
+	for i in _positions.size():
+		_positions[i] -= by
+
+
 func is_empty() -> bool:
 	return _times.is_empty()
 

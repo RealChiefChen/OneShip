@@ -98,6 +98,44 @@ layout_mode = 2
 size_flags_vertical = 6
 theme_override_constants/separation = 12
 
+[node name="World" type="HBoxContainer" parent="Margin/Column"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="DifficultyLabel" type="Label" parent="Margin/Column/World"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "Difficulty"
+
+[node name="Difficulty" type="OptionButton" parent="Margin/Column/World"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+
+[node name="Gap" type="Control" parent="Margin/Column/World"]
+custom_minimum_size = Vector2(12, 0)
+layout_mode = 2
+
+[node name="SeedLabel" type="Label" parent="Margin/Column/World"]
+layout_mode = 2
+theme_type_variation = &"Caption"
+text = "World seed"
+
+[node name="Seed" type="LineEdit" parent="Margin/Column/World"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+tooltip_text = "The same seed always makes the same world. Type a number or a word."
+placeholder_text = "Random"
+
+[node name="NewSeed" type="Button" parent="Margin/Column/World"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 40)
+layout_mode = 2
+tooltip_text = "Pick a random world"
+text = "Random"
+
 [node name="Bottom" type="HBoxContainer" parent="Margin/Column"]
 layout_mode = 2
 theme_override_constants/separation = 14
@@ -112,16 +150,6 @@ theme_override_font_sizes/normal_font_size = 17
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-
-[node name="DifficultyLabel" type="Label" parent="Margin/Column/Bottom"]
-layout_mode = 2
-theme_type_variation = &"Caption"
-text = "Difficulty"
-
-[node name="Difficulty" type="OptionButton" parent="Margin/Column/Bottom"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(140, 48)
-layout_mode = 2
 
 [node name="Leave" type="Button" parent="Margin/Column/Bottom"]
 unique_name_in_owner = true

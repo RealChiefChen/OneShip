@@ -12,4 +12,4 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
-	global_transform = Game.current.ship.get_global_transform_interpolated()
+	global_transform = Game.current.ship.shown()

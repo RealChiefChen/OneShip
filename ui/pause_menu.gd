@@ -14,6 +14,7 @@ func _ready() -> void:
 
 
 func open() -> void:
+	%Seed.text = "World seed: %s" % Net.world_seed
 	%Lobby.visible = Net.am_captain()
 	%Leave.text = "Close the ship and leave" if Net.my_id() == 1 else "Leave the game"
 	show()

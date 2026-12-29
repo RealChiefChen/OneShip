@@ -9,6 +9,7 @@ enum Kind {
 	GATE,
 	SUPPLY,
 	FRIENDLY,  ## Our own torpedoes. Shared, but not shown on sensors.
+	STATION,
 }
 
 @export var kind := Kind.HOSTILE
@@ -31,6 +32,8 @@ var setup := {}
 var frequency := 0.5
 
 var _motion := MotionBuffer.new()
+## Where it was one physics step ago. Only the host needs this.
+var _before := Vector3.ZERO
 
 ## The object this belongs to.
 var body: Node3D:
@@ -42,9 +45,21 @@ var position: Vector3:
 		return body.global_position
 
 
+func _ready() -> void:
+	_before = position
+
+
 ## The position to draw markers at, matching what is on screen this frame.
 func screen_position() -> Vector3:
-	return body.get_global_transform_interpolated().origin
+	if moves and multiplayer.is_server():
+		return _before.lerp(position, Engine.get_physics_interpolation_fraction())
+	return position
+
+
+## Gates and stations send out a beacon that can be heard from far away. It does not
+## tell what they are or where they are, that takes a scan.
+func is_beacon() -> bool:
+	return kind == Kind.GATE or kind == Kind.STATION
 
 
 func velocity() -> Vector3:
@@ -55,6 +70,23 @@ func velocity() -> Vector3:
 
 func distance_to_ship() -> float:
 	return position.distance_to(Game.current.ship.global_position)
+
+
+## The host, at the start of every physics step.
+func remember() -> void:
+	_before = position
+
+
+## The middle of the scene has moved. See Universe.
+func shift(by: Vector3) -> void:
+	if setup.has("cell"):  # it has a fixed place in the world
+		body.position = Game.current.universe.to_scene(Place.new(setup.cell, setup.inside))
+	else:
+		body.position -= by
+	body.reset_physics_interpolation()
+	Universe.update_physics(body)
+	_motion.shift(by)
+	_before = position
 
 
 ## Everyone except the host: a new position arrived.

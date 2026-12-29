@@ -48,7 +48,7 @@ func _draw() -> void:
 		if contact.kind == Contact.Kind.FRIENDLY or not (on_course or ship.sensors.can_detect(contact)):
 			continue
 		var known := ship.sensors.is_identified(contact)
-		if contact.kind == Contact.Kind.GATE and not known:
+		if contact.is_beacon() and not known:
 			continue  # only a signal so far
 		var local := into_ship * contact.position / REACH
 		var flat := Vector2(local.x, local.z)
@@ -59,7 +59,7 @@ func _draw() -> void:
 		var spot := middle + flat.limit_length(1.0) * radius
 		var tint := UNKNOWN
 		if known:
-			tint = HOSTILE if contact.kind == Contact.Kind.HOSTILE else COURSE if contact.kind == Contact.Kind.GATE else SUPPLY
+			tint = HOSTILE if contact.kind == Contact.Kind.HOSTILE else COURSE if contact.is_beacon() else SUPPLY
 		draw_line(spot, spot - Vector2(0, clampf(local.y, -0.3, 0.3) * radius), Color(tint, 0.7), 2.0, true)
 		if known and contact.kind == Contact.Kind.HOSTILE:
 			hostiles += 1

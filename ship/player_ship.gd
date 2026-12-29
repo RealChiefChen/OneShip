@@ -18,7 +18,7 @@ const FACING_NAMES: Array[String] = ["Fore", "Aft", "Port", "Starboard"]
 @onready var damage_control: DamageControl = $DamageControl
 @onready var engines: Engines = $Engines
 @onready var sensors: Sensors = $Sensors
-@onready var intercom: Intercom = $Intercom
+@onready var hyperdrive: Hyperdrive = $Hyperdrive
 @onready var power: PowerGrid = $PowerGrid
 @onready var visuals: ShipVisuals = $Visuals
 
@@ -27,6 +27,8 @@ var systems: Array[ShipSystem] = []
 var destroyed := false
 
 var _motion := MotionBuffer.new()
+## Where the ship was one physics step ago. Only the host needs this.
+var _before := Transform3D.IDENTITY
 
 
 func _ready() -> void:
@@ -35,11 +37,12 @@ func _ready() -> void:
 			systems.append(child)
 
 
-## Host only, every physics tick.
+## Host only, every physics tick. While a station has the ship, it does not fly by itself.
 func simulate(delta: float) -> void:
 	if not destroyed:
 		for system in systems:
-			system.simulate(delta)
+			if system != helm or not Game.current.mission.is_docked():
+				system.simulate(delta)
 
 
 # ------------------------------------------------------------------ damage
@@ -54,7 +57,7 @@ func facing_towards(point: Vector3) -> int:
 
 ## Host only. Shields on that side soak up what they can; the rest hits the hull.
 func take_damage(amount: float, from: Vector3) -> void:
-	if destroyed or Game.current.mission.phase == Mission.Phase.JUMP:
+	if destroyed or Game.current.mission.is_safe():
 		return
 	amount *= Game.current.mission.damage_scale()
 	var facing := facing_towards(from)
@@ -86,12 +89,37 @@ func _on_destroyed() -> void:
 
 # --------------------------------------------------------------- movement
 
-## Host only: puts the ship at the start of a new sector.
-func arrive() -> void:
-	global_transform = Transform3D.IDENTITY
+## What to draw this frame: somewhere between the last two physics steps.
+func shown() -> Transform3D:
+	if multiplayer.is_server():
+		return _before.interpolate_with(global_transform, Engine.get_physics_interpolation_fraction())
+	return global_transform
+
+
+## The host, at the start of every physics step.
+func remember() -> void:
+	_before = global_transform
+
+
+## Everyone: the ship appears somewhere else.
+func arrive(there: Transform3D) -> void:
+	_motion.clear()
+	global_transform = there
 	reset_physics_interpolation()
-	for system in systems:
-		system.on_new_sector()
+	force_update_transform()
+	_before = there
+	if multiplayer.is_server():
+		for system in systems:
+			system.on_arrival()
+
+
+## The middle of the scene has moved. See Universe.
+func shift(by: Vector3) -> void:
+	global_position -= by
+	reset_physics_interpolation()
+	force_update_transform()
+	_motion.shift(by)
+	_before = global_transform
 
 
 ## Everyone except the host.
@@ -104,8 +132,3 @@ func receive_motion(time: float, new_position: Vector3, rotation_now: Quaternion
 func follow(time: float) -> void:
 	if not _motion.is_empty():
 		global_transform = _motion.sample(time)
-
-
-## Everyone except the host: forgets old positions, for example after a jump.
-func clear_motion() -> void:
-	_motion.clear()

@@ -227,6 +227,10 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
 - **A new shader stops the game for a moment** when it is drawn for the first time. If an
   effect has a shader of its own, add it to the list in `game/warm_up.gd`. Then it gets
   ready before the mission starts.
+- **Blurry fog is hard work for a graphics card.** It only looks for distant things where
+  `world/space_fog.gd` says that there are some. Asteroids and everything with a `Contact`
+  are found by themselves. If you put anything else that is solid into space and it can be
+  more than a kilometer away, add it there. Otherwise the fog hides it.
 - **A control panel has hundreds of shapes.** `ui/console/ink.gd` collects them, so that
   each instrument is drawn in one go. What never changes goes on a layer of its own, see
   `ui/console/layer.gd`.

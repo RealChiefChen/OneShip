@@ -19,15 +19,19 @@ const PAUSE := 0.1
 const FLIGHT := 25.0
 
 var _pause := 0.0
+## What was there the last time, and where the middle of the scene was.
+var _contacts: Array[Contact] = []
 var _origin: Place
 
 
 func _process(delta: float) -> void:
-	_pause -= delta
+	var contacts := Game.current.contacts()
 	var origin := Game.current.universe.origin
-	if _pause > 0.0 and origin == _origin:
+	_pause -= delta
+	if _pause > 0.0 and origin == _origin and is_same(contacts, _contacts):
 		return
 	_pause = PAUSE
+	_contacts = contacts
 	_origin = origin
 	var things := _find_things()
 	var fog: ShaderMaterial = material_override
@@ -40,7 +44,7 @@ func _process(delta: float) -> void:
 ## A ball around every solid thing that is close enough: its middle and its radius.
 func _find_things() -> PackedVector4Array:
 	var things := Game.current.universe.rock_balls()
-	for item in Game.current.contacts():
+	for item in _contacts:
 		if item.position.distance_to(global_position) > Universe.SIGHT:
 			continue
 		for part: MeshInstance3D in item.body.find_children("*", "MeshInstance3D", true, false):

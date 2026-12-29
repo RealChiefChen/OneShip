@@ -20,9 +20,9 @@ var _barrel_spin := 0.0
 @onready var ship: PlayerShip = get_parent()
 @onready var muzzle_flash: MeshInstance3D = $MuzzleFlash
 @onready var _exhausts: Array[MeshInstance3D] = [$ExhaustPort, $ExhaustStarboard]
-@onready var _turrets: Array[Node3D] = [$TurretDorsal, $TurretVentral]
 @onready var _bubble: MeshInstance3D = $ShieldBubble
 @onready var _barrels: Node3D = $Minigun.find_child("Barrels")
+@onready var _guns: Array[Node3D] = [$TurretDorsal/Model/TurretModel/Gun, $TurretVentral/Model/TurretModel/Gun]
 
 
 func _ready() -> void:
@@ -36,13 +36,14 @@ func _ready() -> void:
 		exhaust.material_override = exhaust.material_override.duplicate()
 	for part: VisualInstance3D in find_children("*", "VisualInstance3D", true, false):
 		part.layers = OutlineView.HIDDEN_LAYER
+	set_process(not Settings.is_headless())
+	set_physics_process(multiplayer.is_server() and not Settings.is_headless())
 
 
 ## The guns move with the ship, so they have to be updated at the same moment it
 ## is: in the physics step on the host, every frame for everyone else.
 func _physics_process(delta: float) -> void:
-	if multiplayer.is_server():
-		_move_guns(delta)
+	_move_guns(delta)
 
 
 func _process(delta: float) -> void:
@@ -106,13 +107,11 @@ func _move_guns(delta: float) -> void:
 
 func _point_turrets() -> void:
 	for i in 2:
-		var turret := _turrets[i]
 		var local := ship.global_basis.inverse() * ship.weapons.aim
 		if i != ship.weapons.turret:
 			local = Vector3.FORWARD  # the turret that is not in use rests
 		if i == 1:
 			local = Vector3(-local.x, -local.y, local.z)  # mounted upside down
-		var gun: Node3D = turret.get_node("Model/TurretModel/Gun")
 		var yaw := atan2(-local.x, -local.z)
 		var pitch := asin(clampf(local.normalized().y, -1.0, 1.0))
-		gun.basis = Basis.from_euler(Vector3(pitch, yaw, 0.0))
+		_guns[i].basis = Basis.from_euler(Vector3(pitch, yaw, 0.0))

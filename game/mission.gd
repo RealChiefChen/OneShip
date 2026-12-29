@@ -91,7 +91,7 @@ func is_over() -> bool:
 ## True while a space station has the ship. The crew's stations are off, and everyone
 ## watches from outside.
 func is_docked() -> bool:
-	return phase in [Phase.DOCKING, Phase.DOCKED, Phase.LEAVING]
+	return phase == Phase.DOCKED or phase == Phase.DOCKING or phase == Phase.LEAVING
 
 
 ## Nothing can hurt the ship while it is jumping or in a station.
@@ -135,7 +135,7 @@ func simulate(delta: float) -> void:
 			_look_for_gates(delta)
 			if phase == Phase.FLY:
 				_look_for_stations(delta)
-			if phase in [Phase.FLY, Phase.CHARGE]:
+			if phase == Phase.FLY or phase == Phase.CHARGE:
 				_run_waves(delta)
 	_tidy_up(delta)
 

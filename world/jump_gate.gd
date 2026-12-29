@@ -14,6 +14,7 @@ static var _paint: ShaderMaterial
 
 @onready var contact: Contact = $Contact
 @onready var _vortex: MeshInstance3D = $Vortex
+@onready var _model: Node3D = $Model
 
 
 func _ready() -> void:
@@ -30,7 +31,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	$Model.rotate_z(delta * 0.05)
+	if contact.distance_to_ship() > Universe.SIGHT:
+		return
+	_model.rotate_z(delta * 0.05)
 	var mission := Game.current.mission
 	var charge := mission.charge if mission.gate_id == contact.id else 0.0
 	_vortex.set_instance_shader_parameter(&"power", 0.25 + 0.75 * charge)

@@ -31,13 +31,19 @@ class Bolt:
 	var kind: Kind
 	var damage: float
 	var age := 0.0
+	## Which way it points, with the thickness and length for its kind.
+	var shape: Basis
 
 var _bolts: Array[Bolt] = []
 var _next_id := 1
+var _query := PhysicsRayQueryParameters3D.new()
+## Whether there are other shots than the last time they were drawn.
+var _changed := true
 
 
 func _ready() -> void:
 	set_physics_process(multiplayer.is_server())
+	set_process(not multiplayer.is_server() or not Settings.is_headless())
 	multimesh.instance_count = MAX_BOLTS
 	multimesh.visible_instance_count = 0
 
@@ -51,6 +57,7 @@ func fire(from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> v
 
 func clear() -> void:
 	_bolts.clear()
+	_changed = true
 
 
 ## The middle of the scene has moved. See Universe.
@@ -71,7 +78,10 @@ func _add(id: int, cell: Vector3i, inside: Vector3, from: Vector3, bolt_velocity
 	bolt.velocity = bolt_velocity
 	bolt.kind = kind
 	bolt.damage = damage
+	var up := Vector3.UP if absf(bolt_velocity.normalized().y) < 0.99 else Vector3.RIGHT
+	bolt.shape = Basis.looking_at(bolt_velocity, up) * Basis.from_scale(SIZES[kind])
 	_bolts.append(bolt)
+	_changed = true
 	match kind:
 		Kind.HOSTILE:
 			Sfx.play_at("enemy_laser", from.distance_to(Game.current.ship.global_position), -7.0)
@@ -87,17 +97,22 @@ func _remove(id: int, cell: Vector3i, inside: Vector3, at: Vector3, spark: Color
 	for i in _bolts.size():
 		if _bolts[i].id == id:
 			_bolts.remove_at(i)
+			_changed = true
 			break
 	Game.current.effects.show_spark(at + Game.current.universe.offset_from(cell, inside), spark)
 
 
 ## Host only: moves every bolt and checks what it ran into.
 func _physics_process(delta: float) -> void:
+	if _bolts.is_empty():
+		return
 	var space := get_world_3d().direct_space_state
 	for bolt: Bolt in _bolts.duplicate():
 		var next := bolt.position + bolt.velocity * delta
-		var mask := (SHIP if bolt.kind == Kind.HOSTILE else HOSTILES) | ASTEROIDS
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(bolt.position, next, mask))
+		_query.from = bolt.position
+		_query.to = next
+		_query.collision_mask = (SHIP if bolt.kind == Kind.HOSTILE else HOSTILES) | ASTEROIDS
+		var hit := space.intersect_ray(_query)
 		bolt.position = next
 		if not hit.is_empty():
 			_strike(bolt, hit.collider, hit.position)
@@ -113,19 +128,22 @@ func _process(delta: float) -> void:
 		for bolt in _bolts:
 			bolt.position += bolt.velocity * delta
 		_age(delta)
+	if _bolts.is_empty() and not _changed:
+		return
+	if _changed:
+		_changed = false
+		multimesh.visible_instance_count = _bolts.size()
+		for i in _bolts.size():
+			multimesh.set_instance_color(i, COLORS[_bolts[i].kind])
 	# In the Gunner's window, where everything is a drawing, shots are thin lines.
 	var window := OutlineView.camera
-	var slim := Vector3(0.3, 0.3, 1.0) if window else Vector3.ONE
-	multimesh.visible_instance_count = _bolts.size()
+	var slim := Basis.from_scale(Vector3(0.3, 0.3, 1.0))
 	for i in _bolts.size():
 		var bolt := _bolts[i]
-		var up := Vector3.UP if absf(bolt.velocity.normalized().y) < 0.99 else Vector3.RIGHT
-		var shape := Basis.looking_at(bolt.velocity, up) * Basis.from_scale(SIZES[bolt.kind] * slim)
 		var at := bolt.position + bolt.velocity * offset
 		if window and bolt.kind == Kind.TURRET:
 			at -= window.global_basis.y * TRACER_DROP * maxf(0.0, 1.0 - at.distance_to(window.global_position) / TRACER_RISE)
-		multimesh.set_instance_transform(i, Transform3D(shape, at))
-		multimesh.set_instance_color(i, COLORS[bolt.kind])
+		multimesh.set_instance_transform(i, Transform3D(bolt.shape * slim if window else bolt.shape, at))
 
 
 func _age(delta: float) -> void:
@@ -133,6 +151,7 @@ func _age(delta: float) -> void:
 		_bolts[i].age += delta
 		if _bolts[i].age > LIFETIME:
 			_bolts.remove_at(i)
+			_changed = true
 
 
 func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:

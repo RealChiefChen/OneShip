@@ -44,6 +44,12 @@ var prepared := false
 var systems_changed := false
 
 var _entities := {}               # id -> Contact
+## The same things as lists, because they are needed all the time. These are never changed.
+## When something comes or goes there are new ones, so it does not matter if that happens
+## while somebody is going through a list.
+var _contacts: Array[Contact] = []
+var _hostiles: Array[Contact] = []
+var _moving: Array[Contact] = []
 var _next_id := 1
 var _players_ready: Array[int] = []  # peers whose game scene has loaded
 var _holders := PackedInt32Array([0, 0, 0, 0, 0])
@@ -124,7 +130,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_stay_in_the_middle()
 	ship.remember()
-	for item: Contact in _entities.values():
+	for item in _moving:
 		item.remember()
 	_time += delta
 	ship.simulate(delta)
@@ -138,7 +144,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_engine_sound(delta)
+	if not Settings.is_headless():
+		_update_engine_sound(delta)
 	if (_docking_view != null) != mission.is_docked():
 		_show_station()
 	if multiplayer.is_server():
@@ -148,9 +155,8 @@ func _process(delta: float) -> void:
 	var error := (_newest_time - RENDER_DELAY) - _time
 	_time += error if absf(error) > 0.4 else error * minf(1.0, delta * 3.0)
 	ship.follow(_time)
-	for item: Contact in _entities.values():
-		if item.moves:
-			item.follow(_time)
+	for item in _moving:
+		item.follow(_time)
 	_stay_in_the_middle()
 
 
@@ -162,10 +168,18 @@ func _stay_in_the_middle() -> void:
 	if by == Vector3.ZERO:
 		return
 	ship.shift(by)
-	for item: Contact in _entities.values():
+	for item in _contacts:
 		item.shift(by)
 	bolts.shift(by)
 	effects.shift(by)
+
+
+## The moment that is on the screen, in seconds since the mission began. It is the same for
+## everyone who is looking at the same thing.
+func shown_time() -> float:
+	if multiplayer.is_server():
+		return _time - (1.0 - Engine.get_physics_interpolation_fraction()) * get_physics_process_delta_time()
+	return _time
 
 
 # ----------------------------------------------------- finding things out
@@ -174,15 +188,23 @@ func contact(id: int) -> Contact:
 	return _entities.get(id)
 
 
+## Everything that is there. The list cannot be changed.
 func contacts() -> Array[Contact]:
-	var list: Array[Contact] = []
-	list.assign(_entities.values())
-	return list
+	return _contacts
 
 
-## Every hostile ship and torpedo.
+## Every hostile ship and torpedo. The list cannot be changed either.
 func hostiles() -> Array[Contact]:
-	return contacts().filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE)
+	return _hostiles
+
+
+func _update_lists() -> void:
+	_contacts = []
+	_contacts.assign(_entities.values())
+	_hostiles = _contacts.filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE)
+	_moving = _contacts.filter(func(c: Contact) -> bool: return c.moves)
+	_contacts.make_read_only()
+	_hostiles.make_read_only()
 
 
 # ------------------------------------------------- creating and removing
@@ -217,6 +239,7 @@ func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transf
 	where.origin += universe.offset_from(cell, inside)
 	body.transform = where
 	_entities[id] = new_contact
+	_update_lists()
 	_entity_root.add_child(body)
 
 
@@ -226,6 +249,7 @@ func _despawn(id: int, cell: Vector3i, inside: Vector3, at: Vector3, exploded: b
 	if gone == null:
 		return
 	_entities.erase(id)
+	_update_lists()
 	if exploded and gone.blast > 0.0:
 		effects.show_explosion(at + universe.offset_from(cell, inside), gone.blast)
 	gone.body.queue_free()
@@ -254,7 +278,7 @@ func _loaded() -> void:
 	if not Net.crew.has(id) or id in _players_ready:
 		return
 	var entities := []
-	for item: Contact in _entities.values():
+	for item in _contacts:
 		entities.append([item.id, item.scene_key, universe.origin.cell, universe.origin.inside, item.body.global_transform, item.frequency, item.setup])
 	var place := universe.place_of(ship.global_position)
 	_receive_world.rpc_id(id, {
@@ -291,10 +315,9 @@ func _send_motion() -> void:
 	var data := PackedFloat32Array()
 	_pack(data, ship.global_position, ship.global_basis.get_rotation_quaternion())
 	data.append_array([ship.velocity.x, ship.velocity.y, ship.velocity.z])
-	for item: Contact in _entities.values():
-		if item.moves:
-			data.append(item.id)
-			_pack(data, item.body.global_position, item.body.global_basis.get_rotation_quaternion())
+	for item in _moving:
+		data.append(item.id)
+		_pack(data, item.body.global_position, item.body.global_basis.get_rotation_quaternion())
 	for id in _players_ready:
 		_receive_motion.rpc_id(id, _time, _arrivals, universe.origin.cell, universe.origin.inside, data)
 
@@ -358,9 +381,10 @@ func move_ship_to(place: Place, facing: Basis) -> void:
 @rpc("authority", "reliable")
 func arrive(arrivals: int, cell: Vector3i, inside: Vector3, facing: Basis) -> void:
 	_arrivals = arrivals
-	for item: Contact in _entities.values():
+	for item in _contacts:
 		item.body.queue_free()
 	_entities.clear()
+	_update_lists()
 	bolts.clear()
 	var place := Place.new(cell, inside)
 	universe.go_to(place)

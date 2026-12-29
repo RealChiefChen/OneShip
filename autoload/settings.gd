@@ -95,6 +95,7 @@ var _defaults := {}
 ## What has been passed on to the window and the renderer.
 var _applied := {}
 var _in_front := true
+var _headless := DisplayServer.get_name() == "headless"
 var _counter: FrameCounter
 
 
@@ -155,7 +156,7 @@ func use_quality(level: int) -> void:
 
 ## Runs without a window, for example as a server.
 func is_headless() -> bool:
-	return DisplayServer.get_name() == "headless"
+	return _headless
 
 
 ## Whether the processor has to draw everything, because no graphics card can be used.

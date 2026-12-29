@@ -36,13 +36,16 @@ var _motion := MotionBuffer.new()
 var _before := Vector3.ZERO
 
 ## The object this belongs to.
-var body: Node3D:
-	get:
-		return get_parent() as Node3D
+var body: Node3D
 
 var position: Vector3:
 	get:
 		return body.global_position
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PARENTED:
+		body = get_parent() as Node3D
 
 
 func _ready() -> void:
@@ -72,7 +75,7 @@ func distance_to_ship() -> float:
 	return position.distance_to(Game.current.ship.global_position)
 
 
-## The host, at the start of every physics step.
+## The host, at the start of every physics step, for everything that moves.
 func remember() -> void:
 	_before = position
 

@@ -6,6 +6,9 @@ extends MultiMeshInstance3D
 const COUNT := 420
 const BOX := 170
 
+var _streak := Vector3.INF
+var _origin := Vector3.INF
+
 @onready var _material: ShaderMaterial = material_override
 
 
@@ -34,8 +37,12 @@ func _process(_delta: float) -> void:
 	var streak := game.ship.velocity * 0.045
 	if game.mission.phase == Mission.Phase.JUMP:  # space rushes past
 		streak -= game.ship.global_basis.z * 90.0 * pow(game.mission.shown_clock / Mission.JUMP_TIME, 3.0)
-	_material.set_shader_parameter(&"streak", streak)
+	if streak != _streak:
+		_streak = streak
+		_material.set_shader_parameter(&"streak", streak)
 	# The specks stay where they are when the middle of the scene moves.
 	var origin := game.universe.origin
 	var shifted := Vector3(posmod(origin.cell.x * 1000, BOX), posmod(origin.cell.y * 1000, BOX), posmod(origin.cell.z * 1000, BOX)) + origin.inside
-	_material.set_shader_parameter(&"origin", shifted.posmod(BOX))
+	if shifted != _origin:
+		_origin = shifted
+		_material.set_shader_parameter(&"origin", shifted.posmod(BOX))

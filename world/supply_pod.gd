@@ -6,6 +6,7 @@ const PICKUP_DISTANCE := 42.0
 const CONTENTS: Array[String] = ["torpedoes", "hull foam", "coolant"]
 
 @onready var contact: Contact = $Contact
+@onready var _model: Node3D = $Model
 
 
 func _ready() -> void:
@@ -14,8 +15,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	$Model.rotate_y(delta * 0.35)
-	$Model.rotate_x(delta * 0.12)
+	if contact.distance_to_ship() < Universe.SIGHT:
+		_model.rotate_y(delta * 0.35)
+		_model.rotate_x(delta * 0.12)
 
 
 func _physics_process(_delta: float) -> void:

@@ -47,6 +47,9 @@ const STATION_CHANCE := 0.7
 const PODS := 4
 const POD_FIELD := 4
 
+## Nothing that is farther away than this can be seen through the fog, not even something
+## as big as a space station, so nobody has to move it.
+const SIGHT := 2400.0
 ## Asteroids are built when they are this close to the ship, in meters, and taken
 ## down again when they are this far. The fog hides everything from 2000 m on.
 const BUILD_WITHIN := 2100.0
@@ -79,9 +82,11 @@ var broken := {}
 var _blocks := {}
 var _to_build: Array[Vector3i] = []
 var _looked_from: Place
-## Gates and stations that have been worked out: region -> sites.
+## Gates, stations and supply pods that have been worked out: region or field -> sites.
 var _regions := {}
+var _fields := {}
 var _painted_at: Place
+var _clouds_at: Place
 ## The colors that the background has now. See _paint().
 var _background: Array[Color] = []
 
@@ -135,7 +140,8 @@ func _process(_delta: float) -> void:
 		_build(_to_build.pop_back())
 	if _painted_at.to(here).length() > 400.0:
 		_paint(here)
-	_move_clouds(here)
+	if _clouds_at.to(here).length() > 3.0:  # less than that is impossible to see
+		_move_clouds(here)
 
 
 # ------------------------------------------------------------ finding the way
@@ -262,6 +268,8 @@ func gate_beyond(region: Vector3i) -> Site:
 
 
 func _pods_of(field: Vector3i) -> Array:
+	if _fields.has(field):
+		return _fields[field]
 	var pods := []
 	var dice := _dice(POD, field)
 	for i in PODS:
@@ -271,6 +279,9 @@ func _pods_of(field: Vector3i) -> Array:
 		pod.place = Place.new(field * POD_FIELD, Vector3(dice.randf(), dice.randf(), dice.randf()) * POD_FIELD * Place.KILOMETER)
 		pod.extra = {"contents": dice.randi_range(0, 2)}
 		pods.append(pod)
+	if _fields.size() > 100:
+		_fields.clear()
+	_fields[field] = pods
 	return pods
 
 
@@ -554,5 +565,6 @@ func _mix(material: ShaderMaterial, colors: Array[Color], to_sun: Vector3) -> vo
 ## The clouds change slowly on the way. Their pattern starts over every 512 steps of
 ## 24 kilometers.
 func _move_clouds(here: Place) -> void:
+	_clouds_at = here
 	var steps := Vector3(posmod(here.cell.x, 512 * 24), posmod(here.cell.y, 512 * 24), posmod(here.cell.z, 512 * 24)) + here.inside / Place.KILOMETER
 	FOG.set_shader_parameter(&"offset", steps / 24.0)

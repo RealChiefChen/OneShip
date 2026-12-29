@@ -86,7 +86,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	_ring.rotate_z(_turn_speed * delta)
+	if contact.distance_to_ship() > Universe.SIGHT:
+		_ship_was = INF
+		return
+	# Ships and shots can hit the ring, so it has to be in the same place for everyone.
+	_ring.rotation.z = fposmod(_turn_speed * Game.current.shown_time(), TAU)
 	var mission := Game.current.mission
 	var time := mission.shown_clock
 	var here := mission.dock_id == contact.id

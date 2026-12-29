@@ -61,10 +61,10 @@ func _process(delta: float) -> void:
 		camera.rotate_object_local(Vector3.RIGHT, randf_range(-1.0, 1.0) * _shake * 0.02)
 
 
-## False while a menu is open, while the station has no power, while the ship is docked
-## or when the mission is over.
+## False while the game is loading, while a menu is open, while the station has no power,
+## while the ship is docked or when the mission is over.
 func is_active() -> bool:
-	return has_power() and not game.input_blocked and not ship.destroyed and not game.mission.is_over() and not game.mission.is_docked()
+	return game.prepared and has_power() and not game.input_blocked and not ship.destroyed and not game.mission.is_over() and not game.mission.is_docked()
 
 
 ## The Power station always works, or nobody could ever hand out power again.

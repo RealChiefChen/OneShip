@@ -29,6 +29,7 @@ const ENTITY_SCENES := {
 	"space_station": "res://world/space_station.tscn",
 }
 const DOCKING_VIEW := preload("res://ui/docking_view.tscn")
+const ARRIVAL_FLASH := Color(0.75, 0.9, 1.0)
 
 ## The mission being played, or null.
 static var current: Game
@@ -37,6 +38,8 @@ static var current: Game
 var frozen := false
 ## True while the pause menu is open, so stations ignore input.
 var input_blocked := false
+## False while the screen is still covered at the start. See _prepare().
+var prepared := false
 ## Set by the host to send the ship's systems at once. See ShipSystem.changed().
 var systems_changed := false
 
@@ -54,6 +57,8 @@ var _station: Station
 var _docking_view: DockingView
 var _shown_role := Roles.NONE
 var _engine_sound := 0.0
+## Everything that has been loaded, so that it does not have to come from the disk again.
+var _scenes := {}  # path -> PackedScene
 
 @onready var ship: PlayerShip = $PlayerShip
 @onready var universe: Universe = $Universe
@@ -85,12 +90,33 @@ func _ready() -> void:
 	hud.setup()
 	if multiplayer.is_server():
 		mission.begin()
+		_on_crew_changed()
 	else:
 		# Positions arrive over the network and are smoothed here instead.
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_prepare()
+
+
+## Opens every station and draws one of everything while the screen is still covered, so
+## that the game does not stop for a moment when they are needed later. See WarmUp.
+func _prepare() -> void:
+	if not Settings.is_headless():
+		hud.cover("Getting the ship ready")
+		await get_tree().process_frame
+		var samples := WarmUp.new()
+		ship.add_child(samples)
+		for i in Roles.COUNT:
+			_shown_role = posmod(Net.my_role() + 1 + i, Roles.COUNT)  # our own comes last
+			_show_station()
+			await samples.draw_for(_shown_role)
+		samples.queue_free()
+	prepared = true
+	_on_crew_changed()
+	if multiplayer.is_server():
+		hud.flash(ARRIVAL_FLASH, 1.4)
+	else:
 		hud.cover()  # until _receive_world() has something to show
 		_loaded.rpc_id(1)
-	_on_crew_changed()
 
 
 func _physics_process(delta: float) -> void:
@@ -181,7 +207,7 @@ func despawn(gone: Contact, exploded: bool) -> void:
 ## `cell` and `inside` are the origin that the position was measured from.
 @rpc("authority", "reliable")
 func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transform3D, frequency: float, extra: Dictionary) -> void:
-	var body: Node3D = load(ENTITY_SCENES[key]).instantiate()
+	var body: Node3D = _scene(ENTITY_SCENES[key]).instantiate()
 	var new_contact: Contact = body.get_node("Contact")
 	new_contact.id = id
 	new_contact.scene_key = key
@@ -339,7 +365,7 @@ func arrive(arrivals: int, cell: Vector3i, inside: Vector3, facing: Basis) -> vo
 	var place := Place.new(cell, inside)
 	universe.go_to(place)
 	ship.arrive(Transform3D(facing, universe.to_scene(place)))
-	hud.flash(Color(0.75, 0.9, 1.0), 1.4)
+	hud.flash(ARRIVAL_FLASH, 1.4)
 
 
 @rpc("authority", "reliable")
@@ -429,7 +455,7 @@ func _on_crew_changed() -> void:
 		systems_changed = true
 		if frozen and Net.crew.size() > 1:
 			broadcast(self, &"_stop_time", [false])  # someone joined a paused game
-	if Net.my_role() != _shown_role:
+	if prepared and Net.my_role() != _shown_role:
 		_shown_role = Net.my_role()
 		_show_station.call_deferred()
 
@@ -449,8 +475,14 @@ func _show_station() -> void:
 		_docking_view = null
 		hud.change_scene()
 	if not docked and _shown_role != Roles.NONE:
-		_station = load(Roles.STATION_SCENES[_shown_role]).instantiate()
+		_station = _scene(Roles.STATION_SCENES[_shown_role]).instantiate()
 		_station_root.add_child(_station)
+
+
+func _scene(path: String) -> PackedScene:
+	if not _scenes.has(path):
+		_scenes[path] = load(path)
+	return _scenes[path]
 
 
 func _update_engine_sound(delta: float) -> void:

@@ -14,10 +14,11 @@ var _overlays: Array[ShaderMaterial] = []
 var _wear := PackedVector2Array()
 var _glow := PackedFloat32Array([0.0, 0.0])
 var _flash := 0.0
-var _muzzle_flash := 0.0
+var _muzzle_light := 0.0
 var _barrel_spin := 0.0
 
 @onready var ship: PlayerShip = get_parent()
+@onready var muzzle_flash: MeshInstance3D = $MuzzleFlash
 @onready var _exhausts: Array[MeshInstance3D] = [$ExhaustPort, $ExhaustStarboard]
 @onready var _turrets: Array[Node3D] = [$TurretDorsal, $TurretVentral]
 @onready var _bubble: MeshInstance3D = $ShieldBubble
@@ -70,7 +71,7 @@ func _process(delta: float) -> void:
 
 ## The mini gun has fired a shot.
 func flash_minigun() -> void:
-	_muzzle_flash = 1.0
+	_muzzle_light = 1.0
 
 
 ## Lights up one side of the shield, or a dull red glow if the hit got through.
@@ -97,9 +98,10 @@ func _move_guns(delta: float) -> void:
 	_point_turrets()
 	_barrel_spin = move_toward(_barrel_spin, 20.0 if ship.minigun.firing else 0.0, delta * 30.0)
 	_barrels.rotate_z(_barrel_spin * delta)
-	_muzzle_flash = maxf(0.0, _muzzle_flash - delta * 11.0)
-	$MuzzleFlash.visible = _muzzle_flash > 0.0
-	$MuzzleFlash.scale = Vector3.ONE * (0.5 + 0.7 * _muzzle_flash)
+	if _muzzle_light > 0.0:
+		_muzzle_light = maxf(0.0, _muzzle_light - delta * 11.0)
+		muzzle_flash.visible = _muzzle_light > 0.0
+		muzzle_flash.scale = Vector3.ONE * (0.5 + 0.7 * _muzzle_light)
 
 
 func _point_turrets() -> void:

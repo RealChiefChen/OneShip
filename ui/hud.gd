@@ -137,10 +137,11 @@ func show_frozen(on: bool) -> void:
 	%PauseMenu.show_frozen(on)
 
 
-## Hides everything until the next flash() fades it back in.
-func cover() -> void:
+## Hides everything until the next flash() fades it back in. The text says what is going on.
+func cover(text := "") -> void:
 	_start_flash(Color(0.015, 0.025, 0.05), 1.0)
 	_flash_tween.kill()
+	%Waiting.text = text
 
 
 ## Fills the screen with a color that fades away.
@@ -161,6 +162,7 @@ func _start_flash(tint: Color, strength: float) -> void:
 		_flash_tween.kill()
 	%Flash.color = Color(tint, strength)
 	%Flash.show()
+	%Waiting.text = ""
 	_flash_tween = create_tween()
 
 

@@ -59,7 +59,7 @@ func _fit() -> void:
 
 func _draw() -> void:
 	var glass := pane()
-	if _metal.is_outdated([size, frame]):
+	if _metal.is_outdated([size, frame, bolts]):
 		Console.plate(_metal, Rect2(Vector2.ZERO, size), 10.0, Console.PLATE.lightened(0.06), 4.0)
 		for i in bolts:
 			var along := float(i) / maxi(bolts - 1, 1)

@@ -41,7 +41,7 @@ var _ink := Ink.new()
 
 
 func _draw() -> void:
-	if _ink.is_outdated([size, count, filled, color, starved, tripped]):
+	if _ink.is_outdated([size, count, gap, vertical, overload_from, filled, color, starved, tripped]):
 		for i in count:
 			var tint := _tint_of(i)
 			if i >= filled:

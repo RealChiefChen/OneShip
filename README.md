@@ -52,10 +52,10 @@ settings say that the processor has to draw everything, the driver of the graphi
 missing. For AMD and Intel it is part of Mesa.
 
 **Renderer:** Compatibility uses OpenGL. It runs on older laptops too and is the quickest
-on most computers. Mobile and Forward+ use Vulkan, look nearly the same and have a few more
-options. A new renderer or display server is used from the next start on. If the game does
-not come back, start it again: it then uses the last one that worked. If the screen stays
-black, delete `renderer.cfg` and `settings.cfg`. They are in
+on most computers. Mobile and Forward+ use Vulkan or something like it. They look nearly
+the same and have a few more options. A new renderer or display server is used from the
+next start on. If the game does not come back, start it again: it then uses the last one
+that worked. If the screen stays black, delete `renderer.cfg` and `settings.cfg`. They are in
 `~/.local/share/godot/app_userdata/OneShip` on Linux and in
 `%APPDATA%\Godot\app_userdata\OneShip` on Windows.
 

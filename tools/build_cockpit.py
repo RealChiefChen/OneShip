@@ -15,8 +15,9 @@ starboard. Most things are placed by the pixel they cover on a 1280 x 720 screen
 which Frame.spot() turns into a place on a surface.
 
 What ends up in the model:
-  Cabin                 everything solid, painted by vertex color and drawn by
-                        cockpit_solid.gdshader, which also adds two small lamps
+  Cabin, Details        everything solid, painted by vertex color and drawn by
+                        cockpit_solid.gdshader, which also adds two small lamps.
+                        Details are the parts that are too small to cast a shadow
   Lamps, Halos          lights and the glow around them; cockpit_lamps.gdshader
                         and cockpit_halos.gdshader make them blink
   Glass                 the head-up display's glass and reflections in the canopy
@@ -785,21 +786,49 @@ FINISHES = {"Shell": (0.08, 0.68), "Metal": (0.55, 0.42), "Mirrors": (1.0, 0.06)
 DRAWN = {"Lamps": "cockpit_lamps", "Halos": "cockpit_halos", "Dials": "cockpit_dials", "Screens": "cockpit_screens", "Glass": "cockpit_glass", "Plates": "cockpit_plates", "Ball": "attitude_ball"}
 
 
+# Anything smaller than this is too small for the shadow map, so it casts no shadow.
+SHADOW_SIZE = 0.05
 # Glows and glass are drawn after everything else in the cabin.
 PRIORITIES = {"Halos": 1, "Glass": 2}
 # The screens that show a drawing: a viewport for each, with its script.
 PAGES = {"RadarPage": ("radar_page", 384, 336), "SystemsPage": ("systems_page", 384, 336), "CrewPage": ("crew_page", 1360, 160)}
 
 
-def joined(name, meshes):
-    """One mesh out of several solid ones, so that they are drawn in one go."""
+def solids(mesh):
+    """The corners of each solid in a mesh. Triangles that share a corner belong together."""
+    leader = {}
+
+    def leader_of(corner):
+        while leader[corner] != corner:
+            leader[corner] = leader[leader[corner]]
+            corner = leader[corner]
+        return corner
+
+    corners = [tuple(point) for point in np.round(mesh.points, 5).tolist()]
+    for corner in corners:
+        leader[corner] = corner
+    for i in range(0, len(corners), 3):
+        for other in corners[i + 1:i + 3]:
+            leader[leader_of(other)] = leader_of(corners[i])
+    found = {}
+    for i in range(0, len(corners), 3):
+        found.setdefault(leader_of(corners[i]), []).extend(range(i, i + 3))
+    return found.values()
+
+
+def joined(name, meshes, fits=lambda size: True):
+    """One mesh out of several, so that they are drawn in one go. `fits` can leave out
+    some of the solids by their size in meters."""
     whole = Mesh(name)
     for mesh in meshes:
-        whole.points += mesh.points
-        whole.normals += mesh.normals
-        whole.colors += mesh.colors
-        whole.uv += [FINISHES[mesh.name]] * len(mesh.points)
-        whole.uv2 += mesh.uv2
+        points = np.array(mesh.points)
+        for solid in solids(mesh):
+            if fits(np.linalg.norm(np.ptp(points[solid], axis=0))):
+                whole.points += [mesh.points[i] for i in solid]
+                whole.normals += [mesh.normals[i] for i in solid]
+                whole.colors += [mesh.colors[i] for i in solid]
+                whole.uv += [FINISHES[mesh.name]] * len(solid)
+                whole.uv2 += [mesh.uv2[i] for i in solid]
     whole.origin = meshes[0].origin
     return whole
 
@@ -849,7 +878,7 @@ def write_model(path, meshes):
         file.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(text) + 8 + len(blob)))
         file.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
         file.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
-    print(f"{path.name}: {total} triangles, {len(dial_names)} dials")
+    print(f"{path.name}: {total} triangles, {len(details.points) // 3} of them without a shadow, {len(dial_names)} dials")
 
 
 def write_scene(path, meshes):
@@ -871,7 +900,7 @@ def write_scene(path, meshes):
     out += ["", '[node name="Cockpit" type="Node3D"]', 'script = ExtResource("script")', "", '[node name="Model" parent="." instance=ExtResource("model")]']
     for index, mesh in enumerate(meshes):
         out += ["", f'[node name="{mesh.name}" parent="Model" index="{index}"]', f'material_override = SubResource("{mesh.name if mesh.name in DRAWN else "Solid"}")']
-        if mesh.name in DRAWN:
+        if mesh.name in DRAWN or mesh.name == "Details":
             out.append("cast_shadow = 0")
     out += ["", '[node name="Labels" type="Node3D" parent="."]']
     for name, frame, at, text, size, color in labels:
@@ -896,8 +925,9 @@ for half in (-1, 1):
     canopy(half)
     side_wall(half)
 overhead_panel()
-cabin = joined("Cabin", [shell, metal, mirrors])
-everything = [cabin, lamps, halos, dials, screens, plates, ball, glass] + [joined(part.name, [part]) for part in hand_controls()]
+cabin = joined("Cabin", [shell, metal, mirrors], lambda size: size > SHADOW_SIZE)
+details = joined("Details", [shell, metal, mirrors], lambda size: size <= SHADOW_SIZE)
+everything = [cabin, details, lamps, halos, dials, screens, plates, ball, glass] + [joined(part.name, [part]) for part in hand_controls()]
 
 write_model(MODEL, everything)
 write_scene(SCENE, everything)

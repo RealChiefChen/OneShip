@@ -43,9 +43,9 @@ void vertex() {
 	vec2 slope = 1.0 / vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1]);
 	ray = VERTEX.xy * slope;
 	clouds = fog_color(normalize((INV_VIEW_MATRIX * vec4(ray, -1.0, 0.0)).xyz), TIME);
-	// Drawn at the distance where the fog begins in the corners of the picture. So
-	// whatever is behind something closer, like the cockpit, takes no time at all.
-	vec4 begin = PROJECTION_MATRIX * vec4(0.0, 0.0, -FOG_START / length(vec3(slope, 1.0)), 1.0);
+	// Every point of the grid is exactly where the fog begins. So the graphics card leaves
+	// out whatever is closer, like the cockpit, and that takes no time at all.
+	vec4 begin = PROJECTION_MATRIX * vec4(0.0, 0.0, -FOG_START / length(vec3(ray, 1.0)), 1.0);
 	POSITION = vec4(VERTEX.xy, begin.z / begin.w, 1.0);
 }
 

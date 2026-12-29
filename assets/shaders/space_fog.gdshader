@@ -17,7 +17,7 @@ void fragment() {
 	vec2 lens = vec2(INV_PROJECTION_MATRIX[2].w, INV_PROJECTION_MATRIX[3].w);
 	float meters = meters_away(ray, texture(depth_texture, SCREEN_UV).x, lens);
 	if (meters < FOG_START) {
-		discard;
+		meters = FOG_END;  // the edge of something closer, and this is the half behind it
 	}
 	float grain = grain_at(FRAGCOORD.xy);
 

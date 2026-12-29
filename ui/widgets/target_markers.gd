@@ -140,7 +140,7 @@ func _draw_lead(contact: Contact, speed: float, from: Vector3) -> void:
 		return
 	var delay := Net.ping() + (0.0 if multiplayer.is_server() else Game.RENDER_DELAY)
 	var at := contact.screen_position()
-	var lead := Weapons.lead_point(from, at, contact.velocity(), speed, delay)
+	var lead := Weapons.lead_point(from, at, contact.velocity() - Game.current.ship.velocity, speed, delay)
 	if _in_view(lead):
 		var spot := _spot_of(lead)
 		draw_line(_spot_of(at), spot, Color(LEAD, 0.4), 1.0, true)

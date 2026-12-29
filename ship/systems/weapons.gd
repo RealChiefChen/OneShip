@@ -139,14 +139,15 @@ static func lead_point(from: Vector3, target: Vector3, target_velocity: Vector3,
 	return target + target_velocity * time
 
 
-## Nudges a shot onto a scanned target if the aim was nearly right.
+## Nudges a shot onto a scanned target if the aim was nearly right. Shots keep the
+## speed of the ship they leave, so everything is measured from the moving ship.
 func assisted(from: Vector3, direction: Vector3, speed: float, degrees: float) -> Vector3:
 	var best := direction
 	var best_angle := deg_to_rad(degrees)
 	for contact in Game.current.hostiles():
 		if not ship.sensors.is_identified(contact) or contact.distance_to_ship() > 900.0:
 			continue
-		var corrected := from.direction_to(lead_point(from, contact.position, contact.velocity(), speed))
+		var corrected := from.direction_to(lead_point(from, contact.position, contact.velocity() - ship.velocity, speed))
 		var angle := corrected.angle_to(direction)
 		if angle < best_angle:
 			best_angle = angle
@@ -232,4 +233,4 @@ func _fire(level: float) -> void:
 		direction = aim
 	_barrel = 1 - _barrel
 	var side := direction.cross(ship.global_basis.y).normalized() * (0.42 if _barrel else -0.42)
-	Game.current.bolts.fire(from + side + direction * 3.4, direction * BOLT_SPEED, Bolts.Kind.TURRET, BOLT_DAMAGE)
+	Game.current.bolts.fire(from + side + direction * 3.4, ship.velocity + direction * BOLT_SPEED, Bolts.Kind.TURRET, BOLT_DAMAGE)

@@ -2,19 +2,19 @@ class_name Helm
 extends ShipSystem
 ## PILOT STATION, part 1: steering, throttle and how the ship flies.
 ##
-## The ship turns for as long as the stick is held over, and its course follows
-## the nose without losing speed. With the helm switched off it just drifts.
+## There is no friction in space. The engines push the ship the way its nose points,
+## and it keeps whatever speed and course it has until they push again. Nothing
+## limits how fast it can get. The ship turns for as long as the stick is held over.
+## With the helm switched off it drifts, and keeps spinning if it was turning.
 
-const MAX_SPEED := 74.0
+## Meters per second gained each second at full throttle.
+const ACCELERATION := 26.0
 const BOOST_FACTOR := 1.9
 const REVERSE_FACTOR := 0.35
-const ACCELERATION := 26.0
 ## Fastest pitch, yaw and roll, in radians per second.
 const TURN_SPEED := Vector3(0.95, 0.85, 1.4)
 ## Higher is snappier.
 const TURN_RESPONSE := 2.8
-## How quickly the ship's course swings round to where the nose points.
-const GRIP := 3.0
 ## Where the pilot's eyes are, seen from the middle of the ship.
 const EYES := Vector3(0, 2.95, -7.7)
 ## Damage per meter-per-second when hitting an asteroid.
@@ -23,17 +23,20 @@ const CRASH_DAMAGE := 0.5
 ## -1 (full reverse) to 1 (full ahead). Stays where the pilot left it.
 var throttle := 0.0
 var boosting := false
+## Firing the engines against the way the ship is moving, to stop it.
+var braking := false
 ## Stick position: x pitches up, y yaws to port, z rolls to port. Each -1 to 1.
 var turn := Vector3.ZERO
 
 var _boost_wanted := false
+var _brake_wanted := false
 var _spin := Vector3.ZERO
 var _crash_cooldown := 0.0
 var _since_heard := 0.0
 
 
 func synced() -> Array[StringName]:
-	return [&"throttle", &"boosting", &"turn"]
+	return [&"throttle", &"boosting", &"braking", &"turn"]
 
 
 func has_power() -> bool:
@@ -45,31 +48,36 @@ func push() -> float:
 	return throttle if has_power() else 0.0
 
 
-## Speed at full throttle right now, given power and engine condition.
-func top_speed() -> float:
-	var speed := MAX_SPEED * lerpf(0.35, 1.0, ship.power.level(Roles.PILOT)) * ship.engines.thrust()
-	return speed * BOOST_FACTOR if boosting else speed
+## How hard the engines are working, 0 to 1. Braking takes all they have.
+func effort() -> float:
+	return 1.0 if braking else absf(push())
+
+
+## Acceleration at full throttle right now, given power and engine condition.
+func acceleration() -> float:
+	var most := ACCELERATION * lerpf(0.35, 1.0, ship.power.level(Roles.PILOT)) * ship.engines.thrust()
+	return most * BOOST_FACTOR if boosting else most
 
 
 ## Sends the pilot's controls. Called about 30 times a second.
-func steer(new_turn: Vector3, new_throttle: float, boost: bool) -> void:
-	_steer.rpc_id(1, new_turn, new_throttle, boost)
+func steer(new_turn: Vector3, new_throttle: float, boost: bool, brake: bool) -> void:
+	_steer.rpc_id(1, new_turn, new_throttle, boost, brake)
 
 
 @rpc("any_peer", "call_local", "unreliable_ordered", 1)
-func _steer(new_turn: Vector3, new_throttle: float, boost: bool) -> void:
+func _steer(new_turn: Vector3, new_throttle: float, boost: bool, brake: bool) -> void:
 	if from_station(Roles.PILOT) and new_turn.is_finite() and is_finite(new_throttle):
 		turn = new_turn.clamp(-Vector3.ONE, Vector3.ONE)
 		throttle = clampf(new_throttle, -1.0, 1.0)
 		_boost_wanted = boost
+		_brake_wanted = brake
 		_since_heard = 0.0
 
 
 func on_vacated(role: int) -> void:
 	# The ship keeps its speed but stops turning when nobody is at the helm.
 	if role == Roles.PILOT:
-		turn = Vector3.ZERO
-		_boost_wanted = false
+		_let_go()
 
 
 func on_new_sector() -> void:
@@ -80,14 +88,13 @@ func on_new_sector() -> void:
 func simulate(delta: float) -> void:
 	_since_heard += delta
 	if _since_heard > SILENCE:
-		turn = Vector3.ZERO
-		_boost_wanted = false
+		_let_go()
 	if not has_power():
 		turn = Vector3.ZERO
-	boosting = _boost_wanted and push() > 0.0 and ship.engines.can_boost()
+	braking = _brake_wanted and has_power()
+	boosting = _boost_wanted and not braking and push() > 0.0 and ship.engines.can_boost()
 	_turn_nose(delta)
-	if has_power():
-		_follow_nose(delta)
+	_fire_engines(delta)
 
 	_crash_cooldown -= delta
 	var collision := ship.move_and_collide(ship.velocity * delta)
@@ -95,33 +102,38 @@ func simulate(delta: float) -> void:
 		_crash(collision)
 
 
+## Without this the ship would speed up forever while nobody is steering.
+func _let_go() -> void:
+	turn = Vector3.ZERO
+	throttle = 0.0
+	_boost_wanted = false
+	_brake_wanted = false
+
+
 func _turn_nose(delta: float) -> void:
-	var agility := lerpf(0.45, 1.0, ship.power.level(Roles.PILOT))
-	var wanted_spin := turn * TURN_SPEED * agility
-	# With one engine weaker than the other, the ship pulls towards the weak side.
-	wanted_spin.y += ship.engines.imbalance() * 0.12 * absf(push())
-	_spin = _spin.lerp(wanted_spin, 1.0 - exp(-TURN_RESPONSE * delta))
+	# Stopping a turn takes thrusters as well, so without power it goes on.
+	if has_power():
+		var agility := lerpf(0.45, 1.0, ship.power.level(Roles.PILOT))
+		var wanted_spin := turn * TURN_SPEED * agility
+		# With one engine weaker than the other, the ship pulls towards the weak side.
+		wanted_spin.y += ship.engines.imbalance() * 0.12 * effort()
+		_spin = _spin.lerp(wanted_spin, 1.0 - exp(-TURN_RESPONSE * delta))
 	ship.global_basis = (ship.global_basis * Basis.from_euler(_spin * delta)).orthonormalized()
 
 
-func _follow_nose(delta: float) -> void:
-	var nose := -ship.global_basis.z
-	var ahead := ship.velocity.dot(nose)
-	var sideways := ship.velocity - nose * ahead
-	# Whatever is taken off the sideways drift goes into moving ahead, so a turn
-	# changes the ship's course but never its speed.
-	var drift := sideways * exp(-GRIP * delta)
-	var along := sqrt(ahead * ahead + sideways.length_squared() - drift.length_squared())
-	ahead = along if ahead >= 0.0 else -along
-	var thrust := throttle if throttle >= 0.0 else throttle * REVERSE_FACTOR
-	ahead = move_toward(ahead, top_speed() * thrust, ACCELERATION * delta)
-	ship.velocity = nose * ahead + drift
+func _fire_engines(delta: float) -> void:
+	if braking:
+		ship.velocity = ship.velocity.move_toward(Vector3.ZERO, acceleration() * delta)
+	else:
+		var thrust := push() if push() >= 0.0 else push() * REVERSE_FACTOR
+		ship.velocity -= ship.global_basis.z * thrust * acceleration() * delta
 
 
 func _crash(collision: KinematicCollision3D) -> void:
 	var normal := collision.get_normal()
 	var impact := -ship.velocity.dot(normal)
-	ship.velocity = ship.velocity.bounce(normal) * 0.5 + normal * 6.0
+	# Only the speed into the rock is lost. Scraping along it costs nothing.
+	ship.velocity += normal * (impact * 1.5 + 6.0)
 	if impact < 6.0 or _crash_cooldown > 0.0:
 		return
 	_crash_cooldown = 0.6

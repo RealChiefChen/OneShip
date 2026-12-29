@@ -121,7 +121,7 @@ func _update_engines() -> void:
 	%Restart.lit = restartable
 	%Restart.caption = "Restart engine" if restartable else "Too hot to restart" if out else "Both engines running"
 
-	%Throttle.value = absf(ship.helm.push()) * 100.0
+	%Throttle.value = ship.helm.effort() * 100.0
 	%Thrust.value = engines.thrust() * 100.0
 	%Boosting.on = ship.helm.boosting
 	%CanBoost.on = engines.can_boost()

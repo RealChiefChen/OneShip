@@ -43,6 +43,7 @@ var _time := 0.0                  # host: mission clock. Others: the moment bein
 var _newest_time := 0.0
 var _station: Station
 var _shown_role := Roles.NONE
+var _engine_sound := 0.0
 
 @onready var ship: PlayerShip = $PlayerShip
 @onready var sector: Sector = $Sector
@@ -96,7 +97,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	_update_engine_sound()
+	_update_engine_sound(delta)
 	if multiplayer.is_server():
 		return
 	# Follow the host's clock a little behind, correcting gently for drift.
@@ -387,8 +388,9 @@ func _show_station() -> void:
 		_station_root.add_child(_station)
 
 
-func _update_engine_sound() -> void:
-	var effort := ship.velocity.length() / Helm.MAX_SPEED
-	Sfx.loop("engine", not ship.destroyed, -22.0 + 7.0 * minf(effort, 1.5), 0.75 + 0.35 * effort)
+func _update_engine_sound(delta: float) -> void:
+	var effort := ship.helm.effort() * ship.engines.thrust() * (1.5 if ship.helm.boosting else 1.0)
+	_engine_sound = move_toward(_engine_sound, effort, delta * 2.0)
+	Sfx.loop("engine", not ship.destroyed, -22.0 + 7.0 * _engine_sound, 0.75 + 0.35 * _engine_sound)
 	Sfx.loop("vent", ship.engines.coolant > 0.0 and ship.engines.venting.has(1), -17.0)
 	Sfx.loop("alarm", _shown_role == Roles.ENGINEER and not mission.is_over() and ship.damage_control.sections[ship.damage_control.weakest()] < 25.0, -20.0)

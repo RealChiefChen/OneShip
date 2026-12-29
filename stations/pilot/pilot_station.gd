@@ -22,6 +22,7 @@ var throttle := 0.0
 ## What is being sent to the ship: pitch up, yaw to port, roll to port.
 var turn := Vector3.ZERO
 var boosting := false
+var braking := false
 var firing := false
 
 var _send_timer := 0.0
@@ -37,7 +38,7 @@ func setup() -> void:
 
 
 func keys() -> Array:
-	return [["Mouse / Arrows", "Steer"], ["X", "Center the stick"], ["W S", "Throttle"], ["A D", "Roll"], ["Left click", "Mini gun"], ["Shift", "Boost"], ["Space", "Full stop"], ["C", "Outside view"]]
+	return [["Mouse / Arrows", "Steer"], ["X", "Center the stick"], ["W S", "Throttle"], ["A D", "Roll"], ["Left click", "Mini gun"], ["Shift", "Boost"], ["Space", "Brake"], ["C", "Outside view"]]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -61,11 +62,12 @@ func update(delta: float, active: bool) -> void:
 		stick = Vector2.ZERO
 		hand = Vector2.ZERO
 		boosting = false
+		braking = false
 		firing = false
 	_send_timer -= delta
 	if _send_timer <= 0.0:
 		_send_timer = SEND_INTERVAL
-		ship.helm.steer(turn, throttle, boosting)
+		ship.helm.steer(turn, throttle, boosting, braking)
 		ship.minigun.hold_trigger(firing)
 	if ship.minigun.firing:
 		_shake = maxf(_shake, 0.1)
@@ -95,7 +97,8 @@ func _read_controls(delta: float) -> void:
 			next = 0.0
 			_stop_at_zero = true
 		throttle = next
-	if Input.is_action_pressed(&"full_stop"):
+	braking = Input.is_action_pressed(&"full_stop")
+	if braking:
 		throttle = 0.0
 	boosting = Input.is_action_pressed(&"boost")
 	firing = Input.is_action_pressed(&"pilot_fire")

@@ -18,7 +18,7 @@ const WHITE := Color(0.90, 0.95, 1.0)
 ## For each one: the reading at each end of the scale, the readings below and above which it is red, and the needle's color.
 const DIALS := {
 	"Shields": [0.0, 100.0, 20.0, INF, BLUE],
-	"Speed": [0.0, 150.0, -INF, INF, WHITE],
+	"Speed": [0.0, 300.0, -INF, INF, WHITE],
 	"Throttle": [-100.0, 100.0, -INF, INF, WHITE],
 	"HelmPower": [0.0, 150.0, 40.0, INF, BLUE],
 	"Coolant": [0.0, 100.0, 15.0, INF, BLUE],
@@ -81,7 +81,7 @@ func _process(delta: float) -> void:
 		i += 1
 	_dials.set_shader_parameter(&"needles", _needles)
 
-	_screens.set_shader_parameter(&"effort", absf(throttle) * ship.engines.thrust() * (1.6 if ship.helm.boosting else 1.0))
+	_screens.set_shader_parameter(&"effort", ship.helm.effort() * ship.engines.thrust() * (1.6 if ship.helm.boosting else 1.0))
 	_screens.set_shader_parameter(&"heats", Vector2(ship.engines.heat[0], ship.engines.heat[1]) / 100.0)
 
 	var body := ship.get_global_transform_interpolated().basis.orthonormalized()

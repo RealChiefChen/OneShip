@@ -6,7 +6,7 @@
 
 [node name="StationTab" type="BaseButton"]
 theme = ExtResource("theme")
-custom_minimum_size = Vector2(108, 56)
+custom_minimum_size = Vector2(98, 56)
 focus_mode = 0
 script = ExtResource("1")
 

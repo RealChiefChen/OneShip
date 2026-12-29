@@ -28,7 +28,7 @@ taken, its holder is asked to swap. Players can also join in the middle of a mis
 
 | | Job | Controls |
 |---|---|---|
-| **Pilot** (F1) | Steer, dodge, fly into the jump gates, fire the mini gun | Mouse or arrows steer, X or middle click centers the stick, W/S throttle, A/D roll, left click or F mini gun, Shift boost, Space full stop, C outside view |
+| **Pilot** (F1) | Steer, dodge, fly into the jump gates, fire the mini gun | Mouse or arrows steer, X or middle click centers the stick, W/S throttle, A/D roll, left click or F mini gun, Shift boost, Space brake, C outside view |
 | **Gunner** (F2) | Aim the turrets and torpedoes, manage the shields | Mouse aims, left click fires, right click or F torpedo, Q switches between the top and bottom turret, Shift zoom, W/A/S/D strengthen one shield, X balance, R raise or lower, Tab frees the cursor for the buttons |
 | **Engineer** (F3) | Weld the hull, cool and restart the engines | W/S or 1-6 choose, Space weld, hold Q/E to vent an engine, R restart, drag the hologram to turn it |
 | **Comms** (F4) | Scan contacts, mark targets, keep the crew talking | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner |
@@ -38,11 +38,17 @@ Everywhere: **G takes one bar of power from the Power station's own share**, Ent
 talks to the crew, V accepts a swap, H hides the key list, Esc opens the menu.
 Every button on the control panels has a key as well.
 
-The plate along the top of every station shows who is where and what needs attention.
-For the Pilot it hangs from the top of the windshield, with the crew's messages in it.
+The plate along the top of every station shows who is where and how much power they get.
+Click a station there, or press its key, to move to it.
 
 **Steering:** the stick stays where you leave it, and the ship keeps turning until
-you move the mouse back or center the stick. Turning does not cost any speed.
+you move the mouse back or center the stick.
+
+**Flying:** there is no friction in space. The engines push the ship the way its nose
+points, and it keeps going at the same speed, in the same direction, until they push
+again. Turning only points the nose somewhere else. Take the throttle back to zero to
+coast, and hold Space to fire the engines against your course until the ship stands
+still. There is no top speed, so start braking early. Shots keep the ship's speed.
 
 **Peaceful:** the captain can choose this difficulty in the lobby. Enemies still show
 up, but they never fire lasers or torpedoes.
@@ -76,8 +82,9 @@ ship keeps flying while the menu is open.
 - **Power** never has enough for everyone. A role at 100% needs five bars, and the
   reactor makes 16 for five roles. Pushing the reactor makes more, but also heat.
 - **A station with no power at all is switched off** until it gets some back. Without
-  helm power the ship just drifts. The Power station always works, but its own share
-  runs the reactor's cooling, so watch the heat when others help themselves.
+  helm power the ship just drifts, and keeps spinning if it was turning. The Power
+  station always works, but its own share runs the reactor's cooling, so watch the heat
+  when others help themselves.
 - **The welding torch** gets 10% faster with every weld in a row and repairs that much
   more. A miss puts it back to normal. When something is as good as new, the torch
   moves on to the next broken part.
@@ -85,7 +92,8 @@ ship keeps flying while the menu is open.
 - **If any one hull section reaches zero, the ship is lost.** Only the Engineer can see
   how the hull is doing, so call it out. The Pilot can turn the weak side away from the
   enemy, the Gunner can shield it, the Engineer can weld it.
-- Speed and boost heat the engines. The Engineer has to keep up with the Pilot.
+- Throttle, boost and brakes heat the engines. Coasting lets them cool. The Engineer has
+  to keep up with the Pilot.
 
 ## Change things
 
@@ -93,7 +101,7 @@ Most numbers are constants at the top of the script they belong to.
 
 | To change | Look in |
 |---|---|
-| Speed, handling, crash damage | `ship/systems/helm.gd` |
+| Acceleration, handling, crash damage | `ship/systems/helm.gd` |
 | The Pilot's mini gun | `ship/systems/minigun.gd` |
 | How power, heat and breakers work | `ship/systems/power_grid.gd` |
 | Turrets, torpedo lock, shields | `ship/systems/weapons.gd`, `shields.gd` |

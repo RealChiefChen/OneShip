@@ -46,7 +46,7 @@ func can_boost() -> bool:
 func heat_rate(engine: int) -> float:
 	var gained := 0.0
 	if online[engine]:
-		gained = 2.0 + 5.0 * absf(ship.helm.push()) + (14.0 if ship.helm.boosting else 0.0)
+		gained = 2.0 + 5.0 * ship.helm.effort() + (14.0 if ship.helm.boosting else 0.0)
 	var lost := 3.0 + 3.0 * ship.power.level(Roles.ENGINEER)
 	if venting[engine] and coolant > 0.0:
 		lost += VENT_COOLING

@@ -47,7 +47,7 @@ func _process(delta: float) -> void:
 	for i in 2:
 		var power := 0.0
 		if ship.engines.online[i]:
-			power = 0.12 + 0.6 * absf(ship.helm.push()) + (0.5 if ship.helm.boosting else 0.0)
+			power = 0.12 + 0.6 * ship.helm.effort() + (0.5 if ship.helm.boosting else 0.0)
 		var material: ShaderMaterial = _exhausts[i].material_override
 		var shown: float = material.get_shader_parameter(&"power")
 		material.set_shader_parameter(&"power", move_toward(shown, power, delta * 2.0))

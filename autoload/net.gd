@@ -13,7 +13,7 @@ const MAX_CREW := Roles.COUNT
 ## Raise this whenever an RPC changes, or a rule that every copy works out for
 ## itself, such as where the turrets can aim. Old builds are then turned away with a
 ## clear message instead of failing in strange ways.
-const PROTOCOL := 6
+const PROTOCOL := 7
 
 const DIFFICULTIES: Array[String] = ["Peaceful", "Relaxed", "Standard", "Hard"]
 ## The difficulty where enemies never fire.

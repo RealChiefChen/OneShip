@@ -21,7 +21,7 @@ mouse_filter = 2
 script = ExtResource("1")
 captures_mouse = true
 camera = NodePath("Camera")
-messages = NodePath("CrewPanel/Row/Intercom/Messages")
+messages = NodePath("Intercom")
 blackout = 0.5
 
 [node name="Camera" type="Camera3D" parent="."]
@@ -66,8 +66,22 @@ script = ExtResource("4")
 
 [node name="CrewPanel" parent="." instance=ExtResource("crew")]
 layout_mode = 1
-show_messages = true
-tab_width = 98.0
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -270.0
+offset_top = 8.0
+offset_right = 270.0
+offset_bottom = 86.0
+
+[node name="Intercom" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+offset_left = 18.0
+offset_top = 396.0
+offset_right = 370.0
+offset_bottom = 494.0
+mouse_filter = 2
 
 [node name="Systems" type="PanelContainer" parent="."]
 unique_name_in_owner = true

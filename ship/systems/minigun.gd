@@ -40,7 +40,7 @@ func on_target() -> bool:
 	var from := ship.to_global(MUZZLE)
 	for contact in Game.current.hostiles():
 		if ship.sensors.is_identified(contact) and contact.distance_to_ship() < RANGE:
-			var lead := Weapons.lead_point(from, contact.position, contact.velocity(), BOLT_SPEED)
+			var lead := Weapons.lead_point(from, contact.position, contact.velocity() - ship.velocity, BOLT_SPEED)
 			# The closer it is, the bigger it looks and the more a miss is forgiven.
 			var room := deg_to_rad(ASSIST_DEGREES) + SMALLEST_TARGET / maxf(from.distance_to(lead), 1.0)
 			if from.direction_to(lead).angle_to(ahead()) < room:
@@ -79,4 +79,4 @@ func simulate(delta: float) -> void:
 		_cooldown = FIRE_INTERVAL / maxf(level, 0.3)
 		var from := ship.to_global(MUZZLE)
 		var direction := ship.weapons.assisted(from, ahead(), BOLT_SPEED, ASSIST_DEGREES)
-		Game.current.bolts.fire(from, direction * BOLT_SPEED, Bolts.Kind.MINIGUN, BOLT_DAMAGE)
+		Game.current.bolts.fire(from, ship.velocity + direction * BOLT_SPEED, Bolts.Kind.MINIGUN, BOLT_DAMAGE)

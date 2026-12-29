@@ -5,7 +5,7 @@ extends Control
 ##   left      speed, right throttle
 ##   middle    where the mini gun points, a ladder that shows which way is up,
 ##             and the stick
-##   bottom    how hard the turn is, the boost, and the distance to go
+##   bottom    how hard the ship accelerates, the boost, and the distance to go
 ##
 ## Sizes are for a screen 720 pixels high; everything is scaled from the middle,
 ## so that it stays inside the pane of glass in the cockpit.
@@ -17,9 +17,9 @@ const LEFT := -134.0
 const RIGHT := 134.0
 const TOP := -118.0
 
-## How hard the turn presses the pilot into the seat, in g.
+## How hard the engines press the pilot into the seat, in g.
 var _load := 0.0
-var _last_nose := Vector3.FORWARD
+var _last_velocity := Vector3.ZERO
 ## Pixels from the middle for something 45 degrees off.
 var _focal := 495.0
 
@@ -27,11 +27,11 @@ var _focal := 495.0
 
 
 func _process(delta: float) -> void:
-	var nose := -Game.current.ship.global_basis.z
+	var velocity := Game.current.ship.velocity
 	if delta > 0.0:
-		var pull := Game.current.ship.velocity.length() * nose.angle_to(_last_nose) / delta / 9.81
+		var pull := velocity.distance_to(_last_velocity) / delta / 9.81
 		_load = lerpf(_load, minf(pull, 12.0), 1.0 - exp(-4.0 * delta))
-	_last_nose = nose
+	_last_velocity = velocity
 	queue_redraw()
 
 
@@ -45,8 +45,8 @@ func _draw() -> void:
 
 	_draw_ladder(view)
 	_draw_compass(ship, view)
-	_draw_tape(LEFT, ship.velocity.length(), 1.1, 10, "M/S", 0.0, 1000.0, ship.helm.top_speed())
-	_draw_tape(RIGHT, _station.throttle * 100.0, 0.75, 20, "THR %", -100.0, 100.0, NAN)
+	_draw_tape(LEFT, ship.velocity.length(), 1.1, 10, "M/S", 0.0, INF)
+	_draw_tape(RIGHT, _station.throttle * 100.0, 0.75, 20, "THR %", -100.0, 100.0)
 	_draw_stick()
 	_draw_gun(ship)
 	_draw_notes(ship)
@@ -104,9 +104,8 @@ func _draw_compass(ship: PlayerShip, view: Basis) -> void:
 		draw_colored_polygon(PackedVector2Array([Vector2(x, TOP + 21), Vector2(x + 5, TOP + 14), Vector2(x, TOP + 7), Vector2(x - 5, TOP + 14)]), TargetMarkers.NAV)
 
 
-## A scale that slides past a box with the exact number in it. `mark` puts an
-## arrow next to a value on the scale.
-func _draw_tape(x: float, value: float, spacing: float, every: int, unit: String, lowest: float, highest: float, mark: float) -> void:
+## A scale that slides past a box with the exact number in it.
+func _draw_tape(x: float, value: float, spacing: float, every: int, unit: String, lowest: float, highest: float) -> void:
 	var side := signf(x)
 	var reach := 56.0 / spacing
 	for step in range(ceili((value - reach) / every), floori((value + reach) / every) + 1):
@@ -116,9 +115,6 @@ func _draw_tape(x: float, value: float, spacing: float, every: int, unit: String
 			continue
 		draw_line(Vector2(x - side * 30.0, y), Vector2(x - side * 23.0, y), Color(INK, ink), 1.5)
 		_write(str(step * every), Vector2(x - side * 20.0, y + 4), 11, HORIZONTAL_ALIGNMENT_LEFT if side > 0 else HORIZONTAL_ALIGNMENT_RIGHT, ink)
-	if not is_nan(mark) and absf(value - mark) < reach:  # the most it can do right now
-		var y := (value - mark) * spacing
-		draw_polyline(PackedVector2Array([Vector2(x - side * 38, y - 5), Vector2(x - side * 32, y), Vector2(x - side * 38, y + 5)]), INK, 1.5, true)
 	var from := x if side < 0 else x - 38.0
 	draw_rect(Rect2(from, -11, 38, 22), Color(0.0, 0.05, 0.03, 0.45))
 	draw_rect(Rect2(from, -11, 38, 22), INK, false, 1.5)

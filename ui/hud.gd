@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## What is drawn on top of every station: the intercom's messages, the list of keys,
-## questions about swapping, flashes and the menus. The crew's tabs and warnings are
+## questions about swapping, flashes and the menus. The buttons for the stations are
 ## part of the stations themselves. See crew_panel.gd.
 
 ## The most messages shown at once. Fewer if they do not fit.
@@ -98,7 +98,6 @@ func _place_log() -> void:
 	%LogBox.size = area.size
 	var typing: float = %ChatEntry.size.y + 6.0 if %ChatEntry.visible else 0.0
 	var room := Vector2(%Log.size.x, area.size.y - typing)
-	%Log.visible = room.y >= 20.0  # the Pilot types in place of the messages
 	if not room.is_equal_approx(_log_room):
 		_log_room = room
 		_draw_log()

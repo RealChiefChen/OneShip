@@ -136,6 +136,7 @@ func _prepare() -> void:
 		if is_new:
 			WarmUp.remember()
 		samples.queue_free()
+	ship.weapons.firing_arc(Weapons.TOP)  # or this is worked out in the middle of a fight
 	prepared = true
 	_on_crew_changed()
 	if multiplayer.is_server():

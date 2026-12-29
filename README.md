@@ -31,6 +31,38 @@ With fewer than five players, move between empty stations with F1 to F5. Smaller
 crews face fewer and weaker enemies. If you press the key of a station that is
 taken, its holder is asked to swap. Players can also join in the middle of a mission.
 
+## Settings
+
+They are on the home screen and in the menu (Esc). Every setting has a **Reset** button
+that puts it back to its default, and a tip that shows up when the mouse rests on its name.
+
+- **General:** volume and mouse.
+- **Display:** window mode, monitor, V-Sync, frame rate limits, field of view, brightness,
+  a frame rate counter, the renderer and, on Linux, the display server.
+- **Graphics:** one **Quality** level for all of it, or each part by itself: 3D resolution,
+  smooth edges, shadows, fog, glow, model detail, effects, space dust, and how often the
+  instruments are drawn again.
+
+**If the game is slow:** choose a lower Quality first. After that, a lower 3D resolution
+helps the most. The panels stay sharp either way.
+
+**On Linux:** *Exclusive full screen* is the quickest, because the desktop's compositor
+stays out of the way. On a Wayland desktop, try Wayland as the display server. If the
+settings say that the processor has to draw everything, the driver of the graphics card is
+missing. For AMD and Intel it is part of Mesa.
+
+**Renderer:** Compatibility uses OpenGL. It runs on older laptops too and is the quickest
+on most computers. Mobile and Forward+ use Vulkan, look nearly the same and have a few more
+options. A new renderer or display server is used from the next start on. If the game does
+not come back, start it again: it then uses the last one that worked. If the screen stays
+black, delete `renderer.cfg` and `settings.cfg`. They are in
+`~/.local/share/godot/app_userdata/OneShip` on Linux and in
+`%APPDATA%\Godot\app_userdata\OneShip` on Windows.
+
+**The first mission on a computer** takes a few seconds longer to open. The graphics driver
+gets everything ready then, so that nothing stutters later. It does so again after a new
+driver or other graphics settings.
+
 ## Stations
 
 | | Job | Controls |
@@ -141,6 +173,8 @@ Most numbers are constants at the top of the script they belong to.
 | What stations are called and painted like, and how long docking takes | `world/space_station.gd` |
 | The shape of the stations | `tools/build_station.py`, which needs Python with numpy |
 | The view of the station while docked | `ui/docking_view.gd` |
+| What can be set, the defaults and the quality levels | `autoload/settings.gd` |
+| The settings on the screen | `ui/settings_panel.gd` |
 | The version number on the home screen | **Project > Project Settings > Application > Config > Version** |
 | Where the fog starts and ends | `assets/shaders/fog.gdshaderinc` |
 | One enemy's health, speed and guns | its scene in `enemies/`, in the Inspector |
@@ -158,7 +192,12 @@ Most numbers are constants at the top of the script they belong to.
 Inspector, list it in `ENTITY_SCENES` in `game/game.gd`, then use its name in
 `WAVES` in `game/mission.gd`.
 
+**Add a setting:** add a variable with its default to `autoload/settings.gd`, its name to
+`KEYS` there, and a row to `ui/settings_panel.gd`. Its Reset button comes with the row.
+
 **Replace a model or sound:** overwrite the file in `assets/` and keep its name.
+The models are painted in plain colors, eight at most, without pictures. See "What keeps
+it fast" for the reason.
 The ship's model needs parts called `HullFore`, `HullAft`, `HullPort`,
 `HullStarboard`, `EnginePort` and `EngineStarboard`, which show the damage. Where the
 turrets can aim is worked out from the ship's model, so that adapts by itself.
@@ -179,6 +218,24 @@ If you add something that moves around in the scene, it has to move back with th
 Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()` in
 `game/game.gd`. Do not keep positions in variables for longer than a moment.
 
+## What keeps it fast
+
+- **Every surface of a model is drawn on its own**, up to four times in each frame. When
+  Godot imports a model, `tools/one_surface.gd` joins everything that is painted
+  differently into a single surface. For a new model, choose that file under **Import >
+  Import Script**. The cockpit's surfaces are joined by `tools/build_cockpit.py`.
+- **A new shader stops the game for a moment** when it is drawn for the first time. If an
+  effect has a shader of its own, add it to the list in `game/warm_up.gd`. Then it gets
+  ready before the mission starts.
+- **A control panel has hundreds of shapes.** `ui/console/ink.gd` collects them, so that
+  each instrument is drawn in one go. What never changes goes on a layer of its own, see
+  `ui/console/layer.gd`.
+- **Nobody can read a number 144 times a second.** What a station shows on its
+  instruments belongs in `read_instruments()`, which runs as often as the settings say.
+  Only what has to move smoothly belongs in `update()`.
+- **What can be worked out does not have to be sent.** The world comes from its seed, and
+  shots fly by themselves once everyone knows where they started.
+
 ## How the multiplayer works
 
 The host runs the whole simulation and the other players send requests to it. A
@@ -190,9 +247,16 @@ sharing something new means adding a variable and putting its name in that list.
 Every player has their own middle of the scene, so a position that is sent needs the
 origin that it was measured from. See `offset_from()` in `world/universe.gd`.
 
-If you change any function marked `@rpc`, where the turrets can aim, or how the world is
-made from the seed, raise `PROTOCOL` in `autoload/net.gd`. Older copies are then refused
-with a clear message.
+Whatever changes all the time goes into one small message: the shared values that have
+changed, new shots and hits, and where everything is. In a fight there are 30 of them a
+second, and 10 while nothing much happens. See `_send_update()` in `game/game.gd`. Such a
+message can get lost on the way, so a value that has changed is sent three times. Players
+send their controls the same way. `game/message.gd` packs all of it into as few bytes as
+possible. What is written there has to be read again in the same order.
+
+If you change any function marked `@rpc`, a `synced()` list, what is written into a
+message, where the turrets can aim, or how the world is made from the seed, raise
+`PROTOCOL` in `autoload/net.gd`. Older copies are then refused with a clear message.
 
 ## Test alone
 
@@ -216,8 +280,6 @@ Add `--port=9000` to use another port and `--seed=42` to choose the world.
 
 - If the host leaves, the mission ends for everyone.
 - There is no voice chat. Use Discord or similar alongside it.
-- It uses the Compatibility renderer so that it runs on older laptops. It looks
-  the same in Forward+.
 
 The font is Chakra Petch, under the SIL Open Font License (`assets/fonts/OFL.txt`).
 The models, sounds and shaders were made for this project.

@@ -98,6 +98,11 @@ func _update_texts() -> void:
 	%ObjectiveLabel.text = objective[1]
 	%ObjectiveLabel.add_theme_color_override(&"font_color", Roles.color_of(objective[0]).lerp(Color.WHITE, 0.25))
 
+	# Only the Engineer knows how the hull is doing, and has to tell the others.
+	var engineer := Net.my_role() == Roles.ENGINEER
+	%HullCaption.visible = engineer
+	%HullLabel.visible = engineer
+	%Diagram.show_health = engineer
 	var weakest := ship.damage_control.weakest()
 	var health := ship.damage_control.sections[weakest]
 	%HullLabel.text = "%s %d%%" % [PlayerShip.FACING_NAMES[weakest], ceili(health)]
@@ -109,11 +114,12 @@ func _update_texts() -> void:
 
 
 ## Everything that needs attention, as [role that can fix it, text]. Worst first.
+## Hull damage is only listed for the Engineer.
 func _alerts() -> Array:
 	var ship := _game.ship
 	var found := []
 	for side in 4:
-		if ship.damage_control.sections[side] < 35.0:
+		if Net.my_role() == Roles.ENGINEER and ship.damage_control.sections[side] < 35.0:
 			found.append([Roles.ENGINEER, "%s critical" % DamageControl.TARGETS[side]])
 	if ship.power.scrammed:
 		found.append([Roles.POWER, "Reactor down"])
@@ -197,9 +203,11 @@ func _place_log() -> void:
 		_draw_log()
 
 
-## Shows the latest messages, as many as there is room for.
+## Shows the latest messages for this station, as many as there is room for.
 func _draw_log() -> void:
-	var lines: Array = _game.ship.intercom.history.slice(-LOG_MESSAGES).map(_format)
+	var role := Net.my_role()
+	var mine := _game.ship.intercom.history.filter(func(m: Dictionary) -> bool: return not m.private or m.role == role)
+	var lines: Array = mine.slice(-LOG_MESSAGES).map(_format)
 	while true:
 		%Log.text = "\n".join(lines)
 		if lines.size() < 2 or %Log.get_content_height() <= _log_room.y + 3.0:
@@ -236,6 +244,9 @@ func _update_blocked() -> void:
 func introduce(station: Station) -> void:
 	_station = station
 	_log_area = station.messages
+	_update_texts()
+	_update_alerts()
+	_draw_log()
 	var tint := "#" + Roles.COLORS[station.role].to_html(false)
 	var parts := PackedStringArray()
 	var keys := station.keys()

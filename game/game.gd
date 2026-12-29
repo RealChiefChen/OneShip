@@ -391,4 +391,4 @@ func _update_engine_sound() -> void:
 	var effort := ship.velocity.length() / Helm.MAX_SPEED
 	Sfx.loop("engine", not ship.destroyed, -22.0 + 7.0 * minf(effort, 1.5), 0.75 + 0.35 * effort)
 	Sfx.loop("vent", ship.engines.coolant > 0.0 and ship.engines.venting.has(1), -17.0)
-	Sfx.loop("alarm", not mission.is_over() and ship.damage_control.sections[ship.damage_control.weakest()] < 25.0, -20.0)
+	Sfx.loop("alarm", _shown_role == Roles.ENGINEER and not mission.is_over() and ship.damage_control.sections[ship.damage_control.weakest()] < 25.0, -20.0)

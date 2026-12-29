@@ -13,9 +13,11 @@ const MAX_CREW := Roles.COUNT
 ## Raise this whenever an RPC changes, or a rule that every copy works out for
 ## itself, such as where the turrets can aim. Old builds are then turned away with a
 ## clear message instead of failing in strange ways.
-const PROTOCOL := 4
+const PROTOCOL := 5
 
-const DIFFICULTIES: Array[String] = ["Relaxed", "Standard", "Hard"]
+const DIFFICULTIES: Array[String] = ["Peaceful", "Relaxed", "Standard", "Hard"]
+## The difficulty where enemies never fire.
+const PEACEFUL := 0
 
 const MENU_SCENE := "res://ui/main_menu.tscn"
 const LOBBY_SCENE := "res://ui/lobby.tscn"
@@ -24,7 +26,7 @@ const GAME_SCENE := "res://game/game.tscn"
 ## peer id -> { "name": String, "role": int }, in the order people joined.
 var crew := {}
 ## An index into DIFFICULTIES, chosen by the captain in the lobby.
-var difficulty := 1
+var difficulty := 2
 ## True from the moment the captain launches until everyone is back in the lobby.
 var mission_running := false
 ## True on a server that has no player of its own.

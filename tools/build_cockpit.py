@@ -7,8 +7,8 @@ changes to the cockpit here rather than in those two files. Godot picks up the
 result the next time its window gets focus.
 
 It is a fighter jet's cabin: a head-up display on top of the dashboard, a
-multi-function screen on each side, round dials, a keypad, and a slim canopy that
-comes to a point like an arrowhead.
+multi-function screen on each side, round dials, a keypad, a panel with the crew's
+stations overhead, and a slim canopy that comes to a point like an arrowhead.
 
 The pilot's eyes are at the origin, looking along -Z, with +Y up and +X to
 starboard. Most things are placed by the pixel they cover on a 1280 x 720 screen,
@@ -438,7 +438,7 @@ def dial(frame, px, radius, name, text, numeric=False):
 
 
 # What a screen shows. See cockpit_screens.gdshader.
-VIBRATION, HEAT, RADAR, SYSTEMS = 0, 1, 2, 3
+VIBRATION, HEAT, RADAR, SYSTEMS, CREW = 0, 1, 2, 3, 4
 
 
 def small_screen(frame, px, width, height, shows):
@@ -709,6 +709,27 @@ def canopy(side):
             glass.face(strip, unit(-strip[0]), deepen((0.62, 0.74, 0.86)) + (1.0,), along, (strength, 0))
 
 
+def overhead_panel():
+    """The panel bolted to the canopy bow over the pilot's head, with a key for each
+    station. crew_page.gd draws what the keys show."""
+    roof = Frame((0, 0.345, -0.535), (1, 0, 0), (0, 0.90, 0.43))
+    frame, px = roof.on(640, 46)
+    prism(shell, frame, oblong(0, 0, 548 * px, 84 * px, 14 * px), -34 * px, 0, paint(FRAME, 1.15), 5 * px)
+    prism(shell, frame, oblong(0, 0, 524 * px, 66 * px, 5 * px), 0, 1.0 * px, paint(DEEP))
+    for i in range(5):
+        x = (i - 2) * 103.5 * px
+        prism(shell, frame, oblong(x, 0, 99 * px, 60 * px, 4 * px), 1.0 * px, 7 * px, paint(BLACK, 1.5), 2.5 * px)
+        face = [(-46, -27), (46, -27), (46, 27), (-46, 27)]
+        screens.face([frame.at(x + a * px, b * px, 7.2 * px) for a, b in face], frame.out, (1, 1, 1, 1),
+                     [((i + (a / 46 + 1) / 2) / 5, (1 - b / 27) / 2) for a, b in face], (CREW, 92 / 54))
+    for side in (-1, 1):
+        for y in (-1, 1):
+            screw(frame, side * 267 * px, y * 27 * px, 2.8 * px)
+        # Brackets that hold it to the bow, and the cable that feeds it.
+        beam(frame.at(side * 215 * px, 30 * px, -30 * px), vec(side * 0.25, 0.455, -0.60), 0.030, 0.012, None, 0.003, BLACK, 1.4)
+    beam(frame.at(0, -30 * px, -30 * px), APEX * 0.99, 0.022, 0.016, None, 0.005, FRAME)
+
+
 def side_wall(side):
     """The wall beside the pilot, below the edge of the canopy."""
     top_far, low_far = outer(side), crease(outer(side), WINGS[side].up)
@@ -767,7 +788,7 @@ DRAWN = {"Lamps": "cockpit_lamps", "Halos": "cockpit_halos", "Dials": "cockpit_d
 # Glows and glass are drawn after everything else in the cabin.
 PRIORITIES = {"Halos": 1, "Glass": 2}
 # The screens that show a drawing: a viewport for each, with its script.
-PAGES = {"RadarPage": "radar_page", "SystemsPage": "systems_page"}
+PAGES = {"RadarPage": ("radar_page", 384, 336), "SystemsPage": ("systems_page", 384, 336), "CrewPage": ("crew_page", 1360, 160)}
 
 
 def write_model(path, meshes):
@@ -829,7 +850,7 @@ def write_scene(path, meshes):
            '[ext_resource type="PackedScene" path="res://assets/models/cockpit.glb" id="model"]',
            '[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-SemiBold.ttf" id="font"]',
            '[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]']
-    out += [f'[ext_resource type="Script" path="res://stations/pilot/{file}.gd" id="{file}"]' for file in PAGES.values()]
+    out += [f'[ext_resource type="Script" path="res://stations/pilot/{file}.gd" id="{file}"]' for file, _, _ in PAGES.values()]
     out += [f'[ext_resource type="Shader" path="res://assets/shaders/{file}.gdshader" id="{file}"]' for file in DRAWN.values()]
     for name, (metallic, roughness) in FINISHES.items():
         # The vertex colors are screen colors. Forward+ has to be told so.
@@ -849,8 +870,8 @@ def write_scene(path, meshes):
         out += ["", f'[node name="{name}" type="Label3D" parent="Labels"]', f"transform = Transform3D({numbers([*axes, *at])})",
                 f"pixel_size = {numbers([size / 40.0])}", "double_sided = false", "render_priority = 2", f"modulate = Color({numbers(color)}, 1)",
                 f'text = "{text}"', 'font = ExtResource("font")', "font_size = 40", "outline_size = 0"]
-    for name, file in PAGES.items():
-        out += ["", f'[node name="{name}" type="SubViewport" parent="."]', "disable_3d = true", "gui_disable_input = true", "size = Vector2i(384, 336)", "render_target_update_mode = 4",
+    for name, (file, width, height) in PAGES.items():
+        out += ["", f'[node name="{name}" type="SubViewport" parent="."]', "disable_3d = true", "gui_disable_input = true", f"size = Vector2i({width}, {height})", "render_target_update_mode = 4",
                 "", f'[node name="Page" type="Control" parent="{name}"]', 'theme = ExtResource("theme")', "layout_mode = 3", "anchors_preset = 15", "anchor_right = 1.0",
                 "anchor_bottom = 1.0", "grow_horizontal = 2", "grow_vertical = 2", f'script = ExtResource("{file}")']
     out += ["", '[editable path="Model"]', ""]
@@ -865,6 +886,7 @@ for half in (-1, 1):
     wing(half)
     canopy(half)
     side_wall(half)
+overhead_panel()
 everything = [shell, metal, mirrors, lamps, halos, dials, screens, plates, ball, glass] + hand_controls()
 
 write_model(MODEL, everything)

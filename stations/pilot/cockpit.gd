@@ -1,8 +1,8 @@
 class_name Cockpit
 extends Node3D
 ## The Pilot's cabin, built like a fighter jet's. Its dials, warning plates,
-## attitude ball, screens and hand controls show the real state of the ship. The
-## small lamps and lit keys are only for show, and just a few of them blink.
+## attitude ball, screens, station keys and hand controls show the real state of the
+## ship. The small lamps and lit keys are only for show, and just a few of them blink.
 ##
 ## The model is made by tools/build_cockpit.py. The green lines on the glass in
 ## front are drawn by flight_display.gd.
@@ -63,6 +63,7 @@ func _ready() -> void:
 	_dials.set_shader_parameter(&"colors", colors)
 	_screens.set_shader_parameter(&"radar_page", $RadarPage.get_texture())
 	_screens.set_shader_parameter(&"systems_page", $SystemsPage.get_texture())
+	_screens.set_shader_parameter(&"crew_page", $CrewPage.get_texture())
 	_needles.resize(DIALS.size())
 	_states.resize(PLATES)
 	_plate_colors.resize(PLATES)

@@ -33,6 +33,8 @@ var _shown_selected := -1
 var _disturbance := 0.0
 var _surfaces: Array[ShaderMaterial] = []
 var _lines: Array[ShaderMaterial] = []
+## What each part shows at the moment.
+var _shown: Array[Array] = []
 
 @onready var _model: Node3D = $Ship
 @onready var _camera: Camera3D = $Camera
@@ -43,6 +45,7 @@ func _ready() -> void:
 	for i in ShipVisuals.PARTS.size():
 		_surfaces.append(_new_material(0.0))
 		_lines.append(_new_material(1.0))
+		_shown.append([])
 	for part: MeshInstance3D in _model.find_children("*", "MeshInstance3D", true, false):
 		var index := ShipVisuals.PARTS.find(part.name)
 		part.material_override = _surfaces[index] if index >= 0 else _new_material(0.0)
@@ -82,16 +85,12 @@ func _process(delta: float) -> void:
 
 	for i in _surfaces.size():
 		var health := ship.damage_control.health_of(i)
-		var tint := ShipDiagram.health_color(health)
-		if i >= 4:
-			if ship.engines.online[i - 4] == 0:
-				tint = Color(0.45, 0.50, 0.58)
-			tint = tint.lerp(Color(1.0, 0.36, 0.10), smoothstep(0.70, 1.0, ship.engines.heat[i - 4] / 100.0))
-		for material: ShaderMaterial in [_surfaces[i], _lines[i]]:
-			material.set_shader_parameter(&"tint", tint)
-			material.set_shader_parameter(&"damage", 1.0 - health / 100.0)
-			material.set_shader_parameter(&"selected", 1.0 if i == selected else 0.0)
-			material.set_shader_parameter(&"disturbance", _disturbance)
+		var runs := i < 4 or ship.engines.online[i - 4] == 1
+		var heat := smoothstep(0.70, 1.0, ship.engines.heat[i - 4] / 100.0) if i >= 4 else 0.0
+		var state := [health, runs, heat, i == selected, _disturbance]
+		if state != _shown[i]:
+			_shown[i] = state
+			_show_part(i, health, runs, heat)
 
 	var blend := 1.0 - exp(-4.0 * delta)
 	_yaw = lerp_angle(_yaw, deg_to_rad(VIEWS[selected].x) + _nudge.x, blend)
@@ -103,6 +102,15 @@ func _process(delta: float) -> void:
 	var narrow := maxf(1.0, WIDTH_NEEDED * window.y / window.x)
 	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_fov) / 2.0) * narrow))
 	$Projector.rotate_y(delta * 0.35)
+
+
+func _show_part(part: int, health: float, runs: bool, heat: float) -> void:
+	var tint := ShipDiagram.health_color(health) if runs else Color(0.45, 0.50, 0.58)
+	for material: ShaderMaterial in [_surfaces[part], _lines[part]]:
+		material.set_shader_parameter(&"tint", tint.lerp(Color(1.0, 0.36, 0.10), heat))
+		material.set_shader_parameter(&"damage", 1.0 - health / 100.0)
+		material.set_shader_parameter(&"selected", 1.0 if part == selected else 0.0)
+		material.set_shader_parameter(&"disturbance", _disturbance)
 
 
 # ----------------------------------------------------------- finding edges

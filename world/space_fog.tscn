@@ -5,6 +5,8 @@
 [sub_resource type="QuadMesh" id="Mesh"]
 flip_faces = true
 size = Vector2(2, 2)
+subdivide_width = 95
+subdivide_depth = 53
 
 [node name="SpaceFog" type="MeshInstance3D"]
 physics_interpolation_mode = 2

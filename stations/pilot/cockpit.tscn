@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://stations/pilot/radar_page.gd" id="radar_page"]
 [ext_resource type="Script" path="res://stations/pilot/systems_page.gd" id="systems_page"]
 [ext_resource type="Script" path="res://stations/pilot/crew_page.gd" id="crew_page"]
+[ext_resource type="Shader" path="res://assets/shaders/cockpit_solid.gdshader" id="cockpit_solid"]
 [ext_resource type="Shader" path="res://assets/shaders/cockpit_lamps.gdshader" id="cockpit_lamps"]
 [ext_resource type="Shader" path="res://assets/shaders/cockpit_halos.gdshader" id="cockpit_halos"]
 [ext_resource type="Shader" path="res://assets/shaders/cockpit_dials.gdshader" id="cockpit_dials"]
@@ -15,23 +16,9 @@
 [ext_resource type="Shader" path="res://assets/shaders/cockpit_plates.gdshader" id="cockpit_plates"]
 [ext_resource type="Shader" path="res://assets/shaders/attitude_ball.gdshader" id="attitude_ball"]
 
-[sub_resource type="StandardMaterial3D" id="Paint"]
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
-metallic = 0.08
-roughness = 0.68
-
-[sub_resource type="StandardMaterial3D" id="Metal"]
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
-metallic = 0.55
-roughness = 0.42
-
-[sub_resource type="StandardMaterial3D" id="Mirror"]
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
-metallic = 1.0
-roughness = 0.06
+[sub_resource type="ShaderMaterial" id="Solid"]
+render_priority = 0
+shader = ExtResource("cockpit_solid")
 
 [sub_resource type="ShaderMaterial" id="Lamps"]
 render_priority = 0
@@ -66,48 +53,42 @@ script = ExtResource("script")
 
 [node name="Model" parent="." instance=ExtResource("model")]
 
-[node name="Shell" parent="Model" index="0"]
-material_override = SubResource("Paint")
+[node name="Cabin" parent="Model" index="0"]
+material_override = SubResource("Solid")
 
-[node name="Metal" parent="Model" index="1"]
-material_override = SubResource("Metal")
-
-[node name="Mirrors" parent="Model" index="2"]
-material_override = SubResource("Mirror")
-
-[node name="Lamps" parent="Model" index="3"]
+[node name="Lamps" parent="Model" index="1"]
 material_override = SubResource("Lamps")
 cast_shadow = 0
 
-[node name="Halos" parent="Model" index="4"]
+[node name="Halos" parent="Model" index="2"]
 material_override = SubResource("Halos")
 cast_shadow = 0
 
-[node name="Dials" parent="Model" index="5"]
+[node name="Dials" parent="Model" index="3"]
 material_override = SubResource("Dials")
 cast_shadow = 0
 
-[node name="Screens" parent="Model" index="6"]
+[node name="Screens" parent="Model" index="4"]
 material_override = SubResource("Screens")
 cast_shadow = 0
 
-[node name="Plates" parent="Model" index="7"]
+[node name="Plates" parent="Model" index="5"]
 material_override = SubResource("Plates")
 cast_shadow = 0
 
-[node name="Ball" parent="Model" index="8"]
+[node name="Ball" parent="Model" index="6"]
 material_override = SubResource("Ball")
 cast_shadow = 0
 
-[node name="Glass" parent="Model" index="9"]
+[node name="Glass" parent="Model" index="7"]
 material_override = SubResource("Glass")
 cast_shadow = 0
 
-[node name="ThrottleLever" parent="Model" index="10"]
-material_override = SubResource("Paint")
+[node name="ThrottleLever" parent="Model" index="8"]
+material_override = SubResource("Solid")
 
-[node name="Stick" parent="Model" index="11"]
-material_override = SubResource("Paint")
+[node name="Stick" parent="Model" index="9"]
+material_override = SubResource("Solid")
 
 [node name="Labels" type="Node3D" parent="."]
 

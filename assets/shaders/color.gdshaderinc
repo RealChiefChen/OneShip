@@ -23,3 +23,22 @@ vec3 to_albedo(vec3 screen_color) {
 	return screen_color * (screen_color * (screen_color * 0.305306 + 0.682171) + 0.012523);
 #endif
 }
+
+// Turns a color meant for ALBEDO into linear light, for shaders that work out light themselves.
+vec3 from_albedo(vec3 paint_color) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	return paint_color * (paint_color * (paint_color * 0.305306011 + 0.682171111) + 0.012522878);
+#else
+	return paint_color;
+#endif
+}
+
+// Use this on linear light, just before it goes into EMISSION.
+vec3 to_emission(vec3 linear_light) {
+#if CURRENT_RENDERER == RENDERER_COMPATIBILITY
+	vec3 light_root = sqrt(linear_light);
+	return max(linear_light * (0.052228 * light_root - 0.241525) + 1.196163 * light_root - 0.007521, vec3(0.0));
+#else
+	return linear_light;
+#endif
+}

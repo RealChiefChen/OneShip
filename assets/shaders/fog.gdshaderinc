@@ -11,8 +11,8 @@ const float FOG_END = 2000.0;    // nothing is visible from here on
 
 // How hidden something is at this distance: 0 is clear, 1 is invisible.
 float fog_amount(float meters) {
-	float depth = clamp((meters - FOG_START) / (FOG_END - FOG_START), 0.0, 1.0);
-	return 1.0 - pow(1.0 - depth, 1.5);
+	float left = clamp((FOG_END - meters) / (FOG_END - FOG_START), 0.0, 1.0);
+	return 1.0 - left * sqrt(left);
 }
 
 // The opposite: 1 is clear, 0 is invisible.

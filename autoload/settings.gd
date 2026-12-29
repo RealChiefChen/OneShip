@@ -213,17 +213,19 @@ func set_up(view: Viewport) -> void:
 
 
 func _set_up_window() -> void:
-	if _is_new(&"monitor") and monitor >= 0 and monitor < DisplayServer.get_screen_count():
-		DisplayServer.window_set_current_screen(monitor)
-	if _is_new(&"screen"):
-		var mode := DisplayServer.window_get_mode()
-		var is_full := mode == DisplayServer.WINDOW_MODE_FULLSCREEN or mode == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN
-		if screen == Screen.FULLSCREEN:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-		elif screen == Screen.EXCLUSIVE:
-			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
-		elif is_full:
+	var moves := _is_new(&"monitor") and monitor >= 0 and monitor < DisplayServer.get_screen_count()
+	if _is_new(&"screen") or moves:
+		var full := [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+		var was_full := DisplayServer.window_get_mode() in full
+		if was_full:
+			# Even if it only moves, or it would forget how large it was before.
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		if moves and was_full:
+			DisplayServer.window_set_position(DisplayServer.screen_get_position(monitor) + DisplayServer.screen_get_size(monitor) / 4)
+		elif moves:
+			DisplayServer.window_set_current_screen(monitor)
+		if screen != Screen.WINDOW:
+			DisplayServer.window_set_mode(full[0] if screen == Screen.FULLSCREEN else full[1])
 	if _is_new(&"vsync"):
 		DisplayServer.window_set_vsync_mode(vsync as DisplayServer.VSyncMode)
 

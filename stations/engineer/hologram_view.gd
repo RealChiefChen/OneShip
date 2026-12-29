@@ -6,7 +6,7 @@ extends Node3D
 ## Each part that can be repaired is colored by its health, like everywhere
 ## else: green, then amber, then red. The rest of the ship is blue.
 
-const SHADER := preload("res://assets/shaders/hologram.gdshader")
+const SHADER := "res://assets/shaders/hologram.gdshader"
 const NEUTRAL := Color(0.30, 0.72, 1.0)
 const DISTANCE := 45.0
 ## The view must be this many times wider than high to fit the ship. In a
@@ -59,7 +59,7 @@ func _ready() -> void:
 
 func _new_material(is_line: float) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
-	material.shader = SHADER
+	material.shader = load(SHADER)
 	material.set_shader_parameter(&"tint", NEUTRAL)
 	material.set_shader_parameter(&"is_line", is_line)
 	return material

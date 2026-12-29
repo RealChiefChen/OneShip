@@ -154,8 +154,8 @@ func _add_sweep() -> Node2D:
 
 func _draw() -> void:
 	var game := Game.current
-	if game == null:
-		return
+	if game == null or _reach == 0.0:
+		return  # not before the first _process()
 	var sensors := game.ship.sensors
 	var radius := _radius()
 	var middle := size / 2.0 + Vector2(_grid.position.x, 0)

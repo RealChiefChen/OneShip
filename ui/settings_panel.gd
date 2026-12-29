@@ -12,16 +12,13 @@ var _page: GridContainer
 ## For each setting, something that shows its value and its Reset button.
 var _showing := {}
 var _resets := {}
-var _restart := Button.new()
+var _restart: Button
 
 @onready var _is_compatibility := Settings.is_compatibility()
 @onready var _is_forward_plus := RenderingServer.get_current_rendering_method() == "forward_plus"
 
 
 func _ready() -> void:
-	_add_general()
-	_add_display()
-	_add_graphics()
 	visibility_changed.connect(_refresh)
 	_refresh()
 
@@ -59,6 +56,7 @@ func _add_display() -> void:
 	if OS.has_feature("linux") or OS.has_feature("bsd"):
 		_add_choice(&"display_server", "Display server", DISPLAY_SERVERS,
 				"How the game talks to the desktop. On a Wayland desktop, Wayland itself saves a detour and can feel smoother, but it is newer.")
+	_restart = Button.new()
 	_restart.pressed.connect(Settings.restart)
 	_page.get_parent().add_child(_restart)
 	_add_card()
@@ -218,6 +216,11 @@ func _change(setting: StringName, value: Variant) -> void:
 func _refresh() -> void:
 	if not is_visible_in_tree():
 		return
+	if _showing.is_empty():
+		# This makes a lot of nodes, so not before somebody wants to see them.
+		_add_general()
+		_add_display()
+		_add_graphics()
 	for setting: StringName in _showing:
 		_showing[setting].call(_value_of(setting))
 		# There is nothing to reset while a setting is at its default.

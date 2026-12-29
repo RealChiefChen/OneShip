@@ -70,8 +70,9 @@ var _station: Station
 var _docking_view: DockingView
 var _shown_role := Roles.NONE
 var _engine_sound := 0.0
-## Everything that has been loaded, so that it does not have to come from the disk again.
-var _scenes := {}  # path -> PackedScene
+## Everything in ENTITY_SCENES that has been loaded, so that it does not have to come from
+## the disk again.
+var _scenes := {}  # key -> PackedScene
 
 @onready var ship: PlayerShip = $PlayerShip
 @onready var universe: Universe = $Universe
@@ -113,18 +114,27 @@ func _ready() -> void:
 	_prepare()
 
 
-## Opens every station and draws one of everything while the screen is still covered, so
-## that the game does not stop for a moment when they are needed later. See WarmUp.
+## Opens our station and draws one of everything while the screen is still covered, so that
+## the game does not stop for a moment when something is needed later. The first time on a
+## computer it opens the other stations as well. See WarmUp.
 func _prepare() -> void:
 	if not Settings.is_headless():
 		hud.cover("Getting the ship ready")
 		await get_tree().process_frame
 		var samples := WarmUp.new()
 		ship.add_child(samples)
+		var ours := Net.my_role()
+		var is_new := not WarmUp.is_done()
 		for i in Roles.COUNT:
-			_shown_role = posmod(Net.my_role() + 1 + i, Roles.COUNT)  # our own comes last
-			_show_station()
-			await samples.draw_for(_shown_role)
+			var role := posmod(ours + 1 + i, Roles.COUNT)  # our own comes last
+			if is_inside_tree() and (role == ours or is_new):
+				_shown_role = role
+				_show_station()
+				await samples.draw_for(role)
+		if not is_inside_tree():
+			return  # we have left in the meantime
+		if is_new:
+			WarmUp.remember()
 		samples.queue_free()
 	prepared = true
 	_on_crew_changed()
@@ -239,7 +249,9 @@ func despawn(gone: Contact, exploded: bool) -> void:
 ## `cell` and `inside` are the origin that the position was measured from.
 @rpc("authority", "reliable")
 func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transform3D, frequency: float, extra: Dictionary) -> void:
-	var body: Node3D = _scene(ENTITY_SCENES[key]).instantiate()
+	if not _scenes.has(key):
+		_scenes[key] = load(ENTITY_SCENES[key])
+	var body: Node3D = _scenes[key].instantiate()
 	var new_contact: Contact = body.get_node("Contact")
 	new_contact.id = id
 	new_contact.scene_key = key
@@ -527,14 +539,8 @@ func _show_station() -> void:
 		_docking_view = null
 		hud.change_scene()
 	if not docked and _shown_role != Roles.NONE:
-		_station = _scene(Roles.STATION_SCENES[_shown_role]).instantiate()
+		_station = load(Roles.STATION_SCENES[_shown_role]).instantiate()
 		_station_root.add_child(_station)
-
-
-func _scene(path: String) -> PackedScene:
-	if not _scenes.has(path):
-		_scenes[path] = load(path)
-	return _scenes[path]
 
 
 func _update_engine_sound(delta: float) -> void:

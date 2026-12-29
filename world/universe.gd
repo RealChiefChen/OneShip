@@ -19,8 +19,8 @@ extends Node3D
 const ASTEROID := preload("res://world/asteroid.tscn")
 ## The fog drawn over everything far away. See space_fog.gdshader.
 const FOG: ShaderMaterial = preload("res://world/space_fog_material.tres")
-const BLURRY_FOG := preload("res://assets/shaders/space_fog.gdshader")
-const SIMPLE_FOG := preload("res://assets/shaders/space_fog_simple.gdshader")
+const BLURRY_FOG := "res://assets/shaders/space_fog.gdshader"
+const SIMPLE_FOG := "res://assets/shaders/space_fog_simple.gdshader"
 
 ## Fog and sunlight colors. They blend into each other on the way through space.
 const PALETTES: Array[Dictionary] = [
@@ -121,7 +121,7 @@ func _ready() -> void:
 func _follow_settings() -> void:
 	var blur := Settings.fog > Settings.LOW
 	var fog := FOG
-	fog.shader = BLURRY_FOG if blur else SIMPLE_FOG
+	fog.shader = load(BLURRY_FOG if blur else SIMPLE_FOG)
 	fog.set_shader_parameter(&"points", 36 if Settings.fog == Settings.HIGH else 18)
 	# Godot 4.4's Compatibility renderer cannot do glow and the fog's blur at once.
 	var old := Engine.get_version_info().hex as int < 0x040500 and Settings.is_compatibility()

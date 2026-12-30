@@ -104,7 +104,7 @@ func _update_gauges() -> void:
 	var known := game.contacts().filter(sensors.is_identified)
 	%SensorPower.value = ship.power.level(Roles.COMMS) * 100.0
 	var here := game.universe.place_of(ship.global_position).cell
-	%Position.text = "%d, %d, %d km" % [here.x, here.y, here.z]
+	%Screen.caption = "Position  %d, %d, %d km" % [here.x, here.y, here.z]
 	%Range.text = "%.1f km" % (sensors.detection_range() / 1000.0)
 	var storm := game.storms.edge_distance()
 	%Storm.text = "Inside" if storm < 0.0 else "None" if storm == INF else "%d km" % ceili(storm)

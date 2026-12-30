@@ -28,12 +28,43 @@ func _ready() -> void:
 			view = child
 			view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			_is_smooth = view.msaa_3d != Viewport.MSAA_DISABLED
+			# A view of space stays one, even when it moves into a panel with a world of its own.
+			if not view.own_world_3d and not Engine.is_editor_hint():
+				view.world_3d = get_viewport().find_world_3d()
 	if _is_smooth and not Engine.is_editor_hint():
 		Settings.changed.connect(_follow_settings)
 		_follow_settings()
 	resized.connect(_fit)
-	get_viewport().size_changed.connect(_fit)
 	_fit()
+
+
+## It moves to another viewport when the panel around it becomes solid.
+func _enter_tree() -> void:
+	get_viewport().size_changed.connect(_fit)
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_fit)
+
+
+## A thick frame, bolted to the plate, with the glass deep inside of it.
+func build(module: PanelModule) -> void:
+	var area := module.area_of(self)
+	var glass := area.grow(-frame)
+	module.hole(glass)
+	module.solid.well(glass, 0.0, -14.0, Color(0.14, 0.16, 0.19), Console.GLASS)
+	module.solid.drawn = 0.0
+	module.solid.frame(glass, frame - 1.0, 0.0, 8.0, Color(0.23, 0.26, 0.31), Solid.PAINT, 10.0)
+	module.solid.drawn = 1.0
+	module.shade.shadow(area.grow(-1.0), 8.0, 0.25, 0.55, 10.0)
+	for i in bolts:
+		var along := float(i) / maxi(bolts - 1, 1)
+		for down: float in [frame * 0.42, size.y - frame * 0.42]:
+			module.solid.screw(area.position + Vector2(lerpf(frame * 0.5, size.x - frame * 0.5, along), down), 7.6, 3.0, 0.4 + i * 1.7 + down)
+		if i > 0 and i < bolts - 1:
+			for across: float in [frame * 0.42, size.x - frame * 0.42]:
+				module.solid.screw(area.position + Vector2(across, size.y * along), 7.6, 3.0, i * 0.9 + across)
+	module.glass.face([Vector3(glass.position.x, glass.position.y, -4.0), Vector3(glass.end.x, glass.position.y, -4.0), Vector3(glass.end.x, glass.end.y, -4.0), Vector3(glass.position.x, glass.end.y, -4.0)], Vector3.BACK, Color.WHITE)
 
 
 ## The part you can see through.
@@ -47,18 +78,38 @@ func spot_of(point: Vector3) -> Vector2:
 	return pane().position + camera.unproject_position(point) * pane().size / Vector2(view.size)
 
 
+## Lets the player look around what is behind the glass by leaning over, as if it really was in
+## there. `inside` is the camera of the view. It has to look at the middle of everything from this
+## distance. What is that far away stays where it is in the window. Closer things stand out
+## from it, and everything else is behind.
+func look_through(inside: Camera3D, distance: float) -> void:
+	var panel := Panel3D.of(self)
+	if panel == null:
+		return
+	var aside := panel.eye_from(self) * distance
+	inside.translate_object_local(Vector3(aside.x, aside.y, 0.0))
+	inside.set_frustum(2.0 * inside.near * tan(deg_to_rad(inside.fov) / 2.0), -aside * inside.near / distance, inside.near, inside.far)
+
+
 func _follow_settings() -> void:
 	Settings.set_up(view)
 
 
 func _fit() -> void:
 	if view and not Engine.is_editor_hint():
-		var pixels := pane().size * get_viewport().get_screen_transform().get_scale() * oversample
+		# How many real pixels there are for each of those that the layout is measured in.
+		var home := get_viewport()
+		var fine := (home as SubViewport).size.x / home.get_visible_rect().size.x / Panel3D.OVERSAMPLE if home is SubViewport else home.get_screen_transform().get_scale().x
+		var pixels := pane().size * fine * oversample
 		view.size = Vector2i(maxi(16, roundi(pixels.x)), maxi(16, roundi(pixels.y)))
 
 
 func _draw() -> void:
 	var glass := pane()
+	if Console.is_solid(self):
+		if view:
+			draw_texture_rect(view.get_texture(), glass, false)
+		return
 	if _metal.is_outdated([size, frame, bolts]):
 		Console.plate(_metal, Rect2(Vector2.ZERO, size), 10.0, Console.PLATE.lightened(0.06), 4.0)
 		for i in bolts:

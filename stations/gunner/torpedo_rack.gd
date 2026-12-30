@@ -15,9 +15,15 @@ func _get_minimum_size() -> Vector2:
 	return Vector2(200, 34)
 
 
+func build(module: PanelModule) -> void:
+	module.add_screen(module.area_of(self).grow(-3.0), 7.0)
+
+
 func _draw() -> void:
-	if _ink.is_outdated([size, loaded]):
-		Console.glass(_ink, Rect2(Vector2.ZERO, size).grow(-2.0))
+	var solid := Console.is_solid(self)
+	if _ink.is_outdated([size, loaded, solid]):
+		if not solid:
+			Console.glass(_ink, Rect2(Vector2.ZERO, size).grow(-2.0))
 		var step := (size.x - 16.0) / Weapons.TORPEDO_MAX
 		for i in Weapons.TORPEDO_MAX:
 			var center := Vector2(8.0 + step * (i + 0.5), size.y / 2.0)

@@ -1,5 +1,5 @@
 class_name PowerChannel
-extends MarginContainer
+extends ConsoleModule
 ## One role's column on the Power panel: its units of power, how well it is
 ## working, and the reset code when its breaker has tripped.
 
@@ -53,10 +53,21 @@ func _process(delta: float) -> void:
 	%Code.typed = typed
 
 
+func build(module: PanelModule) -> void:
+	module.solid.block(Rect2(module.area_of(self).position + Vector2(14, 3.5), Vector2(size.x - 28, 3)), 0.0, 2.0, Console.GLASS, Solid.GLOSS, 0.6)
+	module.add_plate(Console.PLATE)
+
+
 func _draw() -> void:
-	if _ink.is_outdated([size, selected, _flash]):
+	var solid := Console.is_solid(self)
+	if _ink.is_outdated([size, selected, _flash, solid]):
 		var tint := Roles.COLORS[role]
 		var area := Rect2(Vector2.ZERO, size)
+		if solid:
+			_ink.rect(area, Color(tint, (0.075 if selected else 0.0) + 0.16 * _flash))
+			_ink.rect(Rect2(14, 3, size.x - 28, 4), Color(tint, 1.0 if selected else 0.34))
+			_ink.put_on(self)
+			return
 		if selected:
 			_ink.shape(Console.outline(area.grow(3.0), 9.0), Color(tint, 0.20))
 		Console.plate(_ink, area, 8.0, Console.PLATE.lerp(tint, 0.10 + 0.25 * _flash) if selected or _flash > 0.0 else Console.PLATE)

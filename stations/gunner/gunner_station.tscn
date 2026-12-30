@@ -10,7 +10,7 @@
 [ext_resource type="Script" path="res://stations/gunner/torpedo_rack.gd" id="6"]
 [ext_resource type="PackedScene" path="res://stations/gunner/outline_view.tscn" id="7"]
 [ext_resource type="PackedScene" path="res://stations/gunner/ship_shape.tscn" id="8"]
-[ext_resource type="PackedScene" path="res://ui/console/console_backdrop.tscn" id="10"]
+[ext_resource type="Script" path="res://ui/console/panel_3d.gd" id="10"]
 [ext_resource type="Script" path="res://ui/console/console_plate.gd" id="11"]
 [ext_resource type="Script" path="res://ui/console/console_screen.gd" id="12"]
 [ext_resource type="Script" path="res://ui/console/console_button.gd" id="13"]
@@ -35,15 +35,22 @@ mouse_filter = 2
 script = ExtResource("1")
 role = 1
 captures_mouse = true
-camera = NodePath("Margin/Columns/Center/Turret/Column/Row/Window/View/Camera")
+camera = NodePath("Panel/Margin/Columns/Center/Turret/Column/Row/Window/View/Camera")
 
-[node name="Backdrop" parent="." instance=ExtResource("10")]
+[node name="Panel" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("10")
+accent = Color(1, 0.47, 0.4, 1)
+
+[node name="CrewPanel" parent="Panel" instance=ExtResource("crew")]
 layout_mode = 1
 
-[node name="CrewPanel" parent="." instance=ExtResource("crew")]
-layout_mode = 1
-
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -56,49 +63,50 @@ theme_override_constants/margin_top = 95
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 32
 
-[node name="Columns" type="HBoxContainer" parent="Margin"]
+[node name="Columns" type="HBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Left" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Left" type="VBoxContainer" parent="Panel/Margin/Columns"]
 custom_minimum_size = Vector2(370, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Shields" type="MarginContainer" parent="Margin/Columns/Left"]
+[node name="Shields" type="MarginContainer" parent="Panel/Margin/Columns/Left"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("11")
 title = "Shields"
+bend = Vector2(15, 0)
 accent = Color(0.42, 0.8, 1, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Left/Shields"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Left/Shields"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 7
 
-[node name="Screen" type="MarginContainer" parent="Margin/Columns/Left/Shields/Column"]
+[node name="Screen" type="MarginContainer" parent="Panel/Margin/Columns/Left/Shields/Column"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("12")
 
-[node name="Diagram" type="Control" parent="Margin/Columns/Left/Shields/Column/Screen"]
+[node name="Diagram" type="Control" parent="Panel/Margin/Columns/Left/Shields/Column/Screen"]
 custom_minimum_size = Vector2(0, 150)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("4")
 show_numbers = true
 
-[node name="Lamps" type="HBoxContainer" parent="Margin/Columns/Left/Shields/Column"]
+[node name="Lamps" type="HBoxContainer" parent="Panel/Margin/Columns/Left/Shields/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Raised" type="Control" parent="Margin/Columns/Left/Shields/Column/Lamps"]
+[node name="Raised" type="Control" parent="Panel/Margin/Columns/Left/Shields/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -106,7 +114,7 @@ script = ExtResource("16")
 label = "Raised"
 color = Color(0.42, 0.8, 1, 1)
 
-[node name="Lowered" type="Control" parent="Margin/Columns/Left/Shields/Column/Lamps"]
+[node name="Lowered" type="Control" parent="Panel/Margin/Columns/Left/Shields/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -115,80 +123,86 @@ script = ExtResource("16")
 label = "Lowered: fast recharge and guns"
 color = Color(1, 0.36, 0.28, 1)
 
-[node name="Buttons" type="GridContainer" parent="Margin/Columns/Left/Shields/Column"]
+[node name="Buttons" type="GridContainer" parent="Panel/Margin/Columns/Left/Shields/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 5
 columns = 2
 
-[node name="Fore" type="BaseButton" parent="Margin/Columns/Left/Shields/Column/Buttons"]
+[node name="Fore" type="BaseButton" parent="Panel/Margin/Columns/Left/Shields/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Fore"
+action = &"shield_fore"
 key = "W"
 tint = Color(0.42, 0.8, 1, 1)
 
-[node name="Aft" type="BaseButton" parent="Margin/Columns/Left/Shields/Column/Buttons"]
+[node name="Aft" type="BaseButton" parent="Panel/Margin/Columns/Left/Shields/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Aft"
+action = &"shield_aft"
 key = "S"
 tint = Color(0.42, 0.8, 1, 1)
 
-[node name="Port" type="BaseButton" parent="Margin/Columns/Left/Shields/Column/Buttons"]
+[node name="Port" type="BaseButton" parent="Panel/Margin/Columns/Left/Shields/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Port"
+action = &"shield_port"
 key = "A"
 tint = Color(0.42, 0.8, 1, 1)
 
-[node name="Starboard" type="BaseButton" parent="Margin/Columns/Left/Shields/Column/Buttons"]
+[node name="Starboard" type="BaseButton" parent="Panel/Margin/Columns/Left/Shields/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Starboard"
+action = &"shield_starboard"
 key = "D"
 tint = Color(0.42, 0.8, 1, 1)
 
-[node name="Balance" type="BaseButton" parent="Margin/Columns/Left/Shields/Column/Buttons"]
+[node name="Balance" type="BaseButton" parent="Panel/Margin/Columns/Left/Shields/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Balance all"
+action = &"shield_balance"
 key = "X"
 tint = Color(0.42, 0.8, 1, 1)
 
-[node name="Toggle" type="BaseButton" parent="Margin/Columns/Left/Shields/Column/Buttons"]
+[node name="Toggle" type="BaseButton" parent="Panel/Margin/Columns/Left/Shields/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Lower shields"
+action = &"shield_toggle"
 key = "R"
 tint = Color(1, 0.36, 0.28, 1)
 
-[node name="Center" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Center" type="VBoxContainer" parent="Panel/Margin/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Turret" type="MarginContainer" parent="Margin/Columns/Center"]
+[node name="Turret" type="MarginContainer" parent="Panel/Margin/Columns/Center"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
@@ -196,20 +210,20 @@ script = ExtResource("11")
 title = "Turret window"
 accent = Color(1, 0.47, 0.4, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Center/Turret"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Center/Turret"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="Row" type="HBoxContainer" parent="Margin/Columns/Center/Turret/Column"]
+[node name="Row" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Turret/Column"]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_constants/separation = 14
 alignment = 1
 
-[node name="HeatColumn" type="Control" parent="Margin/Columns/Center/Turret/Column/Row"]
+[node name="HeatColumn" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(58, 0)
 layout_mode = 2
@@ -219,7 +233,7 @@ label = "Gun heat"
 color = Color(1, 0.76, 0.3, 1)
 danger_above = 80.0
 
-[node name="Window" type="Control" parent="Margin/Columns/Center/Turret/Column/Row"]
+[node name="Window" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(284, 284)
 layout_mode = 2
@@ -229,24 +243,24 @@ script = ExtResource("18")
 frame = 16.0
 oversample = 2.0
 
-[node name="View" type="SubViewport" parent="Margin/Columns/Center/Turret/Column/Row/Window"]
+[node name="View" type="SubViewport" parent="Panel/Margin/Columns/Center/Turret/Column/Row/Window"]
 handle_input_locally = false
 msaa_3d = 0
 size = Vector2i(252, 252)
 render_target_update_mode = 4
 
-[node name="Camera" type="Camera3D" parent="Margin/Columns/Center/Turret/Column/Row/Window/View"]
+[node name="Camera" type="Camera3D" parent="Panel/Margin/Columns/Center/Turret/Column/Row/Window/View"]
 cull_mask = 1048573
 environment = SubResource("Drawing")
 fov = 40.0
 near = 0.5
 far = 1500.0
 
-[node name="OutlineView" parent="Margin/Columns/Center/Turret/Column/Row/Window/View/Camera" instance=ExtResource("7")]
+[node name="OutlineView" parent="Panel/Margin/Columns/Center/Turret/Column/Row/Window/View/Camera" instance=ExtResource("7")]
 
-[node name="ShipShape" parent="Margin/Columns/Center/Turret/Column/Row/Window/View" instance=ExtResource("8")]
+[node name="ShipShape" parent="Panel/Margin/Columns/Center/Turret/Column/Row/Window/View" instance=ExtResource("8")]
 
-[node name="Glass" type="Control" parent="Margin/Columns/Center/Turret/Column/Row/Window"]
+[node name="Glass" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Row/Window"]
 clip_contents = true
 layout_mode = 1
 anchors_preset = 15
@@ -260,7 +274,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="Markers" type="Control" parent="Margin/Columns/Center/Turret/Column/Row/Window/Glass" node_paths=PackedStringArray("camera")]
+[node name="Markers" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Row/Window/Glass" node_paths=PackedStringArray("camera")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -273,7 +287,7 @@ for_gunner = true
 camera = NodePath("../../View/Camera")
 edge = 13.0
 
-[node name="Sight" type="Control" parent="Margin/Columns/Center/Turret/Column/Row/Window/Glass" node_paths=PackedStringArray("camera")]
+[node name="Sight" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Row/Window/Glass" node_paths=PackedStringArray("camera")]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -284,7 +298,7 @@ mouse_filter = 2
 script = ExtResource("3")
 camera = NodePath("../../View/Camera")
 
-[node name="LoadColumn" type="Control" parent="Margin/Columns/Center/Turret/Column/Row"]
+[node name="LoadColumn" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(58, 0)
 layout_mode = 2
@@ -293,14 +307,14 @@ script = ExtResource("15")
 label = "Torpedo"
 color = Color(0.45, 0.85, 1, 1)
 
-[node name="Readouts" type="GridContainer" parent="Margin/Columns/Center/Turret/Column"]
+[node name="Readouts" type="GridContainer" parent="Panel/Margin/Columns/Center/Turret/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 4
 columns = 3
 
-[node name="Bearing" type="Control" parent="Margin/Columns/Center/Turret/Column/Readouts"]
+[node name="Bearing" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -308,7 +322,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Bearing"
 
-[node name="Elevation" type="Control" parent="Margin/Columns/Center/Turret/Column/Readouts"]
+[node name="Elevation" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -316,16 +330,17 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Elevation"
 
-[node name="Mount" type="BaseButton" parent="Margin/Columns/Center/Turret/Column/Readouts"]
+[node name="Mount" type="BaseButton" parent="Panel/Margin/Columns/Center/Turret/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Top turret"
+action = &"switch_turret"
 key = "Q"
 tint = Color(1, 0.47, 0.4, 1)
 
-[node name="Target" type="Control" parent="Margin/Columns/Center/Turret/Column/Readouts"]
+[node name="Target" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -333,7 +348,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Target"
 
-[node name="Distance" type="Control" parent="Margin/Columns/Center/Turret/Column/Readouts"]
+[node name="Distance" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -341,7 +356,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Distance"
 
-[node name="Chasing" type="Control" parent="Margin/Columns/Center/Turret/Column/Readouts"]
+[node name="Chasing" type="Control" parent="Panel/Margin/Columns/Center/Turret/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -349,24 +364,25 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Torpedo"
 
-[node name="FireControl" type="MarginContainer" parent="Margin/Columns/Center"]
+[node name="FireControl" type="MarginContainer" parent="Panel/Margin/Columns/Center"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("11")
 title = "Fire control"
+bend = Vector2(0, 13)
 accent = Color(1, 0.47, 0.4, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Center/FireControl"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Center/FireControl"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Lamps" type="HBoxContainer" parent="Margin/Columns/Center/FireControl/Column"]
+[node name="Lamps" type="HBoxContainer" parent="Panel/Margin/Columns/Center/FireControl/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Ready" type="Control" parent="Margin/Columns/Center/FireControl/Column/Lamps"]
+[node name="Ready" type="Control" parent="Panel/Margin/Columns/Center/FireControl/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -374,7 +390,7 @@ mouse_filter = 2
 script = ExtResource("16")
 label = "Guns ready"
 
-[node name="Overheated" type="Control" parent="Margin/Columns/Center/FireControl/Column/Lamps"]
+[node name="Overheated" type="Control" parent="Panel/Margin/Columns/Center/FireControl/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -383,7 +399,7 @@ script = ExtResource("16")
 label = "Overheated"
 color = Color(1, 0.36, 0.28, 1)
 
-[node name="Loaded" type="Control" parent="Margin/Columns/Center/FireControl/Column/Lamps"]
+[node name="Loaded" type="Control" parent="Panel/Margin/Columns/Center/FireControl/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -392,7 +408,7 @@ script = ExtResource("16")
 label = "Torpedo loaded"
 color = Color(0.42, 0.9, 0.6, 1)
 
-[node name="Lock" type="Control" parent="Margin/Columns/Center/FireControl/Column/Lamps"]
+[node name="Lock" type="Control" parent="Panel/Margin/Columns/Center/FireControl/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -401,34 +417,36 @@ script = ExtResource("16")
 label = "Torpedo lock"
 color = Color(0.45, 0.85, 1, 1)
 
-[node name="Buttons" type="GridContainer" parent="Margin/Columns/Center/FireControl/Column"]
+[node name="Buttons" type="GridContainer" parent="Panel/Margin/Columns/Center/FireControl/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 5
 columns = 2
 
-[node name="Fire" type="BaseButton" parent="Margin/Columns/Center/FireControl/Column/Buttons"]
+[node name="Fire" type="BaseButton" parent="Panel/Margin/Columns/Center/FireControl/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Fire lasers"
+action = &"fire"
 key = "Left click"
 tint = Color(1, 0.47, 0.4, 1)
 
-[node name="Torpedo" type="BaseButton" parent="Margin/Columns/Center/FireControl/Column/Buttons"]
+[node name="Torpedo" type="BaseButton" parent="Panel/Margin/Columns/Center/FireControl/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Torpedo"
+action = &"fire_torpedo"
 key = "Right click"
 tint = Color(0.45, 0.85, 1, 1)
 
-[node name="Zoom" type="BaseButton" parent="Margin/Columns/Center/FireControl/Column/Buttons"]
+[node name="Zoom" type="BaseButton" parent="Panel/Margin/Columns/Center/FireControl/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -436,64 +454,68 @@ size_flags_horizontal = 3
 toggle_mode = true
 script = ExtResource("13")
 caption = "Zoom"
+action = &"zoom"
 key = "Shift"
 tint = Color(1, 0.76, 0.3, 1)
 
-[node name="UsePanel" type="BaseButton" parent="Margin/Columns/Center/FireControl/Column/Buttons"]
+[node name="UsePanel" type="BaseButton" parent="Panel/Margin/Columns/Center/FireControl/Column/Buttons"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Free the cursor"
+action = &"use_panel"
 key = "Tab"
 tint = Color(0.42, 0.9, 0.6, 1)
 
-[node name="Right" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Right" type="VBoxContainer" parent="Panel/Margin/Columns"]
 custom_minimum_size = Vector2(370, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Tracker" type="MarginContainer" parent="Margin/Columns/Right"]
+[node name="Tracker" type="MarginContainer" parent="Panel/Margin/Columns/Right"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("11")
 title = "Tracker"
+bend = Vector2(-15, 0)
 accent = Color(1, 0.47, 0.4, 1)
 
-[node name="Screen" type="MarginContainer" parent="Margin/Columns/Right/Tracker"]
+[node name="Screen" type="MarginContainer" parent="Panel/Margin/Columns/Right/Tracker"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("12")
 tint = Color(1, 0.55, 0.47, 1)
 
-[node name="Ring" type="Control" parent="Margin/Columns/Right/Tracker/Screen" node_paths=PackedStringArray("camera")]
+[node name="Ring" type="Control" parent="Panel/Margin/Columns/Right/Tracker/Screen" node_paths=PackedStringArray("camera")]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("5")
 camera = NodePath("../../../../Center/Turret/Column/Row/Window/View/Camera")
 
-[node name="Weapons" type="MarginContainer" parent="Margin/Columns/Right"]
+[node name="Weapons" type="MarginContainer" parent="Panel/Margin/Columns/Right"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("11")
 title = "Weapons"
+bend = Vector2(-15, 13)
 accent = Color(1, 0.47, 0.4, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Right/Weapons"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Right/Weapons"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Dials" type="HBoxContainer" parent="Margin/Columns/Right/Weapons/Column"]
+[node name="Dials" type="HBoxContainer" parent="Panel/Margin/Columns/Right/Weapons/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="WeaponPower" type="Control" parent="Margin/Columns/Right/Weapons/Column/Dials"]
+[node name="WeaponPower" type="Control" parent="Panel/Margin/Columns/Right/Weapons/Column/Dials"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 158)
 layout_mode = 2
@@ -505,7 +527,7 @@ danger_below = 40.0
 color = Color(0.36, 0.78, 0.98, 1)
 numbers = 4
 
-[node name="GunHeat" type="Control" parent="Margin/Columns/Right/Weapons/Column/Dials"]
+[node name="GunHeat" type="Control" parent="Panel/Margin/Columns/Right/Weapons/Column/Dials"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 158)
 layout_mode = 2
@@ -517,7 +539,7 @@ danger_above = 80.0
 color = Color(1, 0.76, 0.3, 1)
 numbers = 3
 
-[node name="Rack" type="Control" parent="Margin/Columns/Right/Weapons/Column"]
+[node name="Rack" type="Control" parent="Panel/Margin/Columns/Right/Weapons/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2

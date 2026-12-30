@@ -144,6 +144,7 @@ func _look_along(direction: Vector3) -> void:
 
 func update(delta: float, active: bool) -> void:
 	captures_mouse = aiming
+	panel.glance = Vector2(-_yaw / PI, -_pitch) * 0.45
 	var wanted := _wanted()
 	var direction := ship.weapons.firing_arc(_turret).nearest_clear(wanted)
 	if direction != wanted:

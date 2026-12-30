@@ -52,7 +52,7 @@ func _show_outside(outside: bool) -> void:
 	_outside = outside
 	_chase_basis = ship.global_basis
 	$Camera/Cockpit.set_shown(not outside)
-	%Systems.visible = outside
+	%CrewPanel.visible = outside
 	camera.near = OUTSIDE_NEAR if outside else COCKPIT_NEAR
 	Game.current.universe.sun.sharp_until = OUTSIDE_SHADOWS if outside else COCKPIT_SHADOWS
 

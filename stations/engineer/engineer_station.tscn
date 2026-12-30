@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://stations/engineer/weld_bar.gd" id="2"]
 [ext_resource type="PackedScene" path="res://stations/engineer/hologram_view.tscn" id="3"]
 [ext_resource type="Script" path="res://stations/engineer/hologram_labels.gd" id="4"]
-[ext_resource type="PackedScene" path="res://ui/console/console_backdrop.tscn" id="10"]
+[ext_resource type="Script" path="res://ui/console/panel_3d.gd" id="10"]
 [ext_resource type="Script" path="res://ui/console/console_plate.gd" id="11"]
 [ext_resource type="Script" path="res://ui/console/console_screen.gd" id="12"]
 [ext_resource type="Script" path="res://ui/console/console_button.gd" id="13"]
@@ -28,13 +28,20 @@ mouse_filter = 2
 script = ExtResource("1")
 role = 2
 
-[node name="Backdrop" parent="." instance=ExtResource("10")]
+[node name="Panel" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("10")
+accent = Color(1, 0.74, 0.32, 1)
+
+[node name="CrewPanel" parent="Panel" instance=ExtResource("crew")]
 layout_mode = 1
 
-[node name="CrewPanel" parent="." instance=ExtResource("crew")]
-layout_mode = 1
-
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -47,31 +54,32 @@ theme_override_constants/margin_top = 95
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 32
 
-[node name="Columns" type="HBoxContainer" parent="Margin"]
+[node name="Columns" type="HBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Left" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Left" type="VBoxContainer" parent="Panel/Margin/Columns"]
 custom_minimum_size = Vector2(370, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Repairs" type="MarginContainer" parent="Margin/Columns/Left"]
+[node name="Repairs" type="MarginContainer" parent="Panel/Margin/Columns/Left"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("11")
 title = "Repairs"
+bend = Vector2(15, 0)
 accent = Color(1, 0.74, 0.32, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Left/Repairs"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Left/Repairs"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="RepairPower" type="Control" parent="Margin/Columns/Left/Repairs/Column"]
+[node name="RepairPower" type="Control" parent="Panel/Margin/Columns/Left/Repairs/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -80,26 +88,27 @@ label = "Repair power"
 max_value = 150.0
 danger_below = 40.0
 
-[node name="Targets" type="VBoxContainer" parent="Margin/Columns/Left/Repairs/Column"]
+[node name="Targets" type="VBoxContainer" parent="Panel/Margin/Columns/Left/Repairs/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 theme_override_constants/separation = 5
 
-[node name="Hyperdrive" type="MarginContainer" parent="Margin/Columns/Left"]
+[node name="Hyperdrive" type="MarginContainer" parent="Panel/Margin/Columns/Left"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("11")
 title = "Hyperdrive"
+bend = Vector2(15, 13)
 accent = Color(0.62, 0.72, 1, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Left/Hyperdrive"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Left/Hyperdrive"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 7
 
-[node name="JumpCharge" type="Control" parent="Margin/Columns/Left/Hyperdrive/Column"]
+[node name="JumpCharge" type="Control" parent="Panel/Margin/Columns/Left/Hyperdrive/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -107,12 +116,12 @@ script = ExtResource("15")
 label = "Charge"
 color = Color(0.62, 0.72, 1, 1)
 
-[node name="Row" type="HBoxContainer" parent="Margin/Columns/Left/Hyperdrive/Column"]
+[node name="Row" type="HBoxContainer" parent="Panel/Margin/Columns/Left/Hyperdrive/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="JumpRange" type="Control" parent="Margin/Columns/Left/Hyperdrive/Column/Row"]
+[node name="JumpRange" type="Control" parent="Panel/Margin/Columns/Left/Hyperdrive/Column/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -120,7 +129,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Range"
 
-[node name="JumpPower" type="Control" parent="Margin/Columns/Left/Hyperdrive/Column/Row"]
+[node name="JumpPower" type="Control" parent="Panel/Margin/Columns/Left/Hyperdrive/Column/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -129,23 +138,24 @@ script = ExtResource("16")
 label = "Full power"
 color = Color(0.42, 0.9, 0.6, 1)
 
-[node name="Jump" type="BaseButton" parent="Margin/Columns/Left/Hyperdrive/Column"]
+[node name="Jump" type="BaseButton" parent="Panel/Margin/Columns/Left/Hyperdrive/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 script = ExtResource("13")
 caption = "Charge the hyperdrive"
+action = &"hyperjump"
 key = "J"
 tint = Color(0.62, 0.72, 1, 1)
 centered = true
 
-[node name="Center" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Center" type="VBoxContainer" parent="Panel/Margin/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Projection" type="MarginContainer" parent="Margin/Columns/Center"]
+[node name="Projection" type="MarginContainer" parent="Panel/Margin/Columns/Center"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
@@ -153,7 +163,7 @@ script = ExtResource("11")
 title = "Ship hologram"
 accent = Color(0.35, 0.8, 1, 1)
 
-[node name="Window" type="Control" parent="Margin/Columns/Center/Projection"]
+[node name="Window" type="Control" parent="Panel/Margin/Columns/Center/Projection"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 220)
 layout_mode = 2
@@ -162,17 +172,17 @@ script = ExtResource("18")
 frame = 9.0
 bolts = 0
 
-[node name="View" type="SubViewport" parent="Margin/Columns/Center/Projection/Window"]
+[node name="View" type="SubViewport" parent="Panel/Margin/Columns/Center/Projection/Window"]
 own_world_3d = true
 handle_input_locally = false
 msaa_3d = 2
 size = Vector2i(440, 360)
 render_target_update_mode = 4
 
-[node name="HologramView" parent="Margin/Columns/Center/Projection/Window/View" instance=ExtResource("3")]
+[node name="HologramView" parent="Panel/Margin/Columns/Center/Projection/Window/View" instance=ExtResource("3")]
 unique_name_in_owner = true
 
-[node name="Labels" type="Control" parent="Margin/Columns/Center/Projection/Window" node_paths=PackedStringArray("window", "hologram")]
+[node name="Labels" type="Control" parent="Panel/Margin/Columns/Center/Projection/Window" node_paths=PackedStringArray("window", "hologram")]
 unique_name_in_owner = true
 clip_contents = true
 layout_mode = 1
@@ -190,38 +200,39 @@ script = ExtResource("4")
 window = NodePath("..")
 hologram = NodePath("../View/HologramView")
 
-[node name="Torch" type="MarginContainer" parent="Margin/Columns/Center"]
+[node name="Torch" type="MarginContainer" parent="Panel/Margin/Columns/Center"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("11")
 title = "Welding torch"
+bend = Vector2(0, 13)
 accent = Color(1, 0.74, 0.32, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Center/Torch"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Center/Torch"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 7
 
-[node name="Screen" type="MarginContainer" parent="Margin/Columns/Center/Torch/Column"]
+[node name="Screen" type="MarginContainer" parent="Panel/Margin/Columns/Center/Torch/Column"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("12")
 tint = Color(1, 0.74, 0.32, 1)
 padding = 11
 
-[node name="WeldBar" type="Control" parent="Margin/Columns/Center/Torch/Column/Screen"]
+[node name="WeldBar" type="Control" parent="Panel/Margin/Columns/Center/Torch/Column/Screen"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("2")
 
-[node name="Row" type="HBoxContainer" parent="Margin/Columns/Center/Torch/Column"]
+[node name="Row" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Torch/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Working" type="Control" parent="Margin/Columns/Center/Torch/Column/Row"]
+[node name="Working" type="Control" parent="Panel/Margin/Columns/Center/Torch/Column/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -229,48 +240,50 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Working on"
 
-[node name="Weld" type="BaseButton" parent="Margin/Columns/Center/Torch/Column/Row"]
+[node name="Weld" type="BaseButton" parent="Panel/Margin/Columns/Center/Torch/Column/Row"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(190, 38)
 layout_mode = 2
 script = ExtResource("13")
 caption = "Weld"
+action = &"weld"
 key = "Space"
 tint = Color(1, 0.74, 0.32, 1)
 centered = true
 
-[node name="Right" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Right" type="VBoxContainer" parent="Panel/Margin/Columns"]
 custom_minimum_size = Vector2(370, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Engines" type="MarginContainer" parent="Margin/Columns/Right"]
+[node name="Engines" type="MarginContainer" parent="Panel/Margin/Columns/Right"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("11")
 title = "Engines"
+bend = Vector2(-15, 0)
 accent = Color(1, 0.74, 0.32, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Right/Engines"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Right/Engines"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 alignment = 1
 
-[node name="Pair" type="HBoxContainer" parent="Margin/Columns/Right/Engines/Column"]
+[node name="Pair" type="HBoxContainer" parent="Panel/Margin/Columns/Right/Engines/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="PortSide" type="VBoxContainer" parent="Margin/Columns/Right/Engines/Column/Pair"]
+[node name="PortSide" type="VBoxContainer" parent="Panel/Margin/Columns/Right/Engines/Column/Pair"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="PortLamp" type="Control" parent="Margin/Columns/Right/Engines/Column/Pair/PortSide"]
+[node name="PortLamp" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/PortSide"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -278,7 +291,7 @@ mouse_filter = 2
 script = ExtResource("16")
 label = "Port engine"
 
-[node name="PortHeat" type="Control" parent="Margin/Columns/Right/Engines/Column/Pair/PortSide"]
+[node name="PortHeat" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/PortSide"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 160)
 layout_mode = 2
@@ -291,37 +304,38 @@ danger_above = 80.0
 color = Color(1, 0.76, 0.3, 1)
 numbers = 3
 
-[node name="PortCondition" type="Control" parent="Margin/Columns/Right/Engines/Column/Pair/PortSide"]
+[node name="PortCondition" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/PortSide"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("17")
 label = "Condition"
 
-[node name="PortTrend" type="Control" parent="Margin/Columns/Right/Engines/Column/Pair/PortSide"]
+[node name="PortTrend" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/PortSide"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("17")
 label = "Trend"
 
-[node name="VentPort" type="BaseButton" parent="Margin/Columns/Right/Engines/Column/Pair/PortSide"]
+[node name="VentPort" type="BaseButton" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/PortSide"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 script = ExtResource("13")
 caption = "Vent port"
+action = &"vent_port"
 key = "Q"
 tint = Color(0.45, 0.85, 1, 1)
 centered = true
 
-[node name="StarboardSide" type="VBoxContainer" parent="Margin/Columns/Right/Engines/Column/Pair"]
+[node name="StarboardSide" type="VBoxContainer" parent="Panel/Margin/Columns/Right/Engines/Column/Pair"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="StarboardLamp" type="Control" parent="Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
+[node name="StarboardLamp" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 4
@@ -329,7 +343,7 @@ mouse_filter = 2
 script = ExtResource("16")
 label = "Starboard engine"
 
-[node name="StarboardHeat" type="Control" parent="Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
+[node name="StarboardHeat" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(150, 160)
 layout_mode = 2
@@ -342,31 +356,32 @@ danger_above = 80.0
 color = Color(1, 0.76, 0.3, 1)
 numbers = 3
 
-[node name="StarboardCondition" type="Control" parent="Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
+[node name="StarboardCondition" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("17")
 label = "Condition"
 
-[node name="StarboardTrend" type="Control" parent="Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
+[node name="StarboardTrend" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("17")
 label = "Trend"
 
-[node name="VentStarboard" type="BaseButton" parent="Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
+[node name="VentStarboard" type="BaseButton" parent="Panel/Margin/Columns/Right/Engines/Column/Pair/StarboardSide"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 script = ExtResource("13")
 caption = "Vent starboard"
+action = &"vent_starboard"
 key = "E"
 tint = Color(0.45, 0.85, 1, 1)
 centered = true
 
-[node name="Coolant" type="Control" parent="Margin/Columns/Right/Engines/Column"]
+[node name="Coolant" type="Control" parent="Panel/Margin/Columns/Right/Engines/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -375,34 +390,36 @@ label = "Coolant tank"
 color = Color(0.45, 0.85, 1, 1)
 danger_below = 15.0
 
-[node name="Restart" type="BaseButton" parent="Margin/Columns/Right/Engines/Column"]
+[node name="Restart" type="BaseButton" parent="Panel/Margin/Columns/Right/Engines/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 script = ExtResource("13")
 caption = "Both engines running"
+action = &"restart_engines"
 key = "R"
 tint = Color(0.42, 0.9, 0.6, 1)
 centered = true
 
-[node name="Helm" type="MarginContainer" parent="Margin/Columns/Right"]
+[node name="Helm" type="MarginContainer" parent="Panel/Margin/Columns/Right"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("11")
 title = "What the pilot is doing"
+bend = Vector2(-15, 13)
 accent = Color(0.36, 0.78, 0.98, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Right/Helm"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Right/Helm"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Bars" type="HBoxContainer" parent="Margin/Columns/Right/Helm/Column"]
+[node name="Bars" type="HBoxContainer" parent="Panel/Margin/Columns/Right/Helm/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="Throttle" type="Control" parent="Margin/Columns/Right/Helm/Column/Bars"]
+[node name="Throttle" type="Control" parent="Panel/Margin/Columns/Right/Helm/Column/Bars"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -410,7 +427,7 @@ mouse_filter = 2
 script = ExtResource("15")
 label = "Throttle"
 
-[node name="Thrust" type="Control" parent="Margin/Columns/Right/Helm/Column/Bars"]
+[node name="Thrust" type="Control" parent="Panel/Margin/Columns/Right/Helm/Column/Bars"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -420,12 +437,12 @@ label = "Thrust left"
 color = Color(0.42, 0.9, 0.6, 1)
 danger_below = 60.0
 
-[node name="Lamps" type="HBoxContainer" parent="Margin/Columns/Right/Helm/Column"]
+[node name="Lamps" type="HBoxContainer" parent="Panel/Margin/Columns/Right/Helm/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="Boosting" type="Control" parent="Margin/Columns/Right/Helm/Column/Lamps"]
+[node name="Boosting" type="Control" parent="Panel/Margin/Columns/Right/Helm/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -434,7 +451,7 @@ script = ExtResource("16")
 label = "Boosting"
 color = Color(1, 0.76, 0.3, 1)
 
-[node name="CanBoost" type="Control" parent="Margin/Columns/Right/Helm/Column/Lamps"]
+[node name="CanBoost" type="Control" parent="Panel/Margin/Columns/Right/Helm/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3

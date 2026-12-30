@@ -102,6 +102,10 @@ func simulate(delta: float) -> void:
 		_crash(collision)
 
 
+func on_docked() -> void:
+	_crash_cooldown = 0.0
+
+
 ## Host only: nobody is steering any more. Without this the ship would speed up forever.
 func let_go() -> void:
 	turn = Vector3.ZERO

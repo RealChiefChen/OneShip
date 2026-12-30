@@ -176,7 +176,6 @@ func _draw() -> void:
 	var game := Game.current
 	if game == null or game.chart.point_count() == 0:
 		return
-	_taken.clear()
 	_draw_grid()
 	_draw_storms()
 	if _drawn_version != game.chart.version:
@@ -190,7 +189,6 @@ func _draw() -> void:
 			_ping_spots[number] = spot
 			_taken.append(Rect2(spot - Vector2(6, 11), Vector2(24, 22)))
 	_taken.append(Rect2(_spot_of(_ship_place()) - Vector2(9, 9), Vector2(18, 18)))
-	_taken.append(_card)
 	_draw_marks()
 	for number: int in _ping_spots:
 		PingAim.draw_mark(self, _ping_spots[number], number)
@@ -228,25 +226,27 @@ func _draw_grid() -> void:
 				ink.bar(Vector2(0, at), Vector2(size.x, at), tint)
 				words.append([Vector2(4.0, at - 3.0), _number(number)])
 	ink.put_on(self)
-	# The scale is at the lower right, and the middle of every side says which way that is. The
-	# numbers have to leave room for those.
+	# The scale is at the lower right, and the middle of every side says which way that is. All
+	# other text has to leave room for those.
 	var wide := step / pixel
-	var room: Array[Rect2] = [Rect2(size - Vector2(wide + 14.0, 26.0), Vector2(wide + 14.0, 26.0))]
+	_taken = [_card, Rect2(size - Vector2(wide + 14.0, 26.0), Vector2(wide + 14.0, 26.0))]
+	var sides: Array[Rect2] = []
 	for i in 4:
-		room.append(Rect2(size / 2.0 + Vector2.UP.rotated(i * PI / 2.0) * (size / 2.0 - Vector2(16, 9)) - Vector2(16, 9), Vector2(32, 18)))
-	room.append(_card)
+		sides.append(Rect2(size / 2.0 + Vector2.UP.rotated(i * PI / 2.0) * (size / 2.0 - Vector2(16, 9)) - Vector2(16, 9), Vector2(32, 18)))
+	_taken.append_array(sides)
+	var numbers := _taken.duplicate()
 	for word in words:
 		var box := Rect2(word[0] - Vector2(0, 9), font.get_string_size(word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10))
-		if not room.any(func(other: Rect2) -> bool: return other.intersects(box)):
+		if not numbers.any(func(other: Rect2) -> bool: return other.intersects(box)):
 			draw_string(font, word[0], word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(GRID, 0.50))
-			room.append(box)
+			numbers.append(box)
 	var end := Vector2(size.x - 10.0, size.y - 9.0)
 	draw_line(end - Vector2(wide, 0), end, Color(0.88, 0.96, 0.92), 2.0)
 	for x: float in [0.0, wide]:
 		draw_line(end - Vector2(x, 4), end - Vector2(x, -1), Color(0.88, 0.96, 0.92), 1.5)
 	draw_string(font, end - Vector2(wide, 6), "%s km" % _number(step), HORIZONTAL_ALIGNMENT_CENTER, wide, 11, Color(0.88, 0.96, 0.92))
 	for i in 4:
-		draw_string(font, room[i + 1].position + Vector2(-4, 13), "%03d" % (i * 90), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color(GRID, 0.85))
+		draw_string(font, sides[i].position + Vector2(-4, 13), "%03d" % (i * 90), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color(GRID, 0.85))
 
 
 ## Ion storms, where they cut through the height that the ship is at.
@@ -340,6 +340,7 @@ func _draw_marks() -> void:
 			SensorScope.draw_symbol(self, symbol, spot, Color(_tint_of(mark), 1.0 if mark.visited or is_small else 0.62))
 			if mark.visited:  # a line below says that the ship has been there
 				draw_line(spot + Vector2(-6, 10), spot + Vector2(6, 10), _tint_of(mark), 1.5)
+			_taken.append(Rect2(spot - Vector2(8, 8), Vector2(16, 16)))
 		names.append([key, mark, spot])
 	var hovered: Variant = _nearest(_mark_spots, _mouse)
 	names.sort_custom(func(a: Array, b: Array) -> bool: return a[1].kind < b[1].kind)

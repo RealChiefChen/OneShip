@@ -85,6 +85,7 @@ var _scenes := {}  # key -> PackedScene
 @onready var chart: Chart = $Chart
 @onready var bolts: Bolts = $Bolts
 @onready var effects: Effects = $Effects
+@onready var storm_particles: StormParticles = $StormParticles
 @onready var hud: Hud = $Hud
 @onready var _entity_root: Node3D = $Entities
 @onready var _station_root: Control = $Stations/Root
@@ -210,6 +211,7 @@ func _stay_in_the_middle() -> void:
 		item.shift(by)
 	bolts.shift(by)
 	effects.shift(by)
+	storm_particles.shift(by)
 
 
 ## The mission clock: the moment where everything is that the host works out, or that the others

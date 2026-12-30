@@ -95,6 +95,16 @@ func drift(i: int) -> Vector3:
 	return Vector3(drifts[i * 4], drifts[i * 4 + 1], drifts[i * 4 + 2])
 
 
+## How the closest storm drifts. There has to be one.
+func closest_drift() -> Vector3:
+	var all := ways()
+	var closest := 0
+	for i in all.size():
+		if all[i].length() < all[closest].length():
+			closest = i
+	return drift(closest)
+
+
 func _here() -> Vector3i:
 	var game := Game.current
 	return game.universe.place_of(game.ship.global_position).cell

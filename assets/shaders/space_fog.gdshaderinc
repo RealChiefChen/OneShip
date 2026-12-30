@@ -1,8 +1,8 @@
 // The fog around the ship, drawn over the finished 3D picture.
 //
-// Everything within FOG_START is left alone. Beyond it things fade away, and past
-// FOG_END only the fog itself is left: no asteroids, no gate, not even stars. The
-// distances are in fog.gdshaderinc.
+// Everything within FOG_START is left alone. Beyond it things get blurry and fade away little
+// by little, and past FOG_END only the fog itself is left: no asteroids, no gate, not even
+// stars. The distances are in fog.gdshaderinc.
 //
 // There are two versions of this, see space_fog.gdshader and space_fog_simple.gdshader.
 // To use it, put world/space_fog.tscn inside a camera.
@@ -29,7 +29,7 @@ varying vec3 clouds;
 varying vec2 ray;
 
 #ifdef FIND_THINGS
-// Radius of the blur, as a share of the picture's height.
+// Radius of the blur at its largest, as a share of the picture's height.
 uniform float blur_size : hint_range(0.0, 0.1) = 0.034;
 // Where there are solid things: the middle of a ball around each of them, and its radius.
 // world/space_fog.gd takes care of this.
@@ -39,9 +39,6 @@ uniform int thing_count = -1;
 
 // Above zero where there may be something in the fog.
 varying float occupied;
-
-// The blur starts to mix in things from here on, so that there is no hard edge.
-#define BLUR_START (FOG_START * 0.96)
 
 // The mesh in world/space_fog.tscn is a grid of this many cells.
 const vec2 CELLS = vec2(96.0, 54.0);
@@ -56,7 +53,7 @@ bool is_occupied(vec3 camera, vec3 dir, vec2 slope) {
 		vec3 way = things[i].xyz - camera;
 		float away = length(way);
 		float size = things[i].w;
-		if (away + size > BLUR_START && away - size < FOG_END) {
+		if (away + size > FOG_START && away - size < FOG_END) {
 			// Is the angle to its middle smaller than how big it looks, plus the reach?
 			float size_sin = min(size / away, 1.0);
 			float size_cos = sqrt(1.0 - size_sin * size_sin);

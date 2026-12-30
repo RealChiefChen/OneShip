@@ -3,15 +3,15 @@ extends Control
 ##
 ##   top       compass, with a mark for each course
 ##   left      speed, right throttle
-##   middle    where the mini gun points, and a ladder that shows which way is up
+##   middle    where the mini gun points, a ladder that shows which way is up,
+##             and the stick
 ##   bottom    how hard the ship accelerates, the boost, and the distance to go
 ##
 ## Sizes are for a screen 720 pixels high; everything is scaled from the middle,
 ## so that it stays inside the pane of glass in the cockpit.
 
 const INK := Color(0.45, 1.0, 0.58)
-## Around the middle, for how far the jump drive is charged.
-const CHARGE_RADIUS := 58.0
+const STICK_RADIUS := 46.0
 const LEFT := -134.0
 const RIGHT := 134.0
 const TOP := -118.0
@@ -54,6 +54,7 @@ func _scale() -> Vector2:
 ## The parts that never move.
 func _draw_frame(layer: Layer) -> void:
 	var ink := Ink.new()
+	ink.arc(Vector2.ZERO, STICK_RADIUS, 0.0, TAU, 64, Color(INK, 0.24))
 	ink.path(PackedVector2Array([Vector2(-5, TOP + 29), Vector2(0, TOP + 22), Vector2(5, TOP + 29)]), INK, 1.5)
 	for x: float in [LEFT, RIGHT - 38.0]:
 		ink.rect(Rect2(x, -11, 38, 22), Color(0.0, 0.05, 0.03, 0.45))
@@ -73,6 +74,7 @@ func _draw() -> void:
 	_draw_compass(ship, view)
 	_draw_tape(LEFT, ship.velocity.length(), 1.1, 10, "M/S", 0.0, INF)
 	_draw_tape(RIGHT, _station.throttle * 100.0, 0.75, 20, "THR %", -100.0, 100.0)
+	_draw_stick()
 	_draw_gun(ship)
 	_draw_notes(ship)
 	_draw_charge()
@@ -151,6 +153,15 @@ func _draw_tape(x: float, value: float, spacing: float, every: int, unit: String
 	_write(unit, Vector2(from + 19.0, TOP + 52), 11, HORIZONTAL_ALIGNMENT_CENTER, 0.75)
 
 
+func _draw_stick() -> void:
+	var hand: Vector2 = _station.hand * STICK_RADIUS
+	if hand.length() > STICK_RADIUS * 0.03:
+		var out := hand.normalized()
+		if hand.length() > 14.0:
+			draw_line(out * 12.0, hand - out * 4.0, Color(INK, 0.55), 1.5, true)
+		draw_arc(hand, 4.0, 0.0, TAU, 17, INK, 2.0, true)
+
+
 func _draw_gun(ship: PlayerShip) -> void:
 	var ink := 1.0 if not ship.minigun.firing or fmod(Time.get_ticks_msec() / 1000.0, 0.16) < 0.08 else 0.45
 	Console.dot(self, Vector2.ZERO, 1.2, Color(INK, ink))
@@ -179,10 +190,10 @@ func _draw_charge() -> void:
 	var mission := Game.current.mission
 	if mission.phase == Mission.Phase.CHARGE or mission.phase == Mission.Phase.JUMP:
 		var cyan := TargetMarkers.NAV
-		draw_arc(Vector2.ZERO, CHARGE_RADIUS, -PI / 2.0, -PI / 2.0 + TAU, 64, Color(cyan, 0.2), 5.0, true)
-		draw_arc(Vector2.ZERO, CHARGE_RADIUS, -PI / 2.0, -PI / 2.0 + TAU * mission.charge, 64, cyan, 5.0, true)
+		draw_arc(Vector2.ZERO, STICK_RADIUS + 12.0, -PI / 2.0, -PI / 2.0 + TAU, 64, Color(cyan, 0.2), 5.0, true)
+		draw_arc(Vector2.ZERO, STICK_RADIUS + 12.0, -PI / 2.0, -PI / 2.0 + TAU * mission.charge, 64, cyan, 5.0, true)
 		var text := "JUMPING" if mission.phase == Mission.Phase.JUMP else "JUMP DRIVE %d%%" % floori(mission.charge * 100.0)
-		_write(text, Vector2(0, -CHARGE_RADIUS - 12.0), 15, HORIZONTAL_ALIGNMENT_CENTER, 1.0, cyan)
+		_write(text, Vector2(0, -STICK_RADIUS - 24.0), 15, HORIZONTAL_ALIGNMENT_CENTER, 1.0, cyan)
 
 
 func _write(text: String, at: Vector2, font_size: int, side: HorizontalAlignment, ink := 1.0, tint := INK) -> void:

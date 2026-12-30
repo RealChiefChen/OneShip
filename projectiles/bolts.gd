@@ -45,6 +45,13 @@ var _query := PhysicsRayQueryParameters3D.new()
 ## and hits as [id, spark, place].
 var _new_shots: Array[Array] = []
 var _new_hits: Array[Array] = []
+## Host only: what was in the last message, and how many physics steps ago that was. It is
+## told once more, because a message can get lost.
+var _told_shots: Array[Array] = []
+var _told_hits: Array[Array] = []
+var _steps_ago := 0
+## Everyone else: the last shot that they have heard of.
+var _newest := -1
 ## Whether there are other shots than the last time they were drawn.
 var _changed := true
 
@@ -65,6 +72,7 @@ func fire(from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> v
 
 func clear() -> void:
 	_bolts.clear()
+	forget_news()
 	_changed = true
 
 
@@ -99,60 +107,88 @@ func _add(id: int, from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: fl
 	return true
 
 
+## Does nothing if that shot is not flying any more.
 func _hit(id: int, at: Vector3, spark: Spark) -> void:
 	for i in _bolts.size():
 		if _bolts[i].id == id:
 			_bolts.remove_at(i)
 			_changed = true
-			break
-	Game.current.effects.show_spark(at, SPARKS[spark])
+			Game.current.effects.show_spark(at, SPARKS[spark])
+			return
 
 
 # --------------------------------------------------------------------- network
 
 func has_news() -> bool:
-	return not _new_shots.is_empty() or not _new_hits.is_empty()
+	return not (_new_shots.is_empty() and _new_hits.is_empty() and _told_shots.is_empty() and _told_hits.is_empty())
 
 
 func forget_news() -> void:
-	_new_shots.clear()
-	_new_hits.clear()
+	_new_shots = []
+	_new_hits = []
+	_told_shots = []
+	_told_hits = []
 
 
-## Host only: adds the shots and hits since the last time.
+## Host only: adds the shots and hits since the last message, after the ones that were in it.
 func write_news(news: Message) -> void:
-	news.put_u8(_new_shots.size())
-	for shot in _new_shots:
-		news.put_u16(shot[0])
-		news.put_u8(shot[1])
-		news.put_rough_place(shot[2])
-		news.put_vector(shot[3])
-	news.put_u8(_new_hits.size())
-	for hit in _new_hits:
-		news.put_u16(hit[0])
-		news.put_u8(hit[1])
-		news.put_rough_place(hit[2])
-	forget_news()
+	news.put_u8(int(has_news()))
+	if has_news():
+		news.put_u8(mini(_steps_ago, 255))
+		for shots: Array[Array] in [_told_shots, _new_shots]:
+			news.put_u8(shots.size())
+			for shot in shots:
+				news.put_u16(shot[0])
+				news.put_u8(shot[1])
+				news.put_rough_place(shot[2])
+				news.put_vector(shot[3])
+		for hits: Array[Array] in [_told_hits, _new_hits]:
+			news.put_u8(hits.size())
+			for hit in hits:
+				news.put_u16(hit[0])
+				news.put_u8(hit[1])
+				news.put_rough_place(hit[2])
+	_told_shots = _new_shots
+	_told_hits = _new_hits
+	_new_shots = []
+	_new_hits = []
+	_steps_ago = 0
 
 
 ## Everyone else.
 func read_news(news: Message) -> void:
+	if news.get_u8() == 0:
+		return
 	var universe := Game.current.universe
-	for i in news.get_u8():
-		var id := news.get_u16()
-		var kind := news.get_u8() as Kind
-		var from := universe.to_scene(news.get_rough_place(universe.origin))
-		_add(id, from, news.get_vector(), kind, 0.0)
-	for i in news.get_u8():
-		var id := news.get_u16()
-		var spark := news.get_u8() as Spark
-		_hit(id, universe.to_scene(news.get_rough_place(universe.origin)), spark)
+	# The shots from last time have already been flying for a moment.
+	for late: float in [news.get_u8() / float(Engine.physics_ticks_per_second), 0.0]:
+		for i in news.get_u8():
+			var id := news.get_u16()
+			var kind := news.get_u8() as Kind
+			var from := universe.to_scene(news.get_rough_place(universe.origin))
+			var bolt_velocity := news.get_vector()
+			if _is_unknown(id):
+				_newest = id
+				if _add(id, from + bolt_velocity * late, bolt_velocity, kind, 0.0):
+					_bolts[-1].age = late
+	for twice in 2:
+		for i in news.get_u8():
+			var id := news.get_u16()
+			var spark := news.get_u8() as Spark
+			_hit(id, universe.to_scene(news.get_rough_place(universe.origin)), spark)
+
+
+## Every shot has the next number, and after 65535 they start over.
+func _is_unknown(id: int) -> bool:
+	var ahead := (id - _newest) & 0xFFFF
+	return _newest < 0 or (ahead > 0 and ahead < 0x8000)
 
 
 # ------------------------------------------------------------------ every frame
 
 ## Host only: moves every bolt and checks what it ran into.
 func _physics_process(delta: float) -> void:
+	_steps_ago += 1
 	if _bolts.is_empty():
 		return
 	var space := get_world_3d().direct_space_state

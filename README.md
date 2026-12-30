@@ -257,9 +257,10 @@ origin that it was measured from. See `offset_from()` in `world/universe.gd`.
 Whatever changes all the time goes into one small message: the shared values that have
 changed, new shots and hits, and where everything is. In a fight there are 30 of them a
 second, and 10 while nothing much happens. See `_send_update()` in `game/game.gd`. Such a
-message can get lost on the way, so a value that has changed is sent three times. Players
-send their controls the same way. `game/message.gd` packs all of it into as few bytes as
-possible. What is written there has to be read again in the same order.
+message can get lost on the way, so a value that has changed is sent three times, and shots
+and hits are sent twice. Players send their controls the same way. `game/message.gd` packs
+all of it into as few bytes as possible. What is written there has to be read again in the
+same order.
 
 If you change any function marked `@rpc`, a `synced()` list, what is written into a
 message, where the turrets can aim, or how the world is made from the seed, raise

@@ -123,6 +123,12 @@ func on_vacated(role: int) -> void:
 		torch = 1.0
 
 
+## This does not count as repaired by the crew.
+func on_docked() -> void:
+	sections.fill(100.0)
+	_done = true
+
+
 # ------------------------------------------------------------- simulation
 
 func simulate(delta: float) -> void:

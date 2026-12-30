@@ -240,7 +240,7 @@ cull_mask = 1048573
 environment = SubResource("Drawing")
 fov = 40.0
 near = 0.5
-far = 2200.0
+far = 1500.0
 
 [node name="OutlineView" parent="Margin/Columns/Center/Turret/Column/Row/Window/View/Camera" instance=ExtResource("7")]
 

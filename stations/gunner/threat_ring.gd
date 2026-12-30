@@ -47,8 +47,7 @@ func _draw() -> void:
 	var radius := minf(size.x, size.y) / 2.0 - 13.0
 
 	var into_ship := ship.global_transform.affine_inverse()
-	var aim := ship.global_basis.inverse() * ship.weapons.aim
-	var facing := atan2(aim.z, aim.x)
+	var facing := atan2(ship.weapons.aim.z, ship.weapons.aim.x)
 	var half := deg_to_rad(maxf(camera.fov, 10.0)) / 2.0
 	var wedge := PackedVector2Array([middle])
 	for i in 9:

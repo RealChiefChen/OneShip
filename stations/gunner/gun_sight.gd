@@ -51,9 +51,8 @@ func _draw() -> void:
 		return
 	var ship := Game.current.ship
 	var weapons := ship.weapons
-	var local := ship.global_basis.inverse() * weapons.aim
-	var bearing := rad_to_deg(atan2(local.x, -local.z))
-	var elevation := rad_to_deg(asin(clampf(local.y, -1.0, 1.0)))
+	var bearing := rad_to_deg(atan2(weapons.aim.x, -weapons.aim.z))
+	var elevation := rad_to_deg(asin(clampf(weapons.aim.y, -1.0, 1.0)))
 	# First all lines and then all numbers, which is less work for the graphics card.
 	for pass_number in 3:
 		_draw_scale(bearing, true, pass_number)

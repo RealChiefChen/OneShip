@@ -10,8 +10,9 @@ extends Station
 ## the two, and clicking the window goes back to aiming. Every button also has a
 ## key, so there is no need to let go of the guns in a fight.
 ##
-## The window is steadied against the ship's own movement, so the Gunner's aim
-## stays put while the Pilot turns, until the ship gets in the way.
+## The turret is bolted to the ship, so up is always where the ship's back is. When the Pilot
+## turns, the guns turn along and the world moves past the window, not the ship. Whoever sits
+## down here goes on where the last Gunner was aiming.
 
 const WIDE_FOV := 40.0
 const ZOOM_FOV := 14.0
@@ -33,7 +34,7 @@ var _fire_key_held := false
 
 func setup() -> void:
 	_turret = ship.weapons.turret
-	_look_along(-ship.global_basis.z)
+	_look_along(ship.weapons.aim)
 	for facing in 4:
 		_shield_buttons[facing].pressed.connect(_strengthen.bind(facing))
 	%Balance.pressed.connect(_balance)
@@ -104,7 +105,7 @@ func _is_firing() -> bool:
 ## ship allows.
 func _switch_turret() -> void:
 	_turret = Weapons.BOTTOM if _turret == Weapons.TOP else Weapons.TOP
-	_look_along(ship.global_basis * ship.weapons.firing_arc(_turret).lifted_clear(_wanted() * ship.global_basis))
+	_look_along(ship.weapons.firing_arc(_turret).lifted_clear(_wanted()))
 	Sfx.play("turret", -3.0)
 
 
@@ -130,7 +131,8 @@ func _launch_torpedo() -> void:
 		Sfx.play("deny", -8.0)
 
 
-## Where the mouse is asking the turret to point.
+## Where the mouse is asking the turret to point. Like everything about its aim, this is seen
+## from the ship.
 func _wanted() -> Vector3:
 	return Basis.from_euler(Vector3(_pitch, _yaw, 0.0)) * Vector3.FORWARD
 
@@ -143,7 +145,7 @@ func _look_along(direction: Vector3) -> void:
 func update(delta: float, active: bool) -> void:
 	captures_mouse = aiming
 	var wanted := _wanted()
-	var direction := ship.weapons.reachable(wanted, _turret)
+	var direction := ship.weapons.firing_arc(_turret).nearest_clear(wanted)
 	if direction != wanted:
 		_look_along(direction)  # pushed along by the ship
 	var firing := active and _is_firing()
@@ -155,7 +157,7 @@ func update(delta: float, active: bool) -> void:
 	var zoomed: bool = active and (Input.is_action_pressed(&"zoom") or %Zoom.button_pressed)
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoomed else WIDE_FOV, 1.0 - exp(-14.0 * delta))
 	var body := ship.shown()
-	camera.global_transform = Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), body * Weapons.TURRETS[_turret])
+	camera.global_transform = body * Transform3D(Basis.from_euler(Vector3(_pitch, _yaw, 0.0)), Weapons.TURRETS[_turret])
 
 	%Fire.lit = firing and not ship.weapons.overheated
 	%Zoom.lit = zoomed
@@ -166,7 +168,6 @@ func update(delta: float, active: bool) -> void:
 func read_instruments() -> void:
 	var shields := ship.shields
 	var weapons := ship.weapons
-	var direction := weapons.aim
 	for facing in 4:
 		var button := _shield_buttons[facing]
 		button.level = shields.charge[facing] / 160.0
@@ -196,12 +197,11 @@ func read_instruments() -> void:
 	%UsePanel.lit = not aiming
 
 	# Where the turret points, measured from the ship's nose.
-	var local := ship.global_basis.inverse() * direction
-	%Bearing.text = "%03d°" % posmod(roundi(rad_to_deg(atan2(local.x, -local.z))), 360)
-	%Elevation.text = "%+d°" % roundi(rad_to_deg(asin(clampf(local.y, -1.0, 1.0))))
+	%Bearing.text = "%03d°" % posmod(roundi(rad_to_deg(atan2(weapons.aim.x, -weapons.aim.z))), 360)
+	%Elevation.text = "%+d°" % roundi(rad_to_deg(asin(clampf(weapons.aim.y, -1.0, 1.0))))
 	%Mount.caption = "%s turret" % Weapons.TURRET_NAMES[_turret]
 	%Mount.lit = _turret == Weapons.BOTTOM
-	var target := _in_the_sights(direction)
+	var target := _in_the_sights()
 	%Target.text = ship.sensors.label_of(target) if target else "None"
 	%Target.color = OutlineView.color_of(target) if target else Console.BRIGHT
 	%Distance.text = "%d m" % roundi(target.distance_to_ship()) if target else "-"
@@ -209,7 +209,8 @@ func read_instruments() -> void:
 
 
 ## The scanned hostile closest to the middle of the window, if one is in view.
-func _in_the_sights(direction: Vector3) -> Contact:
+func _in_the_sights() -> Contact:
+	var direction := -camera.global_basis.z
 	var best: Contact = null
 	var best_angle := deg_to_rad(camera.fov * 0.6)
 	for contact in game.hostiles():

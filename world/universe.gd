@@ -53,6 +53,8 @@ const STATION_CHANCE := 0.7
 const PODS := 4
 const POD_FIELD := 4
 
+## How far the Pilot can see at best, in meters. The same as FOG_END in fog.gdshaderinc.
+const FOG_END := 2000.0
 ## Nothing that is farther away than this can be seen through the fog, not even the far end
 ## of a space station, which is 500 m long. So nobody has to move it.
 const SIGHT := 2550.0
@@ -98,8 +100,10 @@ var _painted_at: Place
 var _clouds_at: Place
 ## The colors that the background has now. See _paint().
 var _background: Array[Color] = []
-## How far one can see right now, as a share of what is normal. See fog.gdshaderinc.
+## How far the Pilot can see right now, as a share of what is normal. See fog.gdshaderinc.
 var visibility := 1.0
+## The same for the view that is open on this screen. This is what the shaders know.
+var _shown_visibility := 1.0
 ## How much of a storm is in the colors, how bright the lightning is, how many times it still
 ## flickers and when it does so next.
 var _painted_storm := 0.0
@@ -699,6 +703,20 @@ func _mix(material: ShaderMaterial, colors: Array[Color], to_sun: Vector3) -> vo
 	material.set_shader_parameter(&"sun_direction", to_sun)
 
 
+## Tells all shaders how far one can see in the view that is open. Whatever happens to the
+## Pilot's visibility, the Gunner's is always the same part of it. See OutlineView.
+func show_visibility() -> void:
+	var shown := visibility * (OutlineView.REACH if OutlineView.camera else 1.0)
+	if shown != _shown_visibility:
+		_shown_visibility = shown
+		RenderingServer.global_shader_parameter_set(&"visibility", shown)
+
+
+## How far one can see in the view that is open, in meters.
+func sight() -> float:
+	return FOG_END * _shown_visibility
+
+
 ## In an ion storm the fog closes in, changes its colors and is full of lightning.
 func _follow_storm(here: Place, delta: float) -> void:
 	var game := Game.current
@@ -706,9 +724,8 @@ func _follow_storm(here: Place, delta: float) -> void:
 	var clear := lerpf(1.0, IonStorms.VISIBILITY, storm)
 	if game.mission.is_docked():
 		clear = maxf(clear, DOCKED_VISIBILITY)
-	if clear != visibility:
-		visibility = clear
-		RenderingServer.global_shader_parameter_set(&"visibility", visibility)
+	visibility = clear
+	show_visibility()
 	if absf(storm - _painted_storm) > 0.03 or (storm != _painted_storm and storm == roundf(storm)):
 		_paint(here)
 

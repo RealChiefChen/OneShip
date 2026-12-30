@@ -4,7 +4,8 @@
 // space_fog.gdshader.
 
 // How far one can see, as a share of what is normal. That is 1, but a lot less inside of an
-// ion storm. world/universe.gd sets it for all shaders at once.
+// ion storm, and always less in the Gunner's window than for the Pilot. world/universe.gd sets
+// it for all shaders at once.
 global uniform float visibility;
 
 #define FOG_START (1000.0 * visibility)  // meters from the ship: clear up to here

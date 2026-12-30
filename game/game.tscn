@@ -14,6 +14,7 @@
 [ext_resource type="Script" path="res://world/sun.gd" id="11"]
 [ext_resource type="Script" path="res://world/ion_storms.gd" id="12"]
 [ext_resource type="Script" path="res://game/encounters.gd" id="13"]
+[ext_resource type="Shader" path="res://assets/shaders/bolt.gdshader" id="14"]
 
 [sub_resource type="ShaderMaterial" id="DustMaterial"]
 shader = ExtResource("10")
@@ -27,12 +28,8 @@ shader_parameter/color = Color(0.62, 0.74, 0.88, 1)
 transform_format = 1
 mesh = SubResource("DustMesh")
 
-[sub_resource type="StandardMaterial3D" id="BoltMaterial"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
-albedo_color = Color(2.2, 2.2, 2.2, 1)
+[sub_resource type="ShaderMaterial" id="BoltMaterial"]
+shader = ExtResource("14")
 
 [sub_resource type="BoxMesh" id="BoltMesh"]
 material = SubResource("BoltMaterial")

@@ -22,3 +22,6 @@ display_name = "Kraken"
 description = "Leave it alone and it will do the same."
 reach = 1000.0
 marker_size = 120.0
+spine_from = Vector3(0, 0, -420)
+spine_to = Vector3(0, 0, 540)
+girth = 130.0

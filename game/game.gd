@@ -82,6 +82,7 @@ var _scenes := {}  # key -> PackedScene
 @onready var mission: Mission = $Mission
 @onready var storms: IonStorms = $IonStorms
 @onready var encounters: Encounters = $Encounters
+@onready var chart: Chart = $Chart
 @onready var bolts: Bolts = $Bolts
 @onready var effects: Effects = $Effects
 @onready var hud: Hud = $Hud
@@ -171,6 +172,7 @@ func _physics_process(delta: float) -> void:
 	universe.simulate(delta)
 	storms.simulate(delta)
 	encounters.simulate(delta)
+	chart.simulate(delta)
 	_send_update()
 
 
@@ -346,6 +348,7 @@ func _loaded() -> void:
 		"facing": ship.global_basis,
 		"entities": entities,
 		"systems": systems.data_array,
+		"chart": chart.pack(),
 	})
 	_players_ready.append(id)
 
@@ -358,6 +361,7 @@ func _receive_world(world: Dictionary) -> void:
 	_time = world.time
 	_newest_time = world.time
 	_shared.read(Message.from(world.systems))
+	chart.unpack(world.chart)
 	arrive(world.arrivals, world.cell, world.inside, world.facing)
 	for item: Array in world.entities:
 		_spawn.callv(item)

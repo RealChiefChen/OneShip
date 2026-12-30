@@ -16,6 +16,8 @@ const RISE := 0.65
 const GRID := Color(0.45, 0.89, 0.62)
 const SWEEP_TIME := 4.0
 
+static var _circle := PackedVector2Array()
+
 var selected := 0
 
 var _spots := {}  # contact id -> where it was drawn
@@ -81,6 +83,44 @@ static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Colo
 			canvas.draw_rect(Rect2(at - Vector2(4.5, 4.5), Vector2(9, 9)), tint)
 		_:
 			Console.dot(canvas, at, 4.0, tint)
+
+
+## The edge of a round screen with a radius of one.
+static func round_screen() -> PackedVector2Array:
+	if _circle.is_empty():
+		for step in 48:
+			_circle.append(Vector2.from_angle(TAU * step / 48.0))
+	return _circle
+
+
+## Draws something that is far too large for a symbol on a round screen that shows what is within
+## `range_shown` meters. Until it has been scanned it is only a blur, as long and as wide as its
+## echo. `onto_screen` puts a circle with a radius of one where the screen is.
+static func draw_shape(canvas: CanvasItem, contact: Contact, into_ship: Transform3D, range_shown: float, onto_screen: Transform2D, tint: Color) -> void:
+	if not Game.current.ship.sensors.is_identified(contact):
+		var seen := into_ship * contact.body.global_transform
+		var from := seen * contact.spine_from / range_shown
+		var to := seen * contact.spine_to / range_shown
+		var ink := Ink.new()
+		for share: float in [1.0, 0.72, 0.44]:
+			var points := PackedVector2Array()
+			for step in 12:
+				var out := Vector2.from_angle(TAU * step / 12.0) * contact.girth * share / range_shown
+				points.append(Vector2(from.x, from.z) + out)
+				points.append(Vector2(to.x, to.z) + out)
+			for part in Geometry2D.intersect_polygons(Geometry2D.convex_hull(points), round_screen()):
+				ink.shape(onto_screen * part, Color(tint, 0.16))
+		ink.put_on(canvas)
+	elif contact.body is Titan:
+		var hull := (contact.body as Titan).on_screen(into_ship, range_shown)
+		if hull.size() > 2:
+			Console.area(canvas, onto_screen * hull, tint)
+	elif contact.body is Kraken:
+		var parts := (contact.body as Kraken).on_screen(into_ship, range_shown)
+		if parts[0].size() > 2:
+			Console.area(canvas, onto_screen * parts[0], tint)
+		for arm in parts.slice(1):
+			canvas.draw_polyline(onto_screen * arm, Color(tint, 0.6), 1.5, true)
 
 
 ## A hit on the ship puts static on the display for a moment.
@@ -185,11 +225,9 @@ func _draw() -> void:
 			continue
 		if contact.is_beacon() and not sensors.is_identified(contact):
 			continue  # its position is what the scan is for
-		if contact.body is Titan:  # far too large for a symbol
-			var hull := (contact.body as Titan).on_screen(into_ship, _reach)
-			if hull.size() > 2:
-				Console.area(self, Transform2D(Vector2(radius, 0), Vector2(0, radius * TILT), middle) * hull, color_of(contact))
-		var local := into_ship * contact.position / _reach
+		if contact.is_huge():
+			draw_shape(self, contact, into_ship, _reach, Transform2D(Vector2(radius, 0), Vector2(0, radius * TILT), middle), color_of(contact))
+		var local := into_ship * sensors.whereabouts(contact) / _reach
 		var flat := Vector2(local.x, local.z)
 		outside.append(flat.length() > 1.0)
 		if outside[-1]:
@@ -224,7 +262,7 @@ func _draw_marks(contact: Contact, spot: Vector2, is_outside: bool) -> void:
 	var tint := color_of(contact)
 	var marks: PackedStringArray = []
 	if is_outside:
-		marks.append("Out of range")
+		marks.append(Console.meters(contact.gap_to_ship()))
 	var for_helm := sensors.nav_targets.has(contact.id)
 	var for_gunner := sensors.fire_targets.has(contact.id)
 	if for_helm:

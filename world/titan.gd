@@ -52,7 +52,6 @@ const LOOK_AHEAD := 60.0
 
 static var _paints := {}
 static var _flames := {}
-static var _screen := PackedVector2Array()
 
 var _look_timer := 0.0
 
@@ -125,10 +124,7 @@ func on_screen(into_ship: Transform3D, range_shown: float) -> PackedVector2Array
 		var corner := HALF_OUTLINE[i if half else HALF_OUTLINE.size() * 2 - 1 - i] * (Vector3.ONE if half else Vector3(-1, 1, 1))
 		var at := into_ship * to_global(corner) / range_shown
 		corners.append(Vector2(at.x, at.z))
-	if _screen.is_empty():
-		for step in 48:
-			_screen.append(Vector2.from_angle(TAU * step / 48.0))
-	var parts := Geometry2D.intersect_polygons(corners, _screen)
+	var parts := Geometry2D.intersect_polygons(corners, SensorScope.round_screen())
 	return parts[0] if not parts.is_empty() else PackedVector2Array()
 
 

@@ -64,9 +64,10 @@ var shown_clock := 0.0
 
 var _wave_timer := FIRST_WAVE
 var _tidy_timer := 0.0
-## Where the jump leads, and which way the ship will be facing.
+## Where the jump leads, which way the ship will be facing, and what takes it there.
 var _target: Place
 var _target_facing := Basis.IDENTITY
+var _target_way := Chart.Way.START
 ## How the ship came in, as seen from the station.
 var _entry := Transform3D.IDENTITY
 var _entry_velocity := Vector3.ZERO
@@ -117,7 +118,7 @@ func begin() -> void:
 	var game := Game.current
 	game.universe.world_seed = Net.world_number()
 	var start := game.universe.start()
-	_arrive(start[0], start[1])
+	_arrive(start[0], start[1], Chart.Way.START)
 
 
 func simulate(delta: float) -> void:
@@ -129,7 +130,7 @@ func simulate(delta: float) -> void:
 		Phase.JUMP:
 			if clock >= JUMP_TIME:
 				jumps += 1
-				_arrive(_target, _target_facing)
+				_arrive(_target, _target_facing, _target_way)
 		Phase.DOCKING, Phase.DOCKED, Phase.LEAVING:
 			_stay_docked(delta)
 		_:
@@ -154,13 +155,14 @@ func _go_on_to(next: Phase) -> void:
 
 
 ## The ship appears somewhere, at rest.
-func _arrive(place: Place, facing: Basis) -> void:
+func _arrive(place: Place, facing: Basis, way: Chart.Way) -> void:
 	charge = 0.0
 	gate_id = 0
 	dock_id = 0
 	_wave_timer = FIRST_WAVE
 	_go_on_to(Phase.FLY)
 	Game.current.move_ship_to(place, facing)
+	Game.current.chart.arrive(place, way)
 	Game.current.encounters.start_over()
 
 
@@ -194,7 +196,9 @@ func _charge_drive(gate: Contact, delta: float) -> void:
 func _jump_through(gate: Contact) -> void:
 	var other := Game.current.universe.gate_beyond(gate.setup.region)
 	gate_id = gate.id
-	_jump(other.place.moved(other.facing.z * JumpGate.EXIT), Basis.looking_at(other.facing.z))
+	Game.current.chart.visit_gate(Game.current.universe.gate_in(gate.setup.region))
+	Game.current.chart.visit_gate(other)
+	_jump(other.place.moved(other.facing.z * JumpGate.EXIT), Basis.looking_at(other.facing.z), Chart.Way.GATE)
 
 
 ## The hyperdrive takes the ship this many kilometers the way its nose points. See
@@ -203,13 +207,14 @@ func hyperjump(kilometers: float) -> void:
 	var game := Game.current
 	var nose := -game.ship.global_basis.z
 	var there := game.universe.place_of(game.ship.global_position).moved(nose * kilometers * Place.KILOMETER)
-	_jump(game.universe.room_near(there), game.ship.global_basis)
+	_jump(game.universe.room_near(there), game.ship.global_basis, Chart.Way.HYPERDRIVE)
 
 
-func _jump(to: Place, facing: Basis) -> void:
+func _jump(to: Place, facing: Basis, way: Chart.Way) -> void:
 	charge = 1.0
 	_target = to
 	_target_facing = facing
+	_target_way = way
 	_go_on_to(Phase.JUMP)
 	Game.current.broadcast(Game.current, &"start_jump", [])
 
@@ -281,7 +286,11 @@ func _send_wave(types: Array) -> void:
 		return
 	var from := _side_to_attack_from()
 	for i in count:
-		var at := game.ship.global_position + from * randf_range(650.0, 800.0) + Vector3(randfn(0.0, 40.0), randfn(0.0, 25.0), randfn(0.0, 40.0))
+		var at := Vector3.ZERO
+		for attempt in 8:
+			at = game.ship.global_position + from * randf_range(650.0, 800.0) + Vector3(randfn(0.0, 40.0), randfn(0.0, 25.0), randfn(0.0, 40.0)) * (1.0 + attempt)
+			if game.universe.is_open(at, 15.0):
+				break
 		game.spawn(types[i % types.size()], Transform3D(Basis.looking_at(-from), at))
 
 

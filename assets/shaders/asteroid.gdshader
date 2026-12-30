@@ -4,6 +4,7 @@ shader_type spatial;
 //
 // How one of them turns follows from its size. There can be hundreds of asteroids, and not
 // every version of Godot has room for so many values that are different for each of them.
+// Large ones are left alone, because ships run into them exactly where they are.
 render_mode diffuse_burley;
 
 #include "res://assets/shaders/noise.gdshaderinc"
@@ -12,6 +13,8 @@ uniform vec3 color : source_color = vec3(0.50, 0.46, 0.43);
 
 // Sizes come in steps of one divided by this, in meters. The same as in asteroid.gd.
 const float STEPS = 64.0;
+// Nothing larger than this turns here. Also the same as in asteroid.gd.
+const float EXACT_RADIUS = 25.0;
 
 vec3 turned(vec3 v, vec3 axis, float s, float c) {
 	return v * c + cross(axis, v) * s + axis * dot(axis, v) * (1.0 - c);
@@ -27,10 +30,12 @@ void vertex() {
 	float speed = mix(0.02, 0.35, hash(vec3(number, 3.0, 0.0))) * 10.0 / max(radius, 6.0);
 	// TIME starts over every hour, so an hour has to be a whole number of turns.
 	float angle = TIME * max(round(speed * 3600.0 / TAU), 1.0) * TAU / 3600.0;
-	float s = sin(angle);
-	float c = cos(angle);
-	VERTEX = turned(VERTEX, axis, s, c);
-	NORMAL = turned(NORMAL, axis, s, c);
+	if (radius <= EXACT_RADIUS) {
+		float s = sin(angle);
+		float c = cos(angle);
+		VERTEX = turned(VERTEX, axis, s, c);
+		NORMAL = turned(NORMAL, axis, s, c);
+	}
 }
 
 void fragment() {

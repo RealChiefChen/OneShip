@@ -42,3 +42,6 @@ kind = 5
 display_name = "Titan"
 moves = false
 reach = 3050.0
+spine_from = Vector3(0, 195, -170)
+spine_to = Vector3(0, 195, -2800)
+girth = 200.0

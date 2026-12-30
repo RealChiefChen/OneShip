@@ -68,14 +68,17 @@ func update(delta: float, active: bool) -> void:
 
 # --------------------------------------------------------------- contacts
 
-## What the sensors can see: beacons first, then everything else. The nearest come first.
+## What the sensors can see: huge things first, then beacons, then everything else. The nearest
+## come first.
 func _visible_contacts() -> Array[Contact]:
 	var found := game.contacts().filter(func(c: Contact) -> bool:
 		return c.kind != Contact.Kind.FRIENDLY and ship.sensors.can_detect(c))
 	found.sort_custom(func(a: Contact, b: Contact) -> bool:
+		if a.is_huge() != b.is_huge():
+			return a.is_huge()
 		if a.is_beacon() != b.is_beacon():
 			return a.is_beacon()
-		return a.distance_to_ship() < b.distance_to_ship())
+		return a.gap_to_ship() < b.gap_to_ship())
 	return found
 
 
@@ -142,9 +145,18 @@ func read_instruments() -> void:
 		%ContactInfo.text = "Nothing in range. More power extends the sensors."
 	else:
 		%ContactName.text = sensors.label_of(contact)
-		%ContactInfo.text = contact.description if known else "Match the waves to scan it." + (" It takes twice as long in an ion storm." if game.storms.is_inside() else "")
+		%ContactInfo.text = contact.description if known else _how_to_scan(contact)
 	Console.color_text(%ContactName, SensorScope.color_of(contact) if contact else Console.BRIGHT)
 	_update_position(contact if located else null)
+
+
+func _how_to_scan(contact: Contact) -> String:
+	var text := "Match the waves to scan it."
+	if contact.is_huge():
+		text = "The echo is %.1f km long. " % (contact.length() / Place.KILOMETER) + text
+	if game.storms.is_inside():
+		text += " It takes twice as long in an ion storm."
+	return text
 
 
 ## Where the contact is, in the same terms as the scales in the Gunner's window.
@@ -153,9 +165,9 @@ func _update_position(contact: Contact) -> void:
 		for readout: Readout in [%Distance, %Closing, %Bearing, %Elevation]:
 			readout.text = "-"
 		return
-	var away := contact.position - ship.global_position
+	var away := ship.sensors.whereabouts(contact) - ship.global_position
 	var local := ship.global_basis.inverse() * away.normalized()
-	%Distance.text = Console.meters(contact.distance_to_ship())
+	%Distance.text = Console.meters(contact.gap_to_ship())
 	%Closing.text = "%d m/s" % roundi((ship.velocity - contact.velocity()).dot(away.normalized()))
 	%Bearing.text = "%03d°" % posmod(roundi(rad_to_deg(atan2(local.x, -local.z))), 360)
 	%Elevation.text = "%+d°" % roundi(rad_to_deg(asin(clampf(local.y, -1.0, 1.0))))

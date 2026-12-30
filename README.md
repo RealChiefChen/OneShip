@@ -37,8 +37,8 @@ They are on the home screen and in the menu (Esc). Every setting has a **Reset**
 that puts it back to its default, and a tip that shows up when the mouse rests on its name.
 
 - **General:** volume and mouse.
-- **Display:** window mode, monitor, V-Sync, frame rate limits, field of view, brightness,
-  a frame rate counter, the renderer and, on Linux, the display server.
+- **Display:** window mode, monitor, V-Sync, frame rate limits, brightness, a frame rate
+  counter, the renderer and, on Linux, the display server.
 - **Graphics:** one **Quality** level for all of it, or each part by itself: 3D resolution,
   smooth edges, shadows, fog, glow, model detail, effects, space dust, and how often the
   instruments are drawn again.

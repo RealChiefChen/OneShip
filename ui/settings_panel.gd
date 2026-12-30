@@ -48,7 +48,6 @@ func _add_display() -> void:
 			"The most pictures that are drawn in a second. A lower number keeps the computer cool and quiet.")
 	_add_choice(&"background_fps", "In the background", {0: "Not limited", 10: "10 per second", 30: "30 per second", 60: "60 per second"},
 			"The frame rate while you are using another window. The ship flies on all the same.")
-	_add_slider(&"fov", "Field of view", 70.0, 90.0, 1.0, "%d°", 1.0, "How much the Pilot sees at once, from top to bottom.")
 	_add_slider(&"brightness", "Brightness", 0.5, 1.6, 0.05, "%d%%", 100.0, "Of everything in space. The panels stay as they are.")
 	_add_check(&"show_fps", "Frame rate", "Show it in the corner", "How many pictures are drawn in a second, and how long the slowest of them took.")
 	_add_choice(&"renderer", "Renderer", _renderers(),

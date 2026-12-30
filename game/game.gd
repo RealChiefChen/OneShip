@@ -29,6 +29,7 @@ const ENTITY_SCENES := {
 	"supply_pod": "res://world/supply_pod.tscn",
 	"jump_gate": "res://world/jump_gate.tscn",
 	"space_station": "res://world/space_station.tscn",
+	"titan": "res://world/titan.tscn",
 }
 const DOCKING_VIEW := preload("res://ui/docking_view.tscn")
 const ARRIVAL_FLASH := Color(0.75, 0.9, 1.0)
@@ -52,6 +53,7 @@ var _entities := {}               # id -> Contact
 var _contacts: Array[Contact] = []
 var _hostiles: Array[Contact] = []
 var _moving: Array[Contact] = []
+var _drifting: Array[Contact] = []
 var _next_id := 1
 var _players_ready: Array[int] = []  # peers whose game scene has loaded
 var _holders := PackedInt32Array([0, 0, 0, 0, 0])
@@ -78,6 +80,7 @@ var _scenes := {}  # key -> PackedScene
 @onready var universe: Universe = $Universe
 @onready var mission: Mission = $Mission
 @onready var storms: IonStorms = $IonStorms
+@onready var encounters: Encounters = $Encounters
 @onready var bolts: Bolts = $Bolts
 @onready var effects: Effects = $Effects
 @onready var hud: Hud = $Hud
@@ -156,10 +159,13 @@ func _physics_process(delta: float) -> void:
 		item.remember()
 	_tick += 1
 	_time = float(_tick) / Engine.physics_ticks_per_second
+	for item in _drifting:
+		item.drift_to(_time)
 	ship.simulate(delta)
 	mission.simulate(delta)
 	universe.simulate(delta)
 	storms.simulate(delta)
+	encounters.simulate(delta)
 	_send_update()
 
 
@@ -169,6 +175,8 @@ func _process(delta: float) -> void:
 	if (_docking_view != null) != mission.is_docked():
 		_show_station()
 	if multiplayer.is_server():
+		for item in _drifting:
+			item.drift_to(shown_time())
 		return
 	# Follow the host's clock a little behind, correcting gently for drift.
 	_time += delta
@@ -178,6 +186,8 @@ func _process(delta: float) -> void:
 	ship.follow(_time)
 	for item in _moving:
 		item.follow(_time)
+	for item in _drifting:
+		item.drift_to(_time)
 	_stay_in_the_middle()
 
 
@@ -193,6 +203,12 @@ func _stay_in_the_middle() -> void:
 		item.shift(by)
 	bolts.shift(by)
 	effects.shift(by)
+
+
+## The mission clock: the moment where everything is that the host works out, or that the others
+## have received, in seconds since the mission began.
+func now() -> float:
+	return _time
 
 
 ## The moment that is on the screen, in seconds since the mission began. It is the same for
@@ -224,6 +240,7 @@ func _update_lists() -> void:
 	_contacts.assign(_entities.values())
 	_hostiles = _contacts.filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE)
 	_moving = _contacts.filter(func(c: Contact) -> bool: return c.moves)
+	_drifting = _contacts.filter(func(c: Contact) -> bool: return c.is_drifting())
 	_contacts.make_read_only()
 	_hostiles.make_read_only()
 
@@ -311,6 +328,7 @@ func _loaded() -> void:
 	_receive_world.rpc_id(id, {
 		"seed": universe.world_seed,
 		"broken": universe.broken,
+		"time": _time,
 		"arrivals": _arrivals,
 		"cell": place.cell,
 		"inside": place.inside,
@@ -326,6 +344,8 @@ func _loaded() -> void:
 func _receive_world(world: Dictionary) -> void:
 	universe.world_seed = world.seed
 	universe.broken = world.broken
+	_time = world.time
+	_newest_time = world.time
 	_shared.read(Message.from(world.systems))
 	arrive(world.arrivals, world.cell, world.inside, world.facing)
 	for item: Array in world.entities:
@@ -377,7 +397,7 @@ func _is_ship_steering() -> bool:
 
 ## Whether anything that moves is close enough to be seen.
 func _is_somebody_close() -> bool:
-	return _moving.any(func(c: Contact) -> bool: return c.distance_to_ship() < Universe.SIGHT)
+	return _moving.any(func(c: Contact) -> bool: return c.is_in_sight())
 
 
 ## Where the ship is, and everything that moves around it. What nobody can see is only
@@ -392,7 +412,7 @@ func _write_motion(news: Message, everything: bool) -> void:
 	news.put_vector(ship.velocity)
 	for item in _moving:
 		var offset := item.position - ship.global_position
-		if everything or offset.length() < Universe.SIGHT:
+		if everything or offset.length() < Universe.SIGHT + item.reach:
 			news.put_u16(item.id)
 			news.put_offset(offset)
 			news.put_rough_rotation(item.body.global_basis.get_rotation_quaternion())

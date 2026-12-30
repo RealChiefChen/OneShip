@@ -31,7 +31,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if contact.distance_to_ship() > Universe.SIGHT:
+	if not contact.is_in_sight():
 		return
 	_model.rotate_z(delta * 0.05)
 	var mission := Game.current.mission

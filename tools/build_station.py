@@ -442,17 +442,18 @@ def buoys():
 
 # ------------------------------------------------------------------------ writing
 
-def write_model(path, parts):
-    """Writes a binary glTF file with a node for each part."""
+def write_model(path, parts, paints=MATERIALS, title="SpaceStation", tool="tools/build_station.py", spots=()):
+    """Writes a binary glTF file with a node for each part. `spots` are empty nodes that only
+    mark a place: a name, where it is, which way it is turned and how large it is."""
     blob = bytearray()
-    names = list(MATERIALS)
+    names = list(paints)
     materials = []
-    for name, (color, metallic, roughness, light) in MATERIALS.items():
+    for name, (color, metallic, roughness, light) in paints.items():
         material = {"name": name, "pbrMetallicRoughness": {"baseColorFactor": [*color, 1.0], "metallicFactor": metallic, "roughnessFactor": roughness}}
         if light:
             material["emissiveFactor"] = list(light)
         materials.append(material)
-    doc = {"asset": {"version": "2.0", "generator": "tools/build_station.py"}, "scene": 0, "scenes": [{"name": "SpaceStation", "nodes": list(range(len(parts)))}],
+    doc = {"asset": {"version": "2.0", "generator": tool}, "scene": 0, "scenes": [{"name": title, "nodes": list(range(len(parts) + len(spots)))}],
            "nodes": [], "meshes": [], "accessors": [], "bufferViews": [], "materials": materials}
 
     def store(array, kind, number, target):
@@ -484,6 +485,8 @@ def write_model(path, parts):
         if np.any(part.origin):
             node["translation"] = part.origin.tolist()
         doc["nodes"].append(node)
+    for name, place, turn, size in spots:
+        doc["nodes"].append({"name": name, "translation": list(place), "rotation": list(turn), "scale": [size] * 3})
 
     while len(blob) % 4:
         blob.append(0)

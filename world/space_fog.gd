@@ -45,7 +45,7 @@ func _process(delta: float) -> void:
 func _find_things() -> PackedVector4Array:
 	var things := Game.current.universe.rock_balls()
 	for item in _contacts:
-		if item.position.distance_to(global_position) > Universe.SIGHT:
+		if item.position.distance_to(global_position) > Universe.SIGHT + item.reach:
 			continue
 		for part: MeshInstance3D in item.body.find_children("*", "MeshInstance3D", true, false):
 			if part.visible:

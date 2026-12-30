@@ -161,4 +161,6 @@ func _crash(collision: KinematicCollision3D) -> void:
 ## How fast something is that the ship has run into. What stands still, or is as small as an
 ## enemy, does not count.
 func _velocity_of(other: Object) -> Vector3:
-	return (other as Asteroid).velocity() if other is Asteroid else Vector3.ZERO
+	if other is Asteroid:
+		return (other as Asteroid).velocity()
+	return (other as Dock).contact.velocity() if other is Dock else Vector3.ZERO

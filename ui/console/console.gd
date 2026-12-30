@@ -101,6 +101,16 @@ static func triangle(canvas: CanvasItem, a: Vector2, b: Vector2, c: Vector2, tin
 	canvas.draw_primitive(PackedVector2Array([a, b, c]), PackedColorArray([tint, tint, tint]), PackedVector2Array())
 
 
+## A see-through area with a bright edge, for something that covers a part of a screen. It must
+## not have dents.
+static func area(canvas: CanvasItem, points: PackedVector2Array, tint: Color) -> void:
+	var ink := Ink.new()
+	ink.shape(points, Color(tint, 0.16))
+	points.append(points[0])
+	ink.path(points, Color(tint, 0.7), 1.5)
+	ink.put_on(canvas)
+
+
 ## Changes the color of a label's text, unless it is that color already. The label would
 ## be laid out all over again.
 static func color_text(label: Label, color: Color) -> void:

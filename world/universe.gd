@@ -333,6 +333,20 @@ func _sites_around(place: Place, reach: int) -> Array:
 	return sites
 
 
+## Whether something that is this wide can fly from a place all along `way` without getting
+## close to a gate or a station.
+func is_way_clear(from: Place, way: Vector3, radius: float) -> bool:
+	const STEP_KM := 5
+	var steps := ceili(way.length() / (STEP_KM * Place.KILOMETER))
+	for i in steps + 1:
+		for site: Site in _sites_around(from.moved(way * i / steps), STEP_KM):
+			var at := from.to(site.place)
+			var room := radius + (700.0 if site.scene == "space_station" else 150.0)
+			if Geometry3D.get_closest_point_to_segment(at, Vector3.ZERO, way).distance_to(at) < room:
+				return false
+	return true
+
+
 ## Where a new crew starts, as a place and which way the ship is facing: in front of a
 ## space station, looking at its hangar.
 func start() -> Array:
@@ -497,6 +511,16 @@ func _has_room(place: Place, room: float) -> bool:
 	return true
 
 
+## Host only: breaks every asteroid that something huge runs into. `touches` gets the middle
+## and the radius of each one.
+func crush(touches: Callable) -> void:
+	for cell: Vector3i in _blocks:
+		if _blocks[cell]:
+			for asteroid: Asteroid in _blocks[cell].asteroids.values():
+				if touches.call(asteroid.global_position, asteroid.radius):
+					Game.current.broadcast(self, &"break_asteroid", [cell, asteroid.number])
+
+
 ## Everyone: an asteroid has been shot to pieces.
 @rpc("authority", "reliable")
 func break_asteroid(cell: Vector3i, number: int) -> void:
@@ -507,8 +531,16 @@ func break_asteroid(cell: Vector3i, number: int) -> void:
 	if block and block.asteroids.has(number):
 		var asteroid: Asteroid = block.asteroids[number]
 		block.asteroids.erase(number)
-		Game.current.effects.show_explosion(asteroid.global_position, asteroid.radius * 0.9, Color(0.8, 0.7, 0.6))
+		_show_breaking(asteroid)
 		asteroid.queue_free()
+
+
+## Large asteroids break up in several places at once.
+func _show_breaking(asteroid: Asteroid) -> void:
+	var places := clampi(ceili(asteroid.radius / 12.0), 1, 5)
+	for i in places:
+		var aside := Vector3(randfn(0.0, 1.0), randfn(0.0, 1.0), randfn(0.0, 1.0)).normalized() * asteroid.radius * 0.6 if places > 1 else Vector3.ZERO
+		Game.current.effects.show_explosion(asteroid.global_position + aside, minf(asteroid.radius * 0.9, 15.0), Color(0.8, 0.7, 0.6))
 
 
 ## Goes somewhere else at once: forgets everything here and builds what is there.

@@ -15,7 +15,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if contact.distance_to_ship() < Universe.SIGHT:
+	if contact.is_in_sight():
 		_model.rotate_y(delta * 0.35)
 		_model.rotate_x(delta * 0.12)
 

@@ -1,7 +1,7 @@
 class_name Mission
 extends SyncedNode
 ## What the ship is up to: flying around freely, jumping somewhere else, or docked at
-## a space station. The host runs this and everyone else watches it.
+## a space station or a titan. The host runs this and everyone else watches it.
 ##
 ## There is no finish line. The crew flies wherever it likes until the ship is lost.
 
@@ -9,7 +9,7 @@ enum Phase {
 	FLY,
 	CHARGE,   ## Inside a jump gate, charging the jump drive. Skipped if CHARGE_TIME is 0.
 	JUMP,     ## On the way somewhere else. Nothing can hurt the ship.
-	DOCKING,  ## A station has the ship and brings it in.
+	DOCKING,  ## A station or a titan has the ship and brings it in.
 	DOCKED,   ## Inside, until somebody in the crew presses a key.
 	LEAVING,  ## On the way out again.
 	LOST,
@@ -47,7 +47,7 @@ var clock := 0.0
 var charge := 0.0
 ## The gate that the ship is in, or 0.
 var gate_id := 0
-## The station that has the ship, or 0.
+## The station or titan that has the ship, or 0.
 var dock_id := 0
 ## For the results screen.
 var jumps := 0
@@ -88,7 +88,7 @@ func is_over() -> bool:
 	return phase == Phase.LOST
 
 
-## True while a space station has the ship. The crew's stations are off, and everyone
+## True while a space station or a titan has the ship. The crew's stations are off, and everyone
 ## watches from outside.
 func is_docked() -> bool:
 	return phase == Phase.DOCKED or phase == Phase.DOCKING or phase == Phase.LEAVING
@@ -129,12 +129,12 @@ func simulate(delta: float) -> void:
 				jumps += 1
 				_arrive(_target, _target_facing)
 		Phase.DOCKING, Phase.DOCKED, Phase.LEAVING:
-			_stay_in_station(delta)
+			_stay_docked(delta)
 		_:
 			distance += Game.current.ship.velocity.length() * delta
 			_look_for_gates(delta)
 			if phase == Phase.FLY:
-				_look_for_stations(delta)
+				_look_for_docks(delta)
 			if phase == Phase.FLY or phase == Phase.CHARGE:
 				_run_waves(delta)
 	_tidy_up(delta)
@@ -159,6 +159,7 @@ func _arrive(place: Place, facing: Basis) -> void:
 	_wave_timer = FIRST_WAVE
 	_go_on_to(Phase.FLY)
 	Game.current.move_ship_to(place, facing)
+	Game.current.encounters.start_over()
 
 
 # ------------------------------------------------------------- host: jumping
@@ -213,13 +214,13 @@ func _jump(to: Place, facing: Basis) -> void:
 
 # ------------------------------------------------------------- host: docking
 
-func _look_for_stations(delta: float) -> void:
+func _look_for_docks(delta: float) -> void:
 	var ship := Game.current.ship
 	for contact in Game.current.contacts():
-		if contact.kind == Contact.Kind.STATION and (contact.body as SpaceStation).is_entered_by(ship, delta):
-			var into_station := contact.body.global_transform.affine_inverse()
-			_entry = into_station * ship.global_transform
-			_entry_velocity = into_station.basis * ship.velocity
+		if contact.body is Dock and (contact.body as Dock).is_entered_by(ship, delta):
+			var into_dock := contact.body.global_transform.affine_inverse()
+			_entry = into_dock * ship.global_transform
+			_entry_velocity = into_dock.basis * (ship.velocity - contact.velocity())
 			dock_id = contact.id
 			visits += 1
 			ship.helm.hand_over()
@@ -228,24 +229,24 @@ func _look_for_stations(delta: float) -> void:
 			return
 
 
-func _stay_in_station(delta: float) -> void:
+func _stay_docked(delta: float) -> void:
 	var ship := Game.current.ship
 	var contact := Game.current.contact(dock_id)
-	var station := contact.body as SpaceStation
+	var dock := contact.body as Dock
 	var before := ship.global_position
 	match phase:
 		Phase.DOCKING:
-			ship.global_transform = station.way_in(_entry, _entry_velocity, clock)
-			if clock >= SpaceStation.DOCK_TIME:
+			ship.global_transform = dock.way_in(_entry, _entry_velocity, clock)
+			if clock >= Dock.DOCK_TIME:
 				_go_on_to(Phase.DOCKED)
 		Phase.DOCKED:
-			ship.global_transform = station.berth()
+			ship.global_transform = dock.berth()
 		Phase.LEAVING:
-			ship.global_transform = station.way_out(clock)
-			ship.helm.throttle = 0.6 if clock > SpaceStation.GLIDE_OUT_FROM else 0.0  # for the flames
+			ship.global_transform = dock.way_out(clock)
+			ship.helm.throttle = 0.6 if clock > Dock.GLIDE_OUT_FROM else 0.0  # for the flames
 	ship.velocity = (ship.global_position - before) / delta
-	if phase == Phase.LEAVING and clock >= SpaceStation.LEAVE_TIME:
-		ship.velocity = station.global_basis.z * SpaceStation.EXIT_SPEED
+	if phase == Phase.LEAVING and clock >= Dock.LEAVE_TIME:
+		ship.velocity = dock.global_basis.z * Dock.EXIT_SPEED + contact.velocity()
 		ship.helm.throttle = 0.0
 		dock_id = 0
 		_wave_timer = maxf(_wave_timer, FIRST_WAVE)
@@ -281,7 +282,7 @@ func _send_wave(types: Array) -> void:
 
 
 ## They arrive together from one side, roughly ahead of the ship, but not from inside
-## a space station.
+## a space station or a titan.
 func _side_to_attack_from() -> Vector3:
 	var game := Game.current
 	var ahead := -game.ship.global_basis.z
@@ -289,7 +290,7 @@ func _side_to_attack_from() -> Vector3:
 	for attempt in 12:
 		from = (ahead + Vector3(randfn(0.0, 0.6), randfn(0.0, 0.3), randfn(0.0, 0.6)) * (1.0 + attempt * 0.4)).normalized()
 		var at := game.ship.global_position + from * 725.0
-		if game.contacts().all(func(c: Contact) -> bool: return c.kind != Contact.Kind.STATION or at.distance_to(c.body.to_global(Vector3(0, 0, -200))) > 450.0):
+		if game.contacts().all(func(c: Contact) -> bool: return not c.body is Dock or (c.body as Dock).is_clear_of(at, 120.0)):
 			break
 	return from
 

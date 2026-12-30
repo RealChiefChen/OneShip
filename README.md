@@ -6,7 +6,7 @@ Go wherever you like: dock at space stations, take jump gates, or let the hyperd
 throw you 10,000 km away. There is no finish line. See how far you get before the ship
 is lost.
 
-Made for **Godot 4.8**. Also tested on 4.4.1, 4.5.1, 4.6 and 4.7.
+Made for **Godot 4.8**.
 
 ## Play
 

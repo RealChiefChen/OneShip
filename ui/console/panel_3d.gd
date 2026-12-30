@@ -35,9 +35,14 @@ const COVER_ROOM := 230.0
 ## How many levels of containers there can be in a layout. See _settle().
 const SETTLE_ROUNDS := 10
 
+## The brightness of the lamp over the player's shoulder, and where it is.
 const KEY_LIGHT := 1.25
+const KEY_PLACE := Vector3(-5.0, 9.0, 8.5)
 
 const THEME := preload("res://ui/theme.tres")
+const SOLID_SHADER := preload("res://ui/console/panel_solid.gdshader")
+## Does the same in a third of the time, for computers that need it.
+const SIMPLE_SHADER := preload("res://ui/console/panel_simple.gdshader")
 
 ## The color of the light that shines on the panel from below.
 @export var accent := Color(0.36, 0.78, 0.98)
@@ -63,13 +68,14 @@ var _camera: Camera3D
 var _key_light: DirectionalLight3D
 var _modules: Array[PanelModule] = []
 var _covers: Array[ConsoleModule] = []
-var _keys := KeyPlate.new()
+var _keys: KeyPlate
 var _wall: MeshInstance3D
 var _distance := 1000.0
 var _height := 0.0
 var _lean := Vector2.ZERO
 var _shake := 0.0
 var _rounds := 0
+var _is_empty := false
 ## The plate that the mouse went down on. Everything goes there until the button is let go.
 var _held: PanelModule
 var _last_spot := Vector2.ZERO
@@ -93,6 +99,7 @@ func _ready() -> void:
 	for child in get_children():
 		if child is Control:
 			child.reparent(_sheet, false)
+	_keys = KeyPlate.new()
 	_sheet.add_child(_keys)
 	resized.connect(_fit)
 	get_viewport().size_changed.connect(_fit)
@@ -122,9 +129,11 @@ func _set_up_views() -> void:
 	_drawing.add_child(_sheet)
 
 	paint = ShaderMaterial.new()
-	paint.shader = preload("res://ui/console/panel_solid.gdshader")
+	paint.shader = SOLID_SHADER
 	paint.set_shader_parameter(&"drawing", _drawing.get_texture())
 	paint.set_shader_parameter(&"grain", _brushed())
+	paint.set_shader_parameter(&"accent", accent)
+	paint.set_shader_parameter(&"key_way", KEY_PLACE.normalized())
 	lasting_paint = paint.duplicate()
 	shade_paint = ShaderMaterial.new()
 	shade_paint.shader = preload("res://ui/console/panel_shade.gdshader")
@@ -184,12 +193,13 @@ func _set_up_scene() -> void:
 	_key_light.light_energy = KEY_LIGHT
 	_key_light.light_angular_distance = 1.2
 	_key_light.shadow_blur = 1.4
-	_key_light.shadow_bias = 0.03
-	_key_light.shadow_normal_bias = 0.6
+	# With less than this there are fine stripes on the left plate, where the light hardly gets.
+	_key_light.shadow_bias = 0.05
+	_key_light.shadow_normal_bias = 1.6
 	_key_light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	_key_light.directional_shadow_max_distance = 34.0
 	view.add_child(_key_light)
-	_key_light.look_at_from_position(Vector3(-5.0, 9.0, 8.5), Vector3.ZERO)
+	_key_light.look_at_from_position(KEY_PLACE, Vector3.ZERO)
 	var below := OmniLight3D.new()
 	below.light_color = accent
 	below.light_energy = 1.1
@@ -201,6 +211,8 @@ func _set_up_scene() -> void:
 func _follow_settings() -> void:
 	Settings.set_up(view)
 	_key_light.shadow_enabled = Settings.shadows > Settings.OFF
+	for one: ShaderMaterial in [paint, lasting_paint]:
+		one.shader = SIMPLE_SHADER if Settings.detail == Settings.LOW else SOLID_SHADER
 	for child in view.get_children():
 		if child is WorldEnvironment:
 			child.environment.glow_enabled = Settings.glow and not see_through
@@ -267,8 +279,8 @@ func _fit() -> void:
 	_sheet.size = size
 	_keys.size = Vector2((size.x - 2.0 * MARGIN.x) * 0.9, KeyPlate.HEIGHT)
 	_keys.position = Vector2((size.x - _keys.size.x) / 2.0, size.y + COVER_ROOM - KeyPlate.HEIGHT - 6.0)
-	for material: ShaderMaterial in [paint, lasting_paint]:
-		material.set_shader_parameter(&"grain_scale", canvas / Vector2(900.0, 256.0))
+	for one: ShaderMaterial in [paint, lasting_paint]:
+		one.set_shader_parameter(&"grain_scale", canvas / Vector2(900.0, 256.0))
 	for cover in _covers:
 		cover.position = Vector2((size.x - cover.size.x) / 2.0, size.y + 12.0)
 	var is_waiting := _rounds > 0
@@ -404,16 +416,26 @@ func _process(delta: float) -> void:
 	_place_camera()
 	paint.set_shader_parameter(&"light", light)
 	_key_light.light_energy = lerpf(0.3, KEY_LIGHT, light)
+	for one: ShaderMaterial in [paint, lasting_paint]:
+		one.set_shader_parameter(&"key_light", _key_light.light_energy)
+	_is_empty = true
 	for module in _modules:
 		module.visible = module.plate.is_visible_in_tree()
 		module.dim(light)
-		if module.visible and module.is_outdated():
-			module.build()
+		if module.visible:
+			_is_empty = false
+			if module.is_outdated():
+				module.build()
+	# With nothing to see on it, there is nothing to do for the graphics card.
+	var mode := SubViewport.UPDATE_DISABLED if _is_empty and see_through else SubViewport.UPDATE_ALWAYS
+	if view.render_target_update_mode != mode:
+		view.render_target_update_mode = mode
+		_drawing.render_target_update_mode = mode
 	queue_redraw()
 
 
 func _draw() -> void:
-	if view:
+	if view and not (_is_empty and see_through):
 		draw_texture_rect(view.get_texture(), Rect2(Vector2.ZERO, size), false)
 
 

@@ -1,3 +1,4 @@
+@tool
 class_name PowerChannel
 extends ConsoleModule
 ## One role's column on the Power panel: its units of power, how well it is
@@ -21,6 +22,9 @@ var _ink := Ink.new()
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		set_process(false)
+		return
 	var tint := Roles.COLORS[role]
 	%Title.text = Roles.NAMES[role]
 	%Title.add_theme_color_override(&"font_color", tint)

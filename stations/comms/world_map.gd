@@ -239,6 +239,7 @@ func _draw_grid() -> void:
 		var box := Rect2(word[0] - Vector2(0, 9), font.get_string_size(word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10))
 		if not room.any(func(other: Rect2) -> bool: return other.intersects(box)):
 			draw_string(font, word[0], word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(GRID, 0.50))
+			room.append(box)
 	var end := Vector2(size.x - 10.0, size.y - 9.0)
 	draw_line(end - Vector2(wide, 0), end, Color(0.88, 0.96, 0.92), 2.0)
 	for x: float in [0.0, wide]:

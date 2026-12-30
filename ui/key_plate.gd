@@ -1,3 +1,4 @@
+@tool
 class_name KeyPlate
 extends ConsolePlate
 ## The strip along the bottom of every station that lists its keys. H hides it.

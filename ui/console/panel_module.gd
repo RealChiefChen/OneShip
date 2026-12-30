@@ -147,8 +147,8 @@ func _add_hinge(from: Vector2, to: Vector2, color: Color) -> void:
 # ---------------------------------------------------------- for the controls on it
 
 ## Leaves out this part of the plate. What is behind it is up to whoever calls this.
-func hole(place: Rect2) -> void:
-	_holes.append(place)
+func hole(opening: Rect2) -> void:
+	_holes.append(opening)
 
 
 ## Adds something that moves by itself. `shape` comes from new_part(), and `pivot` is the same.
@@ -167,16 +167,16 @@ func new_part(pivot := Vector3.INF) -> Solid:
 
 
 ## A dark display behind glass, sunk into the plate, with a metal frame around it.
-func add_screen(place: Rect2, depth: float, rim := 3.0, height := 2.5) -> void:
-	hole(place)
-	solid.well(place, 0.0, -depth, Color(0.10, 0.115, 0.14), Console.GLASS)
+func add_screen(opening: Rect2, depth: float, rim := 3.0, height := 2.5) -> void:
+	hole(opening)
+	solid.well(opening, 0.0, -depth, Color(0.10, 0.115, 0.14), Console.GLASS)
 	if rim > 0.0:
 		solid.drawn = 0.0
-		solid.frame(place, rim, -0.5, height, Color(0.20, 0.23, 0.27), Solid.METAL)
+		solid.frame(opening, rim, -0.5, height, Color(0.20, 0.23, 0.27), Solid.METAL)
 		solid.drawn = 1.0
-		shade.shadow(place.grow(rim), 5.0, 0.25, 0.45)
+		shade.shadow(opening.grow(rim), 5.0, 0.25, 0.45)
 	var z := minf(height * 0.4, 1.0)
-	glass.face([Vector3(place.position.x, place.position.y, z), Vector3(place.end.x, place.position.y, z), Vector3(place.end.x, place.end.y, z), Vector3(place.position.x, place.end.y, z)], Vector3.BACK, Color.WHITE)
+	glass.face([Vector3(opening.position.x, opening.position.y, z), Vector3(opening.end.x, opening.position.y, z), Vector3(opening.end.x, opening.end.y, z), Vector3(opening.position.x, opening.end.y, z)], Vector3.BACK, Color.WHITE)
 
 
 ## A round light under a small dome. Its color comes from the drawing.

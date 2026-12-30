@@ -1,3 +1,4 @@
+@tool
 class_name NoPower
 extends ConsolePlate
 ## A plate that comes up in front of a station that has been given no power at all. It offers to
@@ -9,6 +10,9 @@ var station: Station
 
 func _ready() -> void:
 	super()
+	if Engine.is_editor_hint():
+		set_process(false)
+		return
 	%Take.pressed.connect(func() -> void: station.take_power())
 
 

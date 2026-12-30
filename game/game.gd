@@ -24,6 +24,7 @@ const ENTITY_SCENES := {
 	"drone": "res://enemies/drone.tscn",
 	"raider": "res://enemies/raider.tscn",
 	"gunship": "res://enemies/gunship.tscn",
+	"kraken": "res://enemies/kraken.tscn",
 	"torpedo": "res://projectiles/torpedo.tscn",
 	"hostile_torpedo": "res://projectiles/hostile_torpedo.tscn",
 	"supply_pod": "res://world/supply_pod.tscn",
@@ -125,6 +126,10 @@ func _prepare() -> void:
 	if not Settings.is_headless():
 		hud.cover("Getting the ship ready")
 		await get_tree().process_frame
+		for key: String in ENTITY_SCENES:
+			_scene_of(key)
+		if multiplayer.is_server():
+			Titan.make_shapes(_scene_of("titan"))
 		var samples := WarmUp.new()
 		ship.add_child(samples)
 		var ours := Net.my_role()
@@ -235,7 +240,9 @@ func hostiles() -> Array[Contact]:
 	return _hostiles
 
 
-func _update_lists() -> void:
+## Sorts everything into lists again. Call this when a contact has become an enemy, or no longer
+## is one.
+func update_lists() -> void:
 	_contacts = []
 	_contacts.assign(_entities.values())
 	_hostiles = _contacts.filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE)
@@ -269,9 +276,7 @@ func despawn(gone: Contact, exploded: bool) -> void:
 ## `cell` and `inside` are the origin that the position was measured from.
 @rpc("authority", "reliable")
 func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transform3D, frequency: float, extra: Dictionary) -> void:
-	if not _scenes.has(key):
-		_scenes[key] = load(ENTITY_SCENES[key])
-	var body: Node3D = _scenes[key].instantiate()
+	var body: Node3D = _scene_of(key).instantiate()
 	var new_contact: Contact = body.get_node("Contact")
 	new_contact.id = id
 	new_contact.scene_key = key
@@ -281,8 +286,14 @@ func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transf
 	where.origin += universe.offset_from(cell, inside)
 	body.transform = where
 	_entities[id] = new_contact
-	_update_lists()
+	update_lists()
 	_entity_root.add_child(body)
+
+
+func _scene_of(key: String) -> PackedScene:
+	if not _scenes.has(key):
+		_scenes[key] = load(ENTITY_SCENES[key])
+	return _scenes[key]
 
 
 @rpc("authority", "reliable")
@@ -291,7 +302,7 @@ func _despawn(id: int, cell: Vector3i, inside: Vector3, at: Vector3, exploded: b
 	if gone == null:
 		return
 	_entities.erase(id)
-	_update_lists()
+	update_lists()
 	if exploded and gone.blast > 0.0:
 		effects.show_explosion(at + universe.offset_from(cell, inside), gone.blast)
 	gone.body.queue_free()
@@ -447,7 +458,7 @@ func arrive(arrivals: int, cell: Vector3i, inside: Vector3, facing: Basis) -> vo
 	for item in _contacts:
 		item.body.queue_free()
 	_entities.clear()
-	_update_lists()
+	update_lists()
 	bolts.clear()
 	var place := Place.new(cell, inside)
 	universe.go_to(place)

@@ -10,7 +10,8 @@ extends MeshInstance3D
 ##
 ## Asteroids and everything with a Contact are found by themselves. If you put something
 ## else into space that is solid and can be far away, add it in _find_things(). Otherwise
-## the fog hides it.
+## the fog hides it. The kraken has a shape that only its shader knows, so it tells itself
+## where it is.
 
 ## The most things at a time. Has to be the same number as in space_fog.gdshaderinc.
 const MOST := 256
@@ -46,6 +47,9 @@ func _find_things() -> PackedVector4Array:
 	var things := Game.current.universe.rock_balls()
 	for item in _contacts:
 		if item.position.distance_to(global_position) > Universe.SIGHT + item.reach:
+			continue
+		if item.body is Kraken:
+			things.append_array((item.body as Kraken).balls())
 			continue
 		for part: MeshInstance3D in item.body.find_children("*", "MeshInstance3D", true, false):
 			if part.visible:

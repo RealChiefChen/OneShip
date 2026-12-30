@@ -11,6 +11,7 @@ enum Kind {
 	FRIENDLY,  ## Our own torpedoes. Shared, but not shown on sensors.
 	STATION,
 	TITAN,
+	CREATURE,  ## The kraken, as long as nobody shoots at it. After that it is hostile.
 }
 
 @export var kind := Kind.HOSTILE
@@ -26,6 +27,8 @@ enum Kind {
 ## How far it reaches from its middle, in meters, for things that are huge. They can be seen
 ## while their middle is still far away.
 @export var reach := 0.0
+## About half as wide as the markers around it should be, in meters.
+@export var marker_size := 7.0
 
 var id := 0
 ## Which scene this came from. See Game.ENTITY_SCENES.

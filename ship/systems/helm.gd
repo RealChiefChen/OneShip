@@ -163,4 +163,6 @@ func _crash(collision: KinematicCollision3D) -> void:
 func _velocity_of(other: Object) -> Vector3:
 	if other is Asteroid:
 		return (other as Asteroid).velocity()
+	if other is Kraken:
+		return (other as Kraken).velocity
 	return (other as Dock).contact.velocity() if other is Dock else Vector3.ZERO

@@ -54,6 +54,8 @@ var jumps := 0
 var visits := 0
 var kills := 0
 var distance := 0.0
+## Whether it was the kraken that got the ship in the end.
+var eaten := false
 ## Mission time in seconds.
 var elapsed := 0.0
 
@@ -72,7 +74,7 @@ var _shown_phase := Phase.FLY
 
 
 func synced() -> Array[StringName]:
-	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"elapsed"]
+	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"eaten", &"elapsed"]
 
 
 func _process(delta: float) -> void:
@@ -263,6 +265,8 @@ func undock() -> void:
 # ------------------------------------------------------------- host: hostiles
 
 func _run_waves(delta: float) -> void:
+	if Game.current.encounters.is_hunted():
+		return  # nobody comes close to an angry kraken
 	_wave_timer -= delta
 	if _wave_timer <= 0.0:
 		_wave_timer = WAVE_INTERVAL
@@ -303,5 +307,5 @@ func _tidy_up(delta: float) -> void:
 	_tidy_timer = 1.0
 	var limit := LOST_TRACK_DOCKED if is_docked() else LOST_TRACK
 	for contact in Game.current.hostiles():
-		if contact.distance_to_ship() > limit:
+		if contact.distance_to_ship() > limit and not contact.body is Kraken:
 			Game.current.despawn(contact, false)

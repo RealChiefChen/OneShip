@@ -158,7 +158,7 @@ func _draw_for_pilot(game: Game) -> void:
 
 ## About half as wide as the contact looks on the screen, plus a little.
 func _half_size(contact: Contact) -> float:
-	return clampf(7.0 / maxf(contact.distance_to_ship(), 1.0) * _zoom + 4.0, 9.0, size.y * 0.16)
+	return clampf(contact.marker_size / maxf(contact.distance_to_ship(), 1.0) * _zoom + 4.0, 9.0, size.y * 0.16)
 
 
 func _draw_hostile(spot: Vector2, marked: bool, half: float, tint: Color, locked := false) -> void:

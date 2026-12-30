@@ -344,7 +344,8 @@ code_right={
 3d_render/layer_3="Has the light of its lamps in its paint"
 3d_physics/layer_1="Ship"
 3d_physics/layer_2="Hostiles"
-3d_physics/layer_3="Asteroids and space stations"
+3d_physics/layer_3="Asteroids, space stations and titans"
+3d_physics/layer_4="Arms of the kraken"
 
 [physics]
 

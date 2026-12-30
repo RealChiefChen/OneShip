@@ -8,7 +8,7 @@ extends Control
 signal contact_clicked(id: int)
 
 ## How a contact is drawn: a dot until it has been scanned.
-enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION, TITAN }
+enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION, TITAN, CREATURE }
 
 ## Seen from straight above, TILT would be 1 and RISE 0.
 const TILT := 0.76
@@ -39,6 +39,8 @@ static func color_of(contact: Contact) -> Color:
 			return Color(0.40, 0.95, 0.95)
 		SUPPLY:
 			return Color(1.0, 0.83, 0.40)
+		CREATURE:
+			return Color(0.80, 0.62, 1.0)
 	return Color(0.80, 0.86, 0.92)
 
 
@@ -54,6 +56,8 @@ static func symbol_of(contact: Contact) -> int:
 			return STATION
 		Contact.Kind.TITAN:
 			return TITAN
+		Contact.Kind.CREATURE:
+			return CREATURE
 	return SUPPLY
 
 
@@ -69,6 +73,10 @@ static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Colo
 		TITAN:
 			canvas.draw_polyline(PackedVector2Array([at + Vector2(-4, 8), at + Vector2(-4, -3), at + Vector2(0, -9), at + Vector2(4, -3), at + Vector2(4, 8), at + Vector2(-4, 8)]), tint, 2.0)
 			canvas.draw_rect(Rect2(at - Vector2(1, 3), Vector2(2, 8)), tint)
+		CREATURE:
+			Console.dot(canvas, at - Vector2(0, 3), 4.0, tint)
+			for i in 4:
+				canvas.draw_line(at + Vector2(i * 2.0 - 3.0, -1), at + Vector2(i * 4.4 - 6.6, 8), tint, 1.5)
 		SUPPLY:
 			canvas.draw_rect(Rect2(at - Vector2(4.5, 4.5), Vector2(9, 9)), tint)
 		_:

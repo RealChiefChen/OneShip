@@ -70,6 +70,15 @@ func _ready() -> void:
 			add_child(_solid(part))
 
 
+## Host only: works out what is solid about a titan before there is one, because that takes a
+## moment. See Game._prepare().
+static func make_shapes(scene: PackedScene) -> void:
+	var sample: Titan = scene.instantiate()
+	for part in SOLID:
+		sample._solid(part).free()
+	sample.free()
+
+
 ## Host only: asteroids in its way do not stay there for long. For anything else it stops. That
 ## hardly ever happens, because Encounters looks for a way that is free for a long time.
 func _physics_process(delta: float) -> void:

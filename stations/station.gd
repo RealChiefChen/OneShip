@@ -56,6 +56,8 @@ func _process(delta: float) -> void:
 		_reading_timer = 1.0 / Settings.screen_rate if Settings.screen_rate else 0.0
 		read_instruments()
 	if camera:
+		if is_instance_valid(Kraken.holder):
+			_shake = maxf(_shake, 0.22)
 		_shake = move_toward(_shake, 0.0, delta * maxf(_shake, 0.3) * 3.5)
 		camera.rotate_object_local(Vector3.FORWARD, randf_range(-1.0, 1.0) * _shake * 0.03)
 		camera.rotate_object_local(Vector3.RIGHT, randf_range(-1.0, 1.0) * _shake * 0.02)

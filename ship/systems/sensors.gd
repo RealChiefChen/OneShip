@@ -157,7 +157,8 @@ func _send_to_gunner(contact_id: int) -> void:
 func label_of(contact: Contact) -> String:
 	if not is_identified(contact):
 		return "%s %02d" % ["Beacon" if contact.is_beacon() else "Unknown", contact.id % 100]
-	return "%s %02d" % [contact.display_name, contact.id % 100] if contact.kind == Contact.Kind.HOSTILE else contact.display_name
+	var has_number := contact.kind == Contact.Kind.HOSTILE and not contact.body is Kraken  # there is only one
+	return "%s %02d" % [contact.display_name, contact.id % 100] if has_number else contact.display_name
 
 
 # ------------------------------------------------------------- simulation
@@ -186,8 +187,9 @@ func _identify(contact: Contact) -> void:
 
 ## Host only: the crew has been here before and knows what this is.
 func recognize(contact: Contact) -> void:
-	identified.append(contact.id)
-	changed()
+	if not identified.has(contact.id):
+		identified.append(contact.id)
+		changed()
 
 
 ## Host only: something is gone.

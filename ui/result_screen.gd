@@ -12,7 +12,7 @@ func open(game: Game) -> void:
 	var lost := game.ship.damage_control.weakest()
 	%Heading.text = "Ship lost"
 	%Heading.add_theme_color_override(&"font_color", Color(1.0, 0.45, 0.38))
-	%Story.text = "The %s gave way. Turn the damaged side away from the enemy and put the shields there while the Engineer works." % DamageControl.TARGETS[lost].to_lower()
+	%Story.text = "The kraken has eaten it. Never shoot at one, unless you have a plan for what happens next." if mission.eaten else "The %s gave way. Turn the damaged side away from the enemy and put the shields there while the Engineer works." % DamageControl.TARGETS[lost].to_lower()
 
 	for child in %Stats.get_children():
 		child.queue_free()

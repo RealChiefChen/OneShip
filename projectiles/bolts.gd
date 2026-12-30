@@ -16,6 +16,7 @@ const MAX_BOLTS := 255
 const SHIP := 1
 const HOSTILES := 2
 const ASTEROIDS := 4
+const LIMBS := 8  # the arms of the kraken
 ## In the Gunner's window, shots start this far below the gun, in meters, and are
 ## on course after TRACER_RISE. Seen from right behind the gun, they would look like
 ## dots otherwise.
@@ -26,8 +27,8 @@ const COLORS: Array[Color] = [Color(0.35, 0.85, 1.0), Color(1.0, 0.86, 0.45), Co
 const SIZES: Array[Vector3] = [Vector3.ONE, Vector3(0.5, 0.5, 0.6), Vector3.ONE, Vector3(5.0, 5.0, 4.5)]
 
 ## What a shot has hit, and the color of the sparks.
-enum Spark { HULL, SHIELD, ROCK }
-const SPARKS: Array[Color] = [Color(1.0, 0.7, 0.35), Color(0.4, 0.8, 1.0), Color(0.75, 0.68, 0.6)]
+enum Spark { HULL, SHIELD, ROCK, FLESH }
+const SPARKS: Array[Color] = [Color(1.0, 0.7, 0.35), Color(0.4, 0.8, 1.0), Color(0.75, 0.68, 0.6), Color(0.35, 1.0, 0.75)]
 
 class Bolt:
 	var id: int
@@ -200,7 +201,7 @@ func _physics_process(delta: float) -> void:
 		var next := bolt.position + bolt.velocity * delta
 		_query.from = bolt.position
 		_query.to = next
-		_query.collision_mask = (SHIP if bolt.kind == Kind.HOSTILE else HOSTILES) | ASTEROIDS
+		_query.collision_mask = (SHIP if bolt.kind == Kind.HOSTILE else HOSTILES | LIMBS) | ASTEROIDS
 		var hit := space.intersect_ray(_query)
 		bolt.position = next
 		if not hit.is_empty():
@@ -257,6 +258,10 @@ func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
 			enemy.take_damage(bolt.damage, false)
 		else:
 			enemy.take_damage(bolt.damage * Weapons.bonus_against(enemy.contact))
+	elif collider is Kraken or collider is Kraken.Limb:
+		var from_us := bolt.kind != Kind.TITAN
+		collider.call(&"take_damage", bolt.damage * (Weapons.SCANNED_BONUS if from_us else 1.0), from_us)
+		spark = Spark.FLESH
 	elif collider is Torpedo:
 		(collider as Torpedo).take_damage(bolt.damage)
 	elif collider is Asteroid:

@@ -6,8 +6,8 @@ extends CanvasLayer
 
 var _swap_role := Roles.NONE
 var _banner_time := 0.0
-## News that came in while another banner was up, as arguments for announce().
-var _news: Array[Array] = []
+## The last news that came in while there was a question on the banner, as arguments for announce().
+var _news := []
 var _flash_tween: Tween
 var _station: Station
 
@@ -100,12 +100,13 @@ func show_swap_request(role: int) -> void:
 	_show_banner("You asked to swap", "Waiting for %s" % Net.name_of(Net.holder_of(role)), "They press V to accept", Roles.color_of(role), 5.0)
 
 
-## Tells the player about something that is going on outside. It waits until the banner is free.
+## Tells the player about something that is going on outside. Newer news take the place of older
+## ones, but a question about swapping stations stays until it is answered.
 func announce(caption: String, text: String, hint: String, tint: Color) -> void:
-	if %Banner.visible:
-		_news.append([caption, text, hint, tint])
+	if _swap_role != Roles.NONE:
+		_news = [caption, text, hint, tint]
 		return
-	_show_banner(caption, text, hint, tint, 6.0)
+	_show_banner(caption, text, hint, tint, 5.0)
 	Sfx.play("attention", -8.0)
 
 
@@ -132,7 +133,9 @@ func _hide_banner() -> void:
 	_banner_time = 0.0
 	_swap_role = Roles.NONE
 	if not _news.is_empty():
-		announce.callv(_news.pop_front())
+		var news := _news
+		_news = []
+		announce.callv(news)
 
 
 func _update_keys_visible() -> void:

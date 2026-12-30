@@ -16,10 +16,13 @@ extends Node3D
 ## something new with a shader of its own, add that here.
 const SHADERS := {
 	Roles.PILOT: [
-		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "paint", "paint_with_lamps",
-		"shield_bubble",
+		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "kraken_eye", "kraken_maw", "kraken_skin",
+		"paint", "paint_with_lamps", "shield_bubble", "titan_hull",
 	],
-	Roles.GUNNER: ["asteroid", "drawn_explosion", "paint", "paint_with_lamps", "scanned_fill"],
+	Roles.GUNNER: [
+		"asteroid", "drawn_explosion", "kraken_eye", "kraken_fill", "kraken_maw", "kraken_skin", "paint", "paint_with_lamps", "scanned_fill",
+		"titan_hull",
+	],
 }
 const FOLDER := "res://assets/shaders/%s.gdshader"
 ## Where the samples are, seen from the ship: in front of everybody who looks ahead.

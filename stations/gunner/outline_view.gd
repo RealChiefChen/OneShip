@@ -18,7 +18,7 @@ const HIDDEN_LAYER := 2
 static var camera: Camera3D
 
 var _materials := {}  # color -> ShaderMaterial
-var _filled := {}     # contact id -> true
+var _filled := {}     # contact id -> color
 
 
 static func color_of(contact: Contact) -> Color:
@@ -40,9 +40,10 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var game := Game.current
 	for contact in game.contacts():
-		if not _filled.has(contact.id) and game.ship.sensors.is_identified(contact):
-			_filled[contact.id] = true
-			_fill(contact, _materials[color_of(contact)])
+		var tint := color_of(contact)
+		if _filled.get(contact.id) != tint and game.ship.sensors.is_identified(contact):
+			_filled[contact.id] = tint
+			_fill(contact, _materials[tint])
 
 
 ## The drawing is only for the Gunner, so nothing is left behind.
@@ -55,6 +56,9 @@ func _exit_tree() -> void:
 
 
 func _fill(contact: Contact, material: ShaderMaterial) -> void:
+	if contact.body is Kraken:  # only its own shader knows its shape
+		(contact.body as Kraken).fill(material.get_shader_parameter(&"tint") if material else null)
+		return
 	for part: MeshInstance3D in contact.body.find_children("*", "MeshInstance3D", true, false):
 		if part.layers & HIDDEN_LAYER == 0:
 			part.material_overlay = material

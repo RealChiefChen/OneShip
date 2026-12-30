@@ -24,7 +24,7 @@ enum Smoothing { NONE, FXAA, SMAA, MSAA_2X, MSAA_4X, MSAA_8X }
 const KEYS: Array[StringName] = [
 	&"player_name", &"last_address", &"show_help",
 	&"volume", &"mouse_sensitivity", &"invert_pitch",
-	&"screen", &"monitor", &"vsync", &"fps_limit", &"background_fps", &"fov", &"brightness", &"show_fps", &"renderer", &"display_server",
+	&"screen", &"monitor", &"vsync", &"fps_limit", &"background_fps", &"brightness", &"show_fps", &"renderer", &"display_server",
 	&"resolution", &"upscaling", &"smoothing", &"shadows", &"fog", &"glow", &"detail", &"effects", &"dust", &"screen_rate",
 ]
 
@@ -62,7 +62,6 @@ var fps_limit := 0
 ## The same while the player is doing something else. A host still sends as often as before.
 var background_fps := 30
 ## How much the Pilot sees at once, from top to bottom in degrees.
-var fov := 72.0
 var brightness := 1.0
 var show_fps := false
 ## One of RENDERERS. It is only used from the next start on, and if it does not work the

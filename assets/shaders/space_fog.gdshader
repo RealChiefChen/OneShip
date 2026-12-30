@@ -20,8 +20,10 @@ void fragment() {
 	if (occupied > 0.0) {
 		vec2 lens = vec2(INV_PROJECTION_MATRIX[2].w, INV_PROJECTION_MATRIX[3].w);
 		float meters = meters_away(ray, texture(depth_texture, SCREEN_UV).x, lens);
-		if (meters < FOG_START) {
-			meters = FOG_END;  // the edge of something closer, and this is the half behind it
+		// The edge of something closer, and this is the half behind it. Distances are not exact,
+		// so a wall right where the fog begins can seem to be a little closer too. It stays sharp.
+		if (meters < FOG_START * 0.98) {
+			meters = FOG_END;
 		}
 
 		// Average what is around this point, but only things that are in the fog

@@ -14,6 +14,11 @@ const CHASE_POSITION := Vector3(0, 9.0, 33.0)
 ## the whole ship when it is seen from outside.
 const COCKPIT_SHADOWS := 6.0
 const OUTSIDE_SHADOWS := 60.0
+## Nothing is drawn closer to the camera than this, in meters. The closest part of the
+## cockpit is 28 cm away. The larger this is, the better the graphics card can tell what
+## is in front of what far away. Otherwise parts of space stations flicker.
+const COCKPIT_NEAR := 0.25
+const OUTSIDE_NEAR := 5.0
 ## How far the view leans into a full turn, in radians. Only for show.
 const LEAN := 0.15
 
@@ -37,13 +42,7 @@ var _lean := 0.0
 
 func setup() -> void:
 	throttle = ship.helm.throttle
-	Settings.changed.connect(_follow_settings)
-	_follow_settings()
 	_show_outside(false)
-
-
-func _follow_settings() -> void:
-	camera.fov = Settings.fov
 
 
 func _show_outside(outside: bool) -> void:
@@ -51,6 +50,7 @@ func _show_outside(outside: bool) -> void:
 	_chase_basis = ship.global_basis
 	$Camera/Cockpit.set_shown(not outside)
 	%Systems.visible = outside
+	camera.near = OUTSIDE_NEAR if outside else COCKPIT_NEAR
 	Game.current.universe.sun.sharp_until = OUTSIDE_SHADOWS if outside else COCKPIT_SHADOWS
 
 

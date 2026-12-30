@@ -26,7 +26,8 @@ const SUPPLY := Color(1.0, 0.83, 0.40)
 const LEAD := Color(1.0, 0.92, 0.70)
 const LOCK := Color(0.45, 0.85, 1.0)
 const SHADOW := Color(0.0, 0.02, 0.03, 0.75)
-## The fog has swallowed everything beyond this. See fog.gdshaderinc.
+## The fog has swallowed everything beyond this, and a lot sooner in an ion storm. See
+## fog.gdshaderinc.
 const SIGHT := 1900.0
 ## Milliseconds between two readings of a distance. Nobody can read more than that, and new
 ## text takes a lot longer to draw than text that is still the same.
@@ -104,7 +105,7 @@ func _draw_for_gunner(game: Game) -> void:
 	var forward := -_view.global_basis.z
 	var scanned: Array[Array] = []  # [how far off the middle, contact, where it is]
 	for contact in game.contacts():
-		if sensors.is_identified(contact) and contact.distance_to_ship() < SIGHT:
+		if sensors.is_identified(contact) and contact.distance_to_ship() < SIGHT * game.universe.visibility:
 			var at := contact.screen_position()
 			scanned.append([forward.angle_to(at - eyes), contact, at])
 	scanned.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])

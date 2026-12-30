@@ -1,11 +1,13 @@
 class_name Hud
 extends CanvasLayer
-## What is drawn on top of every station: the list of keys, questions about swapping,
+## What is drawn on top of every station: the list of keys, news, questions about swapping,
 ## flashes and the menus. The buttons for the stations are part of the stations
 ## themselves. See crew_panel.gd.
 
 var _swap_role := Roles.NONE
 var _banner_time := 0.0
+## News that came in while another banner was up, as arguments for announce().
+var _news: Array[Array] = []
 var _flash_tween: Tween
 var _station: Station
 
@@ -88,14 +90,23 @@ func introduce(station: Station) -> void:
 
 func show_swap_offer(from_id: int) -> void:
 	_swap_role = Net.role_of(from_id)
-	_show_banner("%s wants to swap stations" % Net.name_of(from_id), "Take over %s?" % Roles.name_of(_swap_role), "Press V to swap", _swap_role, 9.0)
+	_show_banner("%s wants to swap stations" % Net.name_of(from_id), "Take over %s?" % Roles.name_of(_swap_role), "Press V to swap", Roles.color_of(_swap_role), 9.0)
 	Sfx.play("attention", -6.0)
 
 
 ## Tells the player who asked that their question has been sent.
 func show_swap_request(role: int) -> void:
 	_hide_banner()
-	_show_banner("You asked to swap", "Waiting for %s" % Net.name_of(Net.holder_of(role)), "They press V to accept", role, 5.0)
+	_show_banner("You asked to swap", "Waiting for %s" % Net.name_of(Net.holder_of(role)), "They press V to accept", Roles.color_of(role), 5.0)
+
+
+## Tells the player about something that is going on outside. It waits until the banner is free.
+func announce(caption: String, text: String, hint: String, tint: Color) -> void:
+	if %Banner.visible:
+		_news.append([caption, text, hint, tint])
+		return
+	_show_banner(caption, text, hint, tint, 6.0)
+	Sfx.play("attention", -8.0)
 
 
 ## True while the holder of this station is waiting for our answer to a swap.
@@ -103,10 +114,10 @@ func is_offered(role: int) -> bool:
 	return _swap_role == role
 
 
-func _show_banner(caption: String, text: String, hint: String, role: int, seconds: float) -> void:
+func _show_banner(caption: String, text: String, hint: String, tint: Color, seconds: float) -> void:
 	%BannerCaption.text = caption
 	%BannerText.text = text
-	%BannerText.add_theme_color_override(&"font_color", Roles.color_of(role))
+	%BannerText.add_theme_color_override(&"font_color", tint)
 	%BannerHint.text = hint
 	%Banner.modulate.a = 1.0
 	%Banner.show()
@@ -120,6 +131,8 @@ func _hide_banner() -> void:
 	%Banner.hide()
 	_banner_time = 0.0
 	_swap_role = Roles.NONE
+	if not _news.is_empty():
+		announce.callv(_news.pop_front())
 
 
 func _update_keys_visible() -> void:

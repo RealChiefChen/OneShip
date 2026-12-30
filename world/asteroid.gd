@@ -44,6 +44,12 @@ func setup(new_cell: Vector3i, new_number: int, new_radius: float, look: int) ->
 	$Shape.shape = shape
 
 
+## How fast it is flying. Only those in a cluster do.
+func velocity() -> Vector3:
+	var shell := get_parent() as AsteroidCluster.Shell
+	return (shell.axis * shell.speed).cross(global_position - shell.global_position) if shell else Vector3.ZERO
+
+
 ## Host only.
 func take_damage(amount: float) -> void:
 	if radius > BREAKABLE_RADIUS or health <= 0.0:

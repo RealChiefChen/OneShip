@@ -12,7 +12,7 @@ extends ShipSystem
 const BASE_RANGE := 500.0
 ## Added at 100% power.
 const POWERED_RANGE := 1700.0
-## Seconds for a scan with perfect tuning at 100% power.
+## Seconds for a scan with perfect tuning at 100% power. An ion storm makes it longer.
 const SCAN_TIME := 4.0
 ## How far off the dial can be and still pick up something. The dial is 0 to 1.
 const TOLERANCE := 0.16
@@ -100,6 +100,11 @@ func _closest_to(ids: PackedInt32Array, from: Vector3, direction: Vector3, reach
 	return best
 
 
+## Seconds for a scan with perfect tuning at 100% power, here and now.
+func scan_time() -> float:
+	return SCAN_TIME * (IonStorms.SCAN_SLOWDOWN if Game.current.storms.is_inside() else 1.0)
+
+
 ## How well a dial position matches the signal, 0 to 1.
 func match_quality(dial: float) -> float:
 	return clampf(1.0 - absf(dial - signal_position) / TOLERANCE, 0.0, 1.0)
@@ -165,7 +170,7 @@ func simulate(delta: float) -> void:
 	signal_position = clampf(contact.frequency + 0.09 * sin(_time * 0.6 + contact.id), 0.0, 1.0)
 	if is_identified(contact) or not can_detect(contact):
 		return
-	var gained := match_quality(tuning) * ship.power.level(Roles.COMMS) * delta / SCAN_TIME
+	var gained := match_quality(tuning) * ship.power.level(Roles.COMMS) * delta / scan_time()
 	progress[contact.id] = progress_of(contact) + gained
 	if progress[contact.id] >= 1.0:
 		_identify(contact)

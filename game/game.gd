@@ -77,6 +77,7 @@ var _scenes := {}  # key -> PackedScene
 @onready var ship: PlayerShip = $PlayerShip
 @onready var universe: Universe = $Universe
 @onready var mission: Mission = $Mission
+@onready var storms: IonStorms = $IonStorms
 @onready var bolts: Bolts = $Bolts
 @onready var effects: Effects = $Effects
 @onready var hud: Hud = $Hud
@@ -102,7 +103,7 @@ func _ready() -> void:
 	Net.crew_changed.connect(_on_crew_changed)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void: _players_ready.erase(id))
 	hud.setup()
-	var nodes: Array[SyncedNode] = [mission]
+	var nodes: Array[SyncedNode] = [mission, storms]
 	nodes.append_array(ship.systems)
 	_shared = SharedState.new(nodes)
 	if multiplayer.is_server():
@@ -158,6 +159,7 @@ func _physics_process(delta: float) -> void:
 	ship.simulate(delta)
 	mission.simulate(delta)
 	universe.simulate(delta)
+	storms.simulate(delta)
 	_send_update()
 
 
@@ -430,6 +432,7 @@ func arrive(arrivals: int, cell: Vector3i, inside: Vector3, facing: Basis) -> vo
 	var place := Place.new(cell, inside)
 	universe.go_to(place)
 	ship.arrive(Transform3D(facing, universe.to_scene(place)))
+	storms.settle()
 	hud.flash(ARRIVAL_FLASH, 1.4)
 
 

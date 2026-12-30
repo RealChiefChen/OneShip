@@ -3,8 +3,12 @@
 // multiply its light by fog_clear(). Solid things are handled for you by
 // space_fog.gdshader.
 
-const float FOG_START = 1000.0;  // meters from the ship: clear up to here
-const float FOG_END = 2000.0;    // nothing is visible from here on
+// How far one can see, as a share of what is normal. That is 1, but a lot less inside of an
+// ion storm. world/universe.gd sets it for all shaders at once.
+global uniform float visibility;
+
+#define FOG_START (1000.0 * visibility)  // meters from the ship: clear up to here
+#define FOG_END (2000.0 * visibility)    // nothing is visible from here on
 // To see farther than this, also raise two limits that save the graphics card work:
 // Far on the cameras in the pilot, gunner and comms scenes in stations/, and
 // Visibility Range > End on the mesh in world/asteroid.tscn.

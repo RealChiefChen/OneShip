@@ -33,7 +33,8 @@ const TUBES: Array[Vector3] = [Vector3(0, 4.4, -1.0), Vector3(0, -3.4, -4.0)]
 
 ## The turret in use: TOP or BOTTOM.
 var turret: int = TOP
-## Direction the turret points, in world space.
+## Which way the turret points, as seen from the ship: -Z is ahead and +Y is up. So it turns
+## with the ship, and it stays like this while nobody is at the guns.
 var aim := Vector3.FORWARD
 var firing := false
 ## 0 to 100.
@@ -71,12 +72,9 @@ func firing_arc(which: int) -> FiringArc:
 	return _arcs[which]
 
 
-## The closest that a turret can get to pointing in a direction.
-func reachable(direction: Vector3, which: int) -> Vector3:
-	var seen_from_ship := direction * ship.global_basis
-	if not firing_arc(which).is_blocked(seen_from_ship):
-		return direction
-	return ship.global_basis * firing_arc(which).nearest_clear(seen_from_ship)
+## Which way the turret points in space.
+func aim_in_space() -> Vector3:
+	return (ship.global_basis * aim).normalized()
 
 
 ## True if our own ship is between the turret in use and a point in space.
@@ -86,7 +84,7 @@ func is_behind_ship(point: Vector3) -> bool:
 
 ## True when the ship keeps the turret from turning any further.
 func is_held_back() -> bool:
-	return firing_arc(turret).is_at_ship(aim * ship.global_basis)
+	return firing_arc(turret).is_at_ship(aim)
 
 
 func can_launch() -> bool:
@@ -98,9 +96,10 @@ func can_launch() -> bool:
 ## straight ahead and look for something by itself.
 func torpedo_target() -> Contact:
 	var from := ship.to_global(TURRETS[turret])
-	var best := closest_hostile(from, aim, deg_to_rad(LOCK_DEGREES), TORPEDO_RANGE)
+	var way := aim_in_space()
+	var best := closest_hostile(from, way, deg_to_rad(LOCK_DEGREES), TORPEDO_RANGE)
 	if best == null:
-		best = ship.sensors.fire_target_near(from, aim, TORPEDO_RANGE)
+		best = ship.sensors.fire_target_near(from, way, TORPEDO_RANGE)
 	return best
 
 
@@ -154,8 +153,8 @@ func assisted(from: Vector3, direction: Vector3, speed: float, degrees: float) -
 
 # --------------------------------------------------------------- requests
 
-## Sends the turret in use, the gunner's aim and the trigger. Called up to 30
-## times a second.
+## Sends the turret in use, the gunner's aim as seen from the ship, and the trigger. Called
+## up to 30 times a second.
 func set_aim(which: int, direction: Vector3, trigger: bool) -> void:
 	_set_aim.rpc_id(1, which, direction, trigger)
 
@@ -180,8 +179,8 @@ func _launch_torpedo(which: int, direction: Vector3) -> void:
 	torpedoes -= 1
 	torpedo_reload = TORPEDO_RELOAD
 	var target := torpedo_target()
-	var up := ship.global_basis.y if absf(aim.dot(ship.global_basis.y)) < 0.95 else ship.global_basis.z
-	Game.current.spawn("torpedo", Transform3D(Basis.looking_at(aim, up), ship.to_global(TUBES[turret])), {"target": target.id if target else 0})
+	var up := ship.global_basis.y if absf(aim.y) < 0.95 else ship.global_basis.z
+	Game.current.spawn("torpedo", Transform3D(Basis.looking_at(aim_in_space(), up), ship.to_global(TUBES[turret])), {"target": target.id if target else 0})
 	Game.current.broadcast(Game.current, &"play_sound", ["torpedo"])
 	changed()
 
@@ -191,7 +190,7 @@ func _point(which: int, direction: Vector3) -> bool:
 	if which not in [TOP, BOTTOM] or not direction.is_finite() or direction.length_squared() < 0.01:
 		return false
 	turret = which
-	aim = reachable(direction.normalized(), which)
+	aim = firing_arc(which).nearest_clear(direction.normalized())
 	return true
 
 
@@ -230,11 +229,10 @@ func _fire(level: float) -> void:
 	if heat >= 100.0:
 		heat = 100.0
 		overheated = true
-	aim = reachable(aim, turret)  # the ship may have turned since
 	var from := ship.to_global(TURRETS[turret])
-	var direction := assisted(from, aim, BOLT_SPEED, ASSIST_DEGREES)
+	var direction := assisted(from, aim_in_space(), BOLT_SPEED, ASSIST_DEGREES)
 	if firing_arc(turret).is_blocked(direction * ship.global_basis):
-		direction = aim
+		direction = aim_in_space()
 	_barrel = 1 - _barrel
 	var side := direction.cross(ship.global_basis.y).normalized() * (0.42 if _barrel else -0.42)
 	Game.current.bolts.fire(from + side + direction * 3.4, ship.velocity + direction * BOLT_SPEED, Bolts.Kind.TURRET, BOLT_DAMAGE)

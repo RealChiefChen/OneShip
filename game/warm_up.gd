@@ -17,15 +17,17 @@ extends Node3D
 const SHADERS := {
 	Roles.PILOT: [
 		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "kraken_eye", "kraken_maw", "kraken_skin",
-		"paint", "paint_with_lamps", "shield_bubble", "titan_hull",
+		"paint", "paint_with_lamps", "shield_bubble", "storm_arcs", "storm_motes", "titan_hull",
 	],
 	Roles.GUNNER: [
 		"asteroid", "drawn_explosion", "kraken_eye", "kraken_fill", "kraken_maw", "kraken_skin", "paint", "paint_with_lamps", "scanned_fill",
-		"titan_hull",
+		"storm_arcs", "titan_hull",
 	],
 }
+## The same for what is only drawn on a display.
+const DISPLAY_SHADERS := {Roles.COMMS: ["ion_map"]}
 ## The ones among them that are also used for things that are drawn many at a time.
-const FOR_MANY: Array[String] = ["titan_hull"]
+const FOR_MANY: Array[String] = ["storm_arcs", "storm_motes", "titan_hull"]
 const FOLDER := "res://assets/shaders/%s.gdshader"
 ## Where the samples are, seen from the ship: in front of everybody who looks ahead.
 const AHEAD := Vector3(0, 0, -60)
@@ -86,6 +88,12 @@ func draw_for(role: int) -> void:
 		add_child(lamp)
 		await tree.process_frame
 		lamp.hide()
+	for shader: String in DISPLAY_SHADERS.get(role, []):
+		var display := ColorRect.new()
+		display.size = Vector2(8, 8)
+		display.material = ShaderMaterial.new()
+		(display.material as ShaderMaterial).shader = load(FOLDER % shader)
+		add_child(display)
 	await tree.process_frame
 
 

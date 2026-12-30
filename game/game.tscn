@@ -14,6 +14,9 @@
 [ext_resource type="Script" path="res://world/sun.gd" id="11"]
 [ext_resource type="Script" path="res://world/ion_storms.gd" id="12"]
 [ext_resource type="Script" path="res://game/encounters.gd" id="13"]
+[ext_resource type="Shader" path="res://assets/shaders/bolt.gdshader" id="14"]
+[ext_resource type="Script" path="res://game/chart.gd" id="15"]
+[ext_resource type="Script" path="res://world/storm_particles.gd" id="16"]
 
 [sub_resource type="ShaderMaterial" id="DustMaterial"]
 shader = ExtResource("10")
@@ -27,12 +30,8 @@ shader_parameter/color = Color(0.62, 0.74, 0.88, 1)
 transform_format = 1
 mesh = SubResource("DustMesh")
 
-[sub_resource type="StandardMaterial3D" id="BoltMaterial"]
-transparency = 1
-shading_mode = 0
-vertex_color_use_as_albedo = true
-vertex_color_is_srgb = true
-albedo_color = Color(2.2, 2.2, 2.2, 1)
+[sub_resource type="ShaderMaterial" id="BoltMaterial"]
+shader = ExtResource("14")
 
 [sub_resource type="BoxMesh" id="BoltMesh"]
 material = SubResource("BoltMaterial")
@@ -75,6 +74,9 @@ custom_aabb = AABB(-20000, -20000, -20000, 40000, 40000, 40000)
 multimesh = SubResource("DustMultiMesh")
 script = ExtResource("6")
 
+[node name="StormParticles" type="Node3D" parent="."]
+script = ExtResource("16")
+
 [node name="PlayerShip" parent="." instance=ExtResource("7")]
 
 [node name="Entities" type="Node3D" parent="."]
@@ -98,6 +100,9 @@ script = ExtResource("12")
 
 [node name="Encounters" type="Node" parent="."]
 script = ExtResource("13")
+
+[node name="Chart" type="Node" parent="."]
+script = ExtResource("15")
 
 [node name="Stations" type="CanvasLayer" parent="."]
 

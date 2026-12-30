@@ -30,8 +30,16 @@ func _fit() -> void:
 	queue_redraw()
 
 
+func build(module: PanelModule) -> void:
+	module.add_screen(module.area_of(self).grow(-3.0), 9.0)
+
+
 func _draw() -> void:
-	if _ink.is_outdated([size, tint]):
-		Console.glass(_ink, Rect2(Vector2.ZERO, size).grow(-2.0), tint)
+	var solid := Console.is_solid(self)
+	if _ink.is_outdated([size, tint, solid]):
+		if solid:
+			Console.shimmer(_ink, Rect2(Vector2.ZERO, size).grow(-3.0), tint)
+		else:
+			Console.glass(_ink, Rect2(Vector2.ZERO, size).grow(-2.0), tint)
 	_ink.put_on(self)
 	draw_string(get_theme_default_font(), Vector2(10, 18), caption, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Console.FAINT)

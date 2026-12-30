@@ -1,14 +1,14 @@
 class_name Cockpit
 extends Node3D
-## The Pilot's cabin, built like a fighter jet's. Its dials, warning plates,
-## attitude ball, screens, station keys and hand controls show the real state of the
-## ship. The small lamps and lit keys are only for show, and just a few of them blink.
+## The Pilot's cabin, built like a fighter jet's. Its dials, warning plates, screens,
+## station keys and hand controls show how the ship is flying and what Comms has sent. How the
+## other systems are doing is for the rest of the crew to call out. The small lamps and lit
+## keys are only for show, and just a few of them blink.
 ##
 ## The model is made by tools/build_cockpit.py. The green lines on the glass in
 ## front are drawn by flight_display.gd.
 
 const BLUE := Color(0.36, 0.78, 0.98)
-const YELLOW := Color(1.0, 0.76, 0.30)
 const GREEN := Color(0.42, 0.90, 0.60)
 const RED := Color(1.0, 0.20, 0.12)
 const AMBER := Color(1.0, 0.56, 0.12)
@@ -17,19 +17,14 @@ const WHITE := Color(0.90, 0.95, 1.0)
 ## Every dial, in the order that tools/build_cockpit.py put them in the model.
 ## For each one: the reading at each end of the scale, the readings below and above which it is red, and the needle's color.
 const DIALS := {
-	"Shields": [0.0, 100.0, 20.0, INF, BLUE],
 	"Speed": [0.0, 300.0, -INF, INF, WHITE],
 	"Throttle": [-100.0, 100.0, -INF, INF, WHITE],
 	"HelmPower": [0.0, 150.0, 40.0, INF, BLUE],
-	"Coolant": [0.0, 100.0, 15.0, INF, BLUE],
-	"PortEngine": [0.0, 100.0, 35.0, INF, GREEN],
-	"PortHeat": [0.0, 100.0, -INF, 80.0, YELLOW],
-	"StarboardHeat": [0.0, 100.0, -INF, 80.0, YELLOW],
-	"Thrust": [0.0, 100.0, 40.0, INF, GREEN],
-	"ReactorHeat": [0.0, 100.0, -INF, 75.0, YELLOW],
-	"StarboardEngine": [0.0, 100.0, 35.0, INF, GREEN],
 }
-const PLATES := 8
+## The warning plates, in the order of WARNINGS in tools/build_cockpit.py.
+enum Plate { LOW_POWER, PING, TORPEDO, BOOST, COURSE }
+## The plate for a ping blinks this many seconds after it has come in.
+const PING_IS_NEW := 6.0
 ## Seconds between updates of the numbers and warning plates.
 const TEXT_INTERVAL := 0.12
 ## How far the cabin moves around the pilot's head, in meters.
@@ -46,11 +41,10 @@ var _numbers := {}
 var _text_timer := 0.0
 
 @onready var _dials: ShaderMaterial = $Model/Dials.material_override
-@onready var _ball: ShaderMaterial = $Model/Ball.material_override
 @onready var _plates: ShaderMaterial = $Model/Plates.material_override
 @onready var _screens: ShaderMaterial = $Model/Screens.material_override
 ## Everything that dims when the helm loses power.
-@onready var _powered: Array[ShaderMaterial] = [_dials, _ball, _plates, _screens, $Model/Lamps.material_override, $Model/Halos.material_override]
+@onready var _powered: Array[ShaderMaterial] = [_dials, _plates, _screens, $Model/Lamps.material_override, $Model/Halos.material_override]
 
 
 func _ready() -> void:
@@ -62,17 +56,17 @@ func _ready() -> void:
 	_dials.set_shader_parameter(&"limits", limits)
 	_dials.set_shader_parameter(&"colors", colors)
 	_screens.set_shader_parameter(&"radar_page", $RadarPage.get_texture())
-	_screens.set_shader_parameter(&"systems_page", $SystemsPage.get_texture())
+	_screens.set_shader_parameter(&"nav_page", $NavPage.get_texture())
 	_screens.set_shader_parameter(&"crew_page", $CrewPage.get_texture())
 	_needles.resize(DIALS.size())
-	_states.resize(PLATES)
-	_plate_colors.resize(PLATES)
+	_states.resize(Plate.size())
+	_plate_colors.resize(Plate.size())
 
 
 ## Only what can be seen has to be kept up to date.
 func set_shown(on: bool) -> void:
 	visible = on
-	for part: Node in [self, $RadarPage, $SystemsPage, $CrewPage]:
+	for part: Node in [self, $RadarPage, $NavPage, $CrewPage]:
 		part.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
@@ -89,14 +83,6 @@ func _process(delta: float) -> void:
 		i += 1
 	_dials.set_shader_parameter(&"needles", _needles)
 
-	_screens.set_shader_parameter(&"effort", ship.helm.effort() * ship.engines.thrust() * (1.6 if ship.helm.boosting else 1.0))
-	_screens.set_shader_parameter(&"heats", Vector2(ship.engines.heat[0], ship.engines.heat[1]) / 100.0)
-
-	var body := ship.shown().basis.orthonormalized()
-	_ball.set_shader_parameter(&"heading", body)
-	var target := ship.sensors.course()
-	_ball.set_shader_parameter(&"course", body.inverse() * ship.global_position.direction_to(target.screen_position()) if target else Vector3.ZERO)
-
 	_text_timer -= delta
 	if _text_timer <= 0.0:
 		_text_timer = TEXT_INTERVAL
@@ -107,33 +93,19 @@ func _process(delta: float) -> void:
 
 
 func _read(ship: PlayerShip) -> Dictionary:
-	var total := 0.0
-	for charge in ship.shields.charge:
-		total += charge
 	return {
 		"Speed": ship.velocity.length(),
 		"Throttle": throttle * 100.0,
 		"HelmPower": ship.power.level(Roles.PILOT) * 100.0,
-		"Shields": total / Shields.CAPACITY * 100.0 if ship.shields.raised else 0.0,
-		"PortHeat": ship.engines.heat[0],
-		"StarboardHeat": ship.engines.heat[1],
-		"Thrust": ship.engines.thrust() * 100.0,
-		"PortEngine": ship.engines.condition[0],
-		"StarboardEngine": ship.engines.condition[1],
-		"Coolant": ship.engines.coolant,
-		"ReactorHeat": ship.power.heat,
 	}
 
 
 func _update_numbers(readings: Dictionary) -> void:
 	var ship := Game.current.ship
-	for dial_name: String in ["Speed", "Throttle", "HelmPower", "Coolant", "PortHeat", "StarboardHeat", "Thrust", "ReactorHeat"]:
-		var text := str(roundi(readings[dial_name]))
-		if dial_name == "PortHeat" and ship.engines.online[0] == 0 or dial_name == "StarboardHeat" and ship.engines.online[1] == 0:
-			text = "OUT"
-		_write(dial_name + "Value", text)
-	# The two readouts on the keypad.
-	_write("Readout0", "TORP %d" % ship.weapons.torpedoes)
+	for dial_name: String in DIALS:
+		_write(dial_name + "Value", str(roundi(readings[dial_name])))
+	# The two readouts on the keypad: how many places Comms has sent, and the mini gun.
+	_write("Readout0", "NAV %d" % (ship.sensors.nav_targets.size() + ship.sensors.pings.size()))
 	_write("Readout1", "GUN %s" % ("FIRE" if ship.minigun.firing else "RDY"))
 
 
@@ -144,37 +116,32 @@ func _write(label: String, text: String) -> void:
 		(get_node("Labels/" + label) as Label3D).text = text
 
 
-## Lights the eight warning plates: shields and helm power on the left, the
-## engines and the reactor on the right, torpedo, boost and course by the keypad.
+## Lights the warning plates: helm power and pings over the two screens, and torpedo, boost and
+## course by the keypad.
 func _update_plates(ship: PlayerShip) -> void:
-	var down := false
-	for charge in ship.shields.charge:
-		down = down or charge < 12.0
-	_set_plate(0, not ship.shields.raised, down)
-	_set_plate(1, ship.power.level(Roles.PILOT) < 0.5, ship.power.is_tripped(Roles.PILOT))
-	for engine in 2:
-		_set_plate(2 + engine, ship.engines.heat[engine] > 80.0 or ship.engines.condition[engine] < 35.0, ship.engines.online[engine] == 0)
-	_set_plate(4, ship.power.heat > 75.0, ship.power.scrammed)
+	_set_plate(Plate.LOW_POWER, ship.power.level(Roles.PILOT) < 0.5, ship.power.is_tripped(Roles.PILOT))
 	var inbound := false
 	for contact in Game.current.hostiles():
 		inbound = inbound or contact.scene_key == "hostile_torpedo" and contact.distance_to_ship() < 700.0
-	_set_plate(5, false, inbound)
-	_set_plate(6, ship.helm.boosting, false, BLUE)
-	_set_plate(7, not ship.sensors.nav_targets.is_empty(), false, GREEN)
+	_set_plate(Plate.TORPEDO, false, inbound)
+	_set_plate(Plate.BOOST, ship.helm.boosting, false, BLUE)
+	_set_plate(Plate.COURSE, not ship.sensors.nav_targets.is_empty(), false, GREEN)
+	var pings := ship.sensors.pings
+	var is_new := pings.keys().any(func(number: int) -> bool: return ship.sensors.ping_age(number) < PING_IS_NEW)
+	_set_plate(Plate.PING, not pings.is_empty(), is_new, TargetMarkers.PING, TargetMarkers.PING)
 	_plates.set_shader_parameter(&"states", _states)
 	_plates.set_shader_parameter(&"colors", _plate_colors)
 
-	var alarm := 0.0
-	for i in 6:
-		alarm = maxf(alarm, 1.0 if _states[i] > 1.5 else 0.0)
+	var alarm := 1.0 if _states[Plate.LOW_POWER] > 1.5 or _states[Plate.TORPEDO] > 1.5 else 0.0
 	for material in _powered:
 		material.set_shader_parameter(&"alarm", alarm)
 	$Labels.visible = ship.power.level(Roles.PILOT) > 0.0  # all the lettering is backlit
 
 
-func _set_plate(plate: int, warning: bool, danger: bool, color := AMBER) -> void:
-	_states[plate] = 2.0 if danger else 1.0 if warning else 0.0
-	_plate_colors[plate] = RED if danger else color
+## A plate is lit when it warns, and it blinks when it is urgent.
+func _set_plate(plate: Plate, warning: bool, urgent: bool, color := AMBER, urgent_color := RED) -> void:
+	_states[plate] = 2.0 if urgent else 1.0 if warning else 0.0
+	_plate_colors[plate] = urgent_color if urgent else color
 	var text: Label3D = get_node("Labels/Warning%d" % plate)
 	text.modulate = Color(0.42, 0.48, 0.55) if _states[plate] == 0.0 else Color.WHITE
 

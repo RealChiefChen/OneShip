@@ -4,6 +4,10 @@ class_name Console
 ## Every part in ui/console draws itself with these, so a change here restyles
 ## the Gunner, Engineer, Comms and Power screens together. The helpers add to an Ink,
 ## which then puts everything on the screen at once. See ink.gd.
+##
+## In the game the panels are solid, see panel_3d.gd. Then plates, caps and frames are real things,
+## and all that is still drawn are letters and lights. In the editor, where a panel is only a
+## flat layout, plate(), glass() and screw() show what will be there.
 
 const PLATE := Color(0.185, 0.210, 0.248)
 const CAP := Color(0.255, 0.288, 0.335)
@@ -21,6 +25,11 @@ const DANGER := Color(1.00, 0.36, 0.28)
 
 const DOT := preload("res://ui/console/dot.tres")
 const RING := preload("res://ui/console/ring.tres")
+
+
+## Whether something is on a solid panel. If so, it only has to draw its letters and lights.
+static func is_solid(item: CanvasItem) -> bool:
+	return Panel3D.of(item) != null
 
 
 ## A rectangle with its corners cut off, clockwise from the top left.
@@ -63,7 +72,13 @@ static func screw(ink: Ink, at: Vector2, angle: float) -> void:
 
 
 ## A round light. `glow` runs from 0 (off) to 1.
-static func lamp(ink: Ink, at: Vector2, radius: float, tint: Color, glow: float) -> void:
+static func lamp(ink: Ink, at: Vector2, radius: float, tint: Color, glow: float, solid := false) -> void:
+	if solid:
+		if glow > 0.05:  # it shines on the plate around it
+			ink.circle(at, radius * 3.4, Color(tint, 0.07 * glow))
+			ink.circle(at, radius * 2.4, Color(tint, 0.13 * glow))
+		ink.circle(at, radius + 0.5, Color(tint.lightened(0.12), lerpf(0.10, 1.0, glow)))
+		return
 	if glow > 0.05:
 		ink.circle(at, radius * 2.4, Color(tint, 0.10 * glow))
 		ink.circle(at, radius * 1.7, Color(tint, 0.18 * glow))
@@ -75,12 +90,25 @@ static func lamp(ink: Ink, at: Vector2, radius: float, tint: Color, glow: float)
 
 ## A row of small lights, `share` of them lit.
 static func leds(ink: Ink, rect: Rect2, share: float, tint: Color, cell := 7.0) -> void:
+	var places := led_places(rect, cell)
+	var lit := clampf(share, 0.0, 1.0) * places.size()
+	for i in places.size():
+		ink.rect(places[i], Color(tint, lerpf(0.14, 1.0, clampf(lit - i, 0.0, 1.0))))
+
+
+## Where each of these lights is.
+static func led_places(rect: Rect2, cell := 7.0) -> Array[Rect2]:
+	var places: Array[Rect2] = []
 	var count := maxi(1, floori((rect.size.x + 2.0) / cell))
 	var step := (rect.size.x + 2.0) / count
-	var lit := clampf(share, 0.0, 1.0) * count
 	for i in count:
-		var part := clampf(lit - i, 0.0, 1.0)
-		ink.rect(Rect2(rect.position + Vector2(i * step, 0), Vector2(step - 2.0, rect.size.y)), Color(tint, lerpf(0.14, 1.0, part)))
+		places.append(Rect2(rect.position + Vector2(i * step, 0), Vector2(step - 2.0, rect.size.y)))
+	return places
+
+
+## The faint light of a display that is on, for a solid panel. It is brighter at the top.
+static func shimmer(ink: Ink, rect: Rect2, tint: Color) -> void:
+	ink.fade(Rect2(rect.position, Vector2(rect.size.x, minf(rect.size.y, 90.0))), Color(tint, 0.09), Color(tint, 0.0))
 
 
 ## A small dot for something that moves. All the dots that are drawn one after the other

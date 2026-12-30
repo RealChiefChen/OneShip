@@ -38,9 +38,14 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+func build(module: PanelModule) -> void:
+	module.add_lamp(module.area_of(self).position + Vector2(10, size.y / 2.0), 5.0)
+
+
 func _draw() -> void:
 	var glow := 0.0 if not on else 0.12 if _is_dark else 1.0
-	if _ink.is_outdated([size, color, glow]):
-		Console.lamp(_ink, Vector2(10, size.y / 2.0), 5.0, color, glow)
+	var solid := Console.is_solid(self)
+	if _ink.is_outdated([size, color, glow, solid]):
+		Console.lamp(_ink, Vector2(10, size.y / 2.0), 5.0, color, glow, solid)
 	_ink.put_on(self)
 	draw_string(get_theme_default_font(), Vector2(23, size.y / 2.0 + 4.5), label, HORIZONTAL_ALIGNMENT_LEFT, size.x - 23, 13, Console.BRIGHT if on else Console.FAINT)

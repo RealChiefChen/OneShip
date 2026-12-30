@@ -17,6 +17,7 @@ theme_override_constants/margin_top = 10
 theme_override_constants/margin_right = 10
 theme_override_constants/margin_bottom = 12
 script = ExtResource("1")
+bend = Vector2(0, 16)
 
 [node name="Column" type="VBoxContainer" parent="."]
 layout_mode = 2

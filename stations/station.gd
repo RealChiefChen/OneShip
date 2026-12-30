@@ -6,8 +6,11 @@ extends Control
 ## A station reads the ship's systems to draw itself and calls their public
 ## methods to act. It never changes the ship directly.
 ##
-## A station that is given no power is switched off: is_active() turns false and
-## ui/no_power.tscn covers the screen.
+## The instruments of a station are on a control panel, see Panel3D. The Pilot has a cockpit instead,
+## and only a small panel for the view from outside.
+##
+## A station that is given no power is switched off: is_active() turns false, the lights of the
+## panel go out and the plate in ui/no_power.tscn comes up.
 
 const NO_POWER := preload("res://ui/no_power.tscn")
 
@@ -16,14 +19,17 @@ const NO_POWER := preload("res://ui/no_power.tscn")
 @export var captures_mouse := false
 ## The view of space, for stations that have one.
 @export var camera: Camera3D
-## How dark the screen gets when the station has no power, 0 to 1.
-@export_range(0.0, 1.0) var blackout := 0.84
+
+## Seconds until the lights of the panel are out.
+const LIGHTS_OUT := 0.35
 
 var game: Game
 var ship: PlayerShip
 
 var _shake := 0.0
 var _reading_timer := 0.0
+
+@onready var panel: Panel3D = $Panel
 
 
 func _ready() -> void:
@@ -36,7 +42,7 @@ func _ready() -> void:
 	setup()
 	var cover: NoPower = NO_POWER.instantiate()
 	cover.station = self
-	add_child(cover)
+	panel.add_cover(cover)
 	game.hud.introduce(self)
 
 
@@ -55,10 +61,12 @@ func _process(delta: float) -> void:
 	if _reading_timer <= 0.0:
 		_reading_timer = 1.0 / Settings.screen_rate if Settings.screen_rate else 0.0
 		read_instruments()
+	panel.light = move_toward(panel.light, float(has_power()), delta / LIGHTS_OUT)
+	if is_instance_valid(Kraken.holder):
+		_shake = maxf(_shake, 0.22)
+	panel.shake(_shake)
+	_shake = move_toward(_shake, 0.0, delta * maxf(_shake, 0.3) * 3.5)
 	if camera:
-		if is_instance_valid(Kraken.holder):
-			_shake = maxf(_shake, 0.22)
-		_shake = move_toward(_shake, 0.0, delta * maxf(_shake, 0.3) * 3.5)
 		camera.rotate_object_local(Vector3.FORWARD, randf_range(-1.0, 1.0) * _shake * 0.03)
 		camera.rotate_object_local(Vector3.RIGHT, randf_range(-1.0, 1.0) * _shake * 0.02)
 

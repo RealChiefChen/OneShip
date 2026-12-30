@@ -12,6 +12,7 @@ var _flash := 0.0
 @onready var _rings: Array[Node3D] = [$RingA, $RingB, $RingC]
 @onready var _light: OmniLight3D = $CoreLight
 @onready var _camera: Camera3D = $Camera
+@onready var _camera_place := _camera.transform
 @onready var _lightning: Lightning = $Lightning
 
 
@@ -38,5 +39,5 @@ func _process(delta: float) -> void:
 	_rings[1].rotate_object_local(Vector3.BACK, delta * 1.3 * _shown_output)
 	_rings[2].rotate_object_local(Vector3.RIGHT, -delta * 1.8 * _shown_output)
 	var wobble := maxf(0.0, _shown_heat - 0.8) * 0.12 + maxf(0.0, _shown_output - 1.25) * 0.05
-	_camera.h_offset = randf_range(-wobble, wobble)
-	_camera.v_offset = randf_range(-wobble, wobble)
+	_camera.transform = _camera_place.translated_local(Vector3(randf_range(-wobble, wobble), randf_range(-wobble, wobble), 0.0))
+	(get_viewport().get_parent() as ViewWindow).look_through(_camera, _camera_place.origin.z)

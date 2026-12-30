@@ -20,6 +20,15 @@ enum Mood {
 	DYING,    ## Falls apart.
 }
 
+## What a scan tells about it, for each of its moods.
+const NEWS: Array[String] = [
+	"Calm. Leave it alone and it will do the same.",
+	"Comes after the ship to eat it. Hurt it, or get away.",
+	"Has got the ship. Boost away, or hurt it until it lets go.",
+	"Hurt, and has let go of the ship. Get away while you can.",
+	"Swims away. Leave it alone and it will not come back.",
+	"Dying. Hardly anybody has ever seen that.",
+]
 ## This and how much makes it let go are for a full crew. It is weaker if there are fewer.
 const MAX_HEALTH := 3600.0
 ## How fast it swims while it is calm, in meters per second, and how fast it turns then, in
@@ -181,7 +190,7 @@ func _set_mood(next: Mood) -> void:
 ## What follows from its mood for everyone.
 func _show_mood() -> void:
 	contact.kind = Contact.Kind.HOSTILE if _is_angry() else Contact.Kind.CREATURE
-	contact.description = "It wants to eat the ship. Hurt it, or get away." if _is_angry() else "Leave it alone and it will do the same."
+	contact.description = NEWS[mood]
 	Game.current.update_lists()
 	if mood == Mood.HOLDING:
 		holder = self
@@ -405,6 +414,29 @@ func touches(middle: Vector3, radius: float) -> bool:
 			if at.distance_to(arms.joint(arm, k)) < 34.0 + radius:
 				return true
 	return false
+
+
+## What a round screen around the ship shows of it, seen from above: first the outline of its
+## body, then its arms as lines. The screen has a radius of one and shows what is within
+## `range_shown` meters.
+func on_screen(into_ship: Transform3D, range_shown: float) -> Array[PackedVector2Array]:
+	var parts: Array[PackedVector2Array] = []
+	var seen := into_ship * global_transform
+	var points := PackedVector2Array()
+	for ball in SPINE + [Vector4(TAIL.x, TAIL.y, TAIL.z, 12.0)]:
+		var at := seen * Vector3(ball.x, ball.y, ball.z)
+		for step in 10:
+			points.append((Vector2(at.x, at.z) + Vector2.from_angle(TAU * step / 10.0) * ball.w) / range_shown)
+	parts.append_array(Geometry2D.intersect_polygons(Geometry2D.convex_hull(points), SensorScope.round_screen()))
+	if parts.is_empty():
+		parts.append(PackedVector2Array())
+	for arm in KrakenArms.ARMS:
+		var line := PackedVector2Array()
+		for k in KrakenArms.JOINTS:
+			var at := seen * arms.joint(arm, k) / range_shown
+			line.append(Vector2(at.x, at.z))
+		parts.append_array(Geometry2D.intersect_polyline_with_polygon(line, SensorScope.round_screen()))
+	return parts
 
 
 # ----------------------------------------------------------------------- looks

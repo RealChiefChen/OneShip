@@ -20,7 +20,7 @@ void fragment() {
 	float rim = exp(-abs(radius - 0.96) * 40.0) * 0.6;
 	// In the fog it blurs into a plain glow.
 	float meters = length(VERTEX);
-	float blur = smoothstep(FOG_START * 0.95, FOG_START * 1.15, meters);
+	float blur = fog_blur(meters);
 	swirl = mix(swirl, 0.35, blur);
 	rim = mix(rim, exp(-abs(radius - 0.85) * 7.0) * 0.25, blur);
 	vec3 light = from_picker(color) * (swirl * body * (0.12 + 0.75 * power * power) + rim * step(radius, 1.0));

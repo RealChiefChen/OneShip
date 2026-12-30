@@ -1,6 +1,5 @@
 shader_type spatial;
-// The warning plates around the attitude ball. UV runs from -1 to 1, UV2.x says
-// which plate it is.
+// The warning plates on the dashboard. UV runs from -1 to 1, UV2.x says which plate it is.
 render_mode unshaded, shadows_disabled;
 
 #include "res://assets/shaders/color.gdshaderinc"

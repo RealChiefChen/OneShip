@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://stations/comms/comms_station.gd" id="1"]
 [ext_resource type="Script" path="res://stations/comms/sensor_scope.gd" id="2"]
 [ext_resource type="Script" path="res://stations/comms/signal_tuner.gd" id="3"]
-[ext_resource type="PackedScene" path="res://ui/console/console_backdrop.tscn" id="10"]
+[ext_resource type="Script" path="res://ui/console/panel_3d.gd" id="10"]
 [ext_resource type="Script" path="res://ui/console/console_plate.gd" id="11"]
 [ext_resource type="Script" path="res://ui/console/console_screen.gd" id="12"]
 [ext_resource type="Script" path="res://ui/console/console_button.gd" id="13"]
@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://ui/console/led_bar.gd" id="15"]
 [ext_resource type="Script" path="res://ui/console/status_lamp.gd" id="16"]
 [ext_resource type="Script" path="res://ui/console/readout.gd" id="17"]
+[ext_resource type="Script" path="res://stations/comms/world_map.gd" id="18"]
+[ext_resource type="Script" path="res://stations/comms/ion_map.gd" id="19"]
 
 [node name="CommsStation" type="Control"]
 theme = ExtResource("theme")
@@ -26,13 +28,20 @@ mouse_filter = 2
 script = ExtResource("1")
 role = 3
 
-[node name="Backdrop" parent="." instance=ExtResource("10")]
+[node name="Panel" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("10")
+accent = Color(0.45, 0.89, 0.62, 1)
+
+[node name="CrewPanel" parent="Panel" instance=ExtResource("crew")]
 layout_mode = 1
 
-[node name="CrewPanel" parent="." instance=ExtResource("crew")]
-layout_mode = 1
-
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="Panel"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -45,52 +54,100 @@ theme_override_constants/margin_top = 95
 theme_override_constants/margin_right = 14
 theme_override_constants/margin_bottom = 32
 
-[node name="Columns" type="HBoxContainer" parent="Margin"]
+[node name="Columns" type="HBoxContainer" parent="Panel/Margin"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Left" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Left" type="VBoxContainer" parent="Panel/Margin/Columns"]
 custom_minimum_size = Vector2(370, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Known" type="MarginContainer" parent="Margin/Columns/Left"]
+[node name="Known" type="MarginContainer" parent="Panel/Margin/Columns/Left"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("11")
 title = "Contacts"
+bend = Vector2(15, 0)
 accent = Color(0.45, 0.89, 0.62, 1)
 
-[node name="Contacts" type="VBoxContainer" parent="Margin/Columns/Left/Known"]
+[node name="Contacts" type="VBoxContainer" parent="Panel/Margin/Columns/Left/Known"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Center" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Center" type="VBoxContainer" parent="Panel/Margin/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Sensors" type="MarginContainer" parent="Margin/Columns/Center"]
+[node name="Display" type="MarginContainer" parent="Panel/Margin/Columns/Center" node_paths=PackedStringArray("header")]
+unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("11")
 title = "Sensor scope"
 accent = Color(0.45, 0.89, 0.62, 1)
+header = NodePath("Pages")
 
-[node name="Screen" type="MarginContainer" parent="Margin/Columns/Center/Sensors"]
+[node name="Pages" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Display"]
 layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="ShowScope" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(95, 25)
+layout_mode = 2
+script = ExtResource("13")
+caption = "Scope"
+action = &"show_scope"
+key = "Z"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ShowMap" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 25)
+layout_mode = 2
+script = ExtResource("13")
+caption = "Map"
+action = &"show_map"
+key = "X"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ShowIons" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(85, 25)
+layout_mode = 2
+script = ExtResource("13")
+caption = "Ions"
+action = &"show_ions"
+key = "C"
+tint = Color(0.74, 0.68, 1, 1)
+centered = true
+
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Center/Display"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Screen" type="MarginContainer" parent="Panel/Margin/Columns/Center/Display/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("12")
 tint = Color(0.45, 0.89, 0.62, 1)
 
-[node name="Scope" type="Control" parent="Margin/Columns/Center/Sensors/Screen"]
+[node name="Scope" type="Control" parent="Panel/Margin/Columns/Center/Display/Column/Screen"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 220)
 layout_mode = 2
@@ -98,24 +155,118 @@ mouse_default_cursor_shape = 3
 script = ExtResource("2")
 clip_contents = true
 
-[node name="Status" type="MarginContainer" parent="Margin/Columns/Center"]
+[node name="Map" type="Control" parent="Panel/Margin/Columns/Center/Display/Column/Screen"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 2
+mouse_default_cursor_shape = 3
+script = ExtResource("18")
+
+[node name="Ions" type="Control" parent="Panel/Margin/Columns/Center/Display/Column/Screen"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 2
+mouse_default_cursor_shape = 3
+script = ExtResource("19")
+
+[node name="Actions" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Display/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Ping" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "Ping contact"
+action = &"ping"
+key = "3"
+tint = Color(1, 0.56, 0.92, 1)
+centered = true
+
+[node name="ClearPings" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "Clear pings"
+action = &"clear_pings"
+key = "4"
+tint = Color(1, 0.56, 0.92, 1)
+centered = true
+
+[node name="ZoomOut" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 34)
+layout_mode = 2
+visible = false
+script = ExtResource("13")
+caption = "−"
+action = &"map_out"
+key = "Q"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ZoomIn" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 34)
+layout_mode = 2
+visible = false
+script = ExtResource("13")
+caption = "+"
+action = &"map_in"
+key = "E"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ToShip" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+visible = false
+script = ExtResource("13")
+caption = "Ship"
+action = &"map_ship"
+key = "R"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ShowAll" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 34)
+layout_mode = 2
+visible = false
+script = ExtResource("13")
+caption = "All"
+action = &"map_all"
+key = "F"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="Status" type="MarginContainer" parent="Panel/Margin/Columns/Center"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("11")
 title = "Sensors"
+bend = Vector2(0, 13)
 accent = Color(0.45, 0.89, 0.62, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Center/Status"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Center/Status"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Bars" type="HBoxContainer" parent="Margin/Columns/Center/Status/Column"]
+[node name="Bars" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Status/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="SensorPower" type="Control" parent="Margin/Columns/Center/Status/Column/Bars"]
+[node name="SensorPower" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Bars"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -125,20 +276,22 @@ label = "Sensor power"
 max_value = 150.0
 danger_below = 40.0
 
-[node name="Position" type="Control" parent="Margin/Columns/Center/Status/Column/Bars"]
+[node name="Ionization" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Bars"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
-script = ExtResource("17")
-label = "Position"
+script = ExtResource("15")
+label = "Ionization"
+color = Color(0.74, 0.68, 1, 1)
+danger_above = 50.0
 
-[node name="Readouts" type="HBoxContainer" parent="Margin/Columns/Center/Status/Column"]
+[node name="Readouts" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Status/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="Range" type="Control" parent="Margin/Columns/Center/Status/Column/Readouts"]
+[node name="Range" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -146,7 +299,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Range"
 
-[node name="Count" type="Control" parent="Margin/Columns/Center/Status/Column/Readouts"]
+[node name="Count" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -155,7 +308,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Contacts"
 
-[node name="Hostiles" type="Control" parent="Margin/Columns/Center/Status/Column/Readouts"]
+[node name="Hostiles" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -164,7 +317,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Hostile"
 
-[node name="Storm" type="Control" parent="Margin/Columns/Center/Status/Column/Readouts"]
+[node name="Storm" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -173,12 +326,12 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Ion storm"
 
-[node name="Lamps" type="HBoxContainer" parent="Margin/Columns/Center/Status/Column"]
+[node name="Lamps" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Status/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="GateFound" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+[node name="GateFound" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -187,7 +340,7 @@ script = ExtResource("16")
 label = "Gate found"
 color = Color(0.4, 0.95, 0.95, 1)
 
-[node name="StationFound" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+[node name="StationFound" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -196,7 +349,7 @@ script = ExtResource("16")
 label = "Station found"
 color = Color(0.4, 0.95, 0.95, 1)
 
-[node name="HelmMarker" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+[node name="HelmMarker" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -205,7 +358,7 @@ script = ExtResource("16")
 label = "Helm: 0"
 color = Color(0.36, 0.78, 0.98, 1)
 
-[node name="GunnerTarget" type="Control" parent="Margin/Columns/Center/Status/Column/Lamps"]
+[node name="GunnerTarget" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Lamps"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -214,26 +367,27 @@ script = ExtResource("16")
 label = "Gunner: 0"
 color = Color(1, 0.47, 0.4, 1)
 
-[node name="Right" type="VBoxContainer" parent="Margin/Columns"]
+[node name="Right" type="VBoxContainer" parent="Panel/Margin/Columns"]
 custom_minimum_size = Vector2(370, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Receiver" type="MarginContainer" parent="Margin/Columns/Right"]
+[node name="Receiver" type="MarginContainer" parent="Panel/Margin/Columns/Right"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 script = ExtResource("11")
 title = "Receiver"
+bend = Vector2(-15, 0)
 accent = Color(0.45, 0.89, 0.62, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Right/Receiver"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Right/Receiver"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Screen" type="MarginContainer" parent="Margin/Columns/Right/Receiver/Column"]
+[node name="Screen" type="MarginContainer" parent="Panel/Margin/Columns/Right/Receiver/Column"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
@@ -241,7 +395,7 @@ script = ExtResource("12")
 tint = Color(0.45, 0.89, 0.62, 1)
 padding = 6
 
-[node name="Tuner" type="Control" parent="Margin/Columns/Right/Receiver/Column/Screen"]
+[node name="Tuner" type="Control" parent="Panel/Margin/Columns/Right/Receiver/Column/Screen"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 84)
 layout_mode = 2
@@ -249,12 +403,12 @@ mouse_default_cursor_shape = 10
 script = ExtResource("3")
 clip_contents = true
 
-[node name="Tuning" type="HBoxContainer" parent="Margin/Columns/Right/Receiver/Column"]
+[node name="Tuning" type="HBoxContainer" parent="Panel/Margin/Columns/Right/Receiver/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 10
 
-[node name="Lower" type="BaseButton" parent="Margin/Columns/Right/Receiver/Column/Tuning"]
+[node name="Lower" type="BaseButton" parent="Panel/Margin/Columns/Right/Receiver/Column/Tuning"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
@@ -262,11 +416,12 @@ size_flags_horizontal = 3
 size_flags_vertical = 4
 script = ExtResource("13")
 caption = "Lower"
+action = &"tune_down"
 key = "A"
 tint = Color(0.45, 0.89, 0.62, 1)
 centered = true
 
-[node name="Knob" type="Control" parent="Margin/Columns/Right/Receiver/Column/Tuning"]
+[node name="Knob" type="Control" parent="Panel/Margin/Columns/Right/Receiver/Column/Tuning"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(92, 88)
 layout_mode = 2
@@ -274,7 +429,7 @@ mouse_default_cursor_shape = 2
 script = ExtResource("14")
 tint = Color(0.45, 0.89, 0.62, 1)
 
-[node name="Higher" type="BaseButton" parent="Margin/Columns/Right/Receiver/Column/Tuning"]
+[node name="Higher" type="BaseButton" parent="Panel/Margin/Columns/Right/Receiver/Column/Tuning"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
@@ -282,16 +437,17 @@ size_flags_horizontal = 3
 size_flags_vertical = 4
 script = ExtResource("13")
 caption = "Higher"
+action = &"tune_up"
 key = "D"
 tint = Color(0.45, 0.89, 0.62, 1)
 centered = true
 
-[node name="Bars" type="HBoxContainer" parent="Margin/Columns/Right/Receiver/Column"]
+[node name="Bars" type="HBoxContainer" parent="Panel/Margin/Columns/Right/Receiver/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 16
 
-[node name="Match" type="Control" parent="Margin/Columns/Right/Receiver/Column/Bars"]
+[node name="Match" type="Control" parent="Panel/Margin/Columns/Right/Receiver/Column/Bars"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -299,7 +455,7 @@ mouse_filter = 2
 script = ExtResource("15")
 label = "Match"
 
-[node name="Scan" type="Control" parent="Margin/Columns/Right/Receiver/Column/Bars"]
+[node name="Scan" type="Control" parent="Panel/Margin/Columns/Right/Receiver/Column/Bars"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -308,38 +464,39 @@ script = ExtResource("15")
 label = "Scan"
 color = Color(0.42, 0.9, 0.6, 1)
 
-[node name="Selected" type="MarginContainer" parent="Margin/Columns/Right"]
+[node name="Selected" type="MarginContainer" parent="Panel/Margin/Columns/Right"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("11")
 title = "Selected contact"
+bend = Vector2(-15, 13)
 accent = Color(0.45, 0.89, 0.62, 1)
 
-[node name="Column" type="VBoxContainer" parent="Margin/Columns/Right/Selected"]
+[node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Right/Selected"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="Screen" type="MarginContainer" parent="Margin/Columns/Right/Selected/Column"]
+[node name="Screen" type="MarginContainer" parent="Panel/Margin/Columns/Right/Selected/Column"]
 layout_mode = 2
 mouse_filter = 2
 script = ExtResource("12")
 tint = Color(0.45, 0.89, 0.62, 1)
 padding = 10
 
-[node name="Text" type="VBoxContainer" parent="Margin/Columns/Right/Selected/Column/Screen"]
+[node name="Text" type="VBoxContainer" parent="Panel/Margin/Columns/Right/Selected/Column/Screen"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="ContactName" type="Label" parent="Margin/Columns/Right/Selected/Column/Screen/Text"]
+[node name="ContactName" type="Label" parent="Panel/Margin/Columns/Right/Selected/Column/Screen/Text"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 18
 text = "Beacon signal"
 
-[node name="ContactInfo" type="Label" parent="Margin/Columns/Right/Selected/Column/Screen/Text"]
+[node name="ContactInfo" type="Label" parent="Panel/Margin/Columns/Right/Selected/Column/Screen/Text"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
@@ -348,14 +505,14 @@ theme_override_font_sizes/font_size = 13
 text = "Match the waves to scan it."
 autowrap_mode = 3
 
-[node name="Readouts" type="GridContainer" parent="Margin/Columns/Right/Selected/Column"]
+[node name="Readouts" type="GridContainer" parent="Panel/Margin/Columns/Right/Selected/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/h_separation = 6
 theme_override_constants/v_separation = 4
 columns = 2
 
-[node name="Distance" type="Control" parent="Margin/Columns/Right/Selected/Column/Readouts"]
+[node name="Distance" type="Control" parent="Panel/Margin/Columns/Right/Selected/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -363,7 +520,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Distance"
 
-[node name="Closing" type="Control" parent="Margin/Columns/Right/Selected/Column/Readouts"]
+[node name="Closing" type="Control" parent="Panel/Margin/Columns/Right/Selected/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -371,7 +528,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Closing"
 
-[node name="Bearing" type="Control" parent="Margin/Columns/Right/Selected/Column/Readouts"]
+[node name="Bearing" type="Control" parent="Panel/Margin/Columns/Right/Selected/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -379,7 +536,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Bearing"
 
-[node name="Elevation" type="Control" parent="Margin/Columns/Right/Selected/Column/Readouts"]
+[node name="Elevation" type="Control" parent="Panel/Margin/Columns/Right/Selected/Column/Readouts"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -387,29 +544,31 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Elevation"
 
-[node name="Send" type="HBoxContainer" parent="Margin/Columns/Right/Selected/Column"]
+[node name="Send" type="HBoxContainer" parent="Panel/Margin/Columns/Right/Selected/Column"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="ToHelm" type="BaseButton" parent="Margin/Columns/Right/Selected/Column/Send"]
+[node name="ToHelm" type="BaseButton" parent="Panel/Margin/Columns/Right/Selected/Column/Send"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Send to helm"
+action = &"send_to_helm"
 key = "1"
 tint = Color(0.36, 0.78, 0.98, 1)
 centered = true
 
-[node name="ToGunner" type="BaseButton" parent="Margin/Columns/Right/Selected/Column/Send"]
+[node name="ToGunner" type="BaseButton" parent="Panel/Margin/Columns/Right/Selected/Column/Send"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("13")
 caption = "Send to gunner"
+action = &"send_to_gunner"
 key = "2"
 tint = Color(1, 0.47, 0.4, 1)
 centered = true

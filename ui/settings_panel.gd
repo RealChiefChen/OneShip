@@ -79,7 +79,7 @@ func _add_graphics() -> void:
 	_add_choice(&"shadows", "Shadows", {Settings.OFF: "Off", Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High", Settings.ULTRA: "Ultra"}, "How sharp and how smooth the shadows are. With Low, only what is close has some.")
 	_add_choice(&"fog", "Fog", {Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High"}, "Distant things turn blurry in the fog. Low leaves out the blur.")
 	_add_check(&"glow", "Glow", "Around bright lights", "Bright lights shine beyond their edges.")
-	_add_choice(&"detail", "Model detail", {Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High", Settings.ULTRA: "Ultra"}, "How soon simpler models are used for things that are further away.")
+	_add_choice(&"detail", "Model detail", {Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High", Settings.ULTRA: "Ultra"}, "How soon simpler models are used for things that are further away. With Low, the light on the control panels is simpler, too.")
 	_add_choice(&"effects", "Effects", {Settings.LOW: "Low", Settings.MEDIUM: "Medium", Settings.HIGH: "High"}, "Sparks, debris and the light of explosions.")
 	_add_slider(&"dust", "Space dust", 0.0, 1.0, 0.1, "%d%%", 100.0, "Specks that drift past and show how fast the ship is.")
 	_add_choice(&"screen_rate", "Instruments", {15: "15 per second", 20: "20 per second", 30: "30 per second", 60: "60 per second", 0: "Every frame"}, "How often the small screens and the instruments are drawn again.")

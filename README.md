@@ -45,7 +45,8 @@ that puts it back to its default, and a tip that shows up when the mouse rests o
   instruments are drawn again.
 
 **If the game is slow:** choose a lower Quality first. After that, a lower 3D resolution
-helps the most. The panels stay sharp either way.
+helps the most for the Pilot. The control panels of the others stay sharp either way. For
+those, set Model detail to Low, which gives them a simpler light.
 
 **On Linux:** *Exclusive full screen* is the quickest, because the desktop's compositor
 stays out of the way. On a Wayland desktop, try Wayland as the display server. If the
@@ -71,12 +72,15 @@ driver or other graphics settings.
 | **Pilot** (F1) | Steer, dodge, dock at stations, fly into jump gates, fire the mini gun | Mouse or arrows steer, X or middle click centers the stick, W/S throttle, A/D roll, left click or F mini gun, Shift boost, Space brake, C outside view |
 | **Gunner** (F2) | Aim the turrets and torpedoes, manage the shields | Mouse aims, left click fires, right click or F torpedo, Q switches between the top and bottom turret, Shift zoom, W/A/S/D strengthen one shield, X balance, R raise or lower, Tab frees the cursor for the buttons |
 | **Engineer** (F3) | Weld the hull, cool and restart the engines, charge the hyperdrive | W/S or 1-6 choose, Space weld, hold Q/E to vent an engine, R restart, J hyperdrive, drag the hologram to turn it |
-| **Comms** (F4) | Find stations and gates, scan contacts, mark targets | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner |
+| **Comms** (F4) | Find stations and gates, scan contacts, mark targets, ping places, keep the map, watch out for ion storms | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner, right click ping any place, 3 ping what is selected, 4 clear all pings, Z sensor scope, X world map, C ion map. On the world map: drag it, wheel or Q/E zoom, R back to the ship, F show everything |
 | **Power** (F5) | Share out the reactor's power, reset breakers | A/D choose a role, W/S give or take power, Q/E reactor output, arrows type a code |
 
 Everywhere: **G takes one bar of power from the Power station's own share**, V accepts a
 swap, H hides the key list, Esc opens the menu. Every button on the control panels has a
 key as well.
+
+**The control panels are solid.** Move the mouse and you lean over a little to look at them from
+the side. The caps go down when you press them, with the mouse or with their key.
 
 The plate along the top of a station shows who is where and how much power they get.
 Click a station there, or press its key, to move to it. The Pilot has the same on a panel
@@ -100,9 +104,10 @@ the reactor. Nothing has to cool down or load any more either. Torpedoes still c
 supply pods, and the hyperdrive keeps the charge that it has.
 
 **Titans** are warships, three kilometers long. They turn up by chance and fly slowly past the
-ship. Their guns shoot at every enemy that comes close, so they are a good place to go when
-you are in trouble. You can dock at a titan as well. Its hangar is at the stern, below the
-engines, and works like that of a space station. Just mind that it moves.
+ship. Comms hears them as a huge echo from far away, and a scan tells what it is. Their guns
+shoot at every enemy that comes close, so they are a good place to go when you are in trouble.
+You can dock at a titan as well. Its hangar is at the stern, below the engines, and works like
+that of a space station. Just mind that it moves.
 
 **Jump gates:** fly into the ring and you come out of another gate, hundreds or thousands
 of kilometers away. That one always leads back.
@@ -114,15 +119,20 @@ points.
 
 **Enemies** come in waves and get tougher with each of the first three jumps.
 
-**Asteroid clusters:** some asteroids fly in swarms. They circle around each other, but none
-of them ever gets farther than a third of a kilometer from the middle. So you can fly around
-a cluster, or wait for a gap.
+**Asteroid clusters** are two kilometers wide. More than 150 asteroids circle around each other in
+there, from small rocks to a giant in the middle that can be 300 m across. None of them ever
+gets farther than a kilometer from the middle. So you can fly around a cluster, or look for a gap.
 
-**Ion storms** come up by chance and blow over after a few minutes. They are 20,000 km wide.
-Inside, you cannot see farther than 300 m, and every scan takes twice as long. Comms can see
-how far away the edge of the closest storm is.
+**Ion storms** are 20,000 km wide. They come up by chance somewhere around the ship and drift
+past it, or right over it, which takes a few minutes. Inside, charged specks fly past the
+windows and lightning flashes in the fog. You cannot see farther than 300 m, and every scan
+takes twice as long. The space around a storm is ionized, too, and twice as much with every
+1000 km that it gets closer. So there is hardly anything to see on the ion map at first, and
+then it goes fast. From 10% on, when the panel of Comms makes a sound, it takes about half a
+minute. Only a jump gets the ship out of the way in time.
 
-**The kraken** is more than a kilometer long. It minds its own business until somebody shoots
+**The kraken** is more than a kilometer long. Comms hears it as a huge echo from far away, and
+once it has been scanned, also what it is up to. It minds its own business until somebody shoots
 at it. Then it tries to eat the ship: it gets hold of it with its arms and pulls it into its
 mouth. There are a few ways out of that. Hurt it until it lets go. Let the Pilot boost away,
 with extra power and an Engineer who vents the engines. Jump. Or get close to a station, a
@@ -137,20 +147,40 @@ ship keeps flying while the menu is open.
 
 ### How the stations depend on each other
 
-- **Fog:** everything is clear up to 1 km from the ship, very blurry beyond that and
-  invisible from 2 km. In an ion storm those are 150 m and 300 m. Only the sensors reach
-  farther, if Comms has enough power.
+- **Fog:** everything is clear up to 800 m from the ship. After that it gets more and more
+  blurry, and from 2 km on it is invisible. In an ion storm those are 120 m and 300 m. Only the
+  sensors reach farther, if Comms has enough power.
 - **Only the Pilot can really see out.** The Gunner has one small window that shows
-  nothing but outlines. The Engineer has a hologram and Comms a sensor scope, but no
-  window at all, so call out what you see. Bearings on the Comms panel are the same
-  numbers as on the scales in the Gunner's window.
+  nothing but outlines, and not as far away as the Pilot can see: 1.4 km, or 210 m in an ion
+  storm. The Engineer has a hologram and Comms a sensor scope, but no window at all, so call
+  out what you see. Bearings on the Comms panel are the same numbers as on the scales in the
+  Gunner's window.
+- **The Pilot only sees what is about flying.** How the shields, the engines, the hull and the
+  reactor are doing is on the panels of the others, so tell the Pilot. In the cockpit there is
+  only who is where, and how much power everybody gets.
+- **Comms can point out any place to the Pilot**, even an empty one. Click on the scope or on one
+  of the maps with the right mouse button. To set a place above or below the ship, move the
+  mouse up or down before you let go. The ping gets a number. The Pilot sees it in space, on
+  the radar, on the compass and in the list on the right screen, with its distance. Five are
+  possible at a time. A ping goes away when the ship gets there, after five minutes, or when
+  Comms clicks on it once more in the same way.
+- **The world map** shows everywhere the ship has been, how it got there, and every station,
+  gate, supply pod and asteroid cluster that the crew has found. What the ship has visited has a
+  line below it. Click on a mark to read how far away it is and which way to steer: the heading is
+  the number on the Pilot's compass.
+- **The turrets turn with the ship.** Up in the Gunner's window is always where the roof of the
+  ship is. When the Pilot turns, the ship stays where it is in the window and space moves past.
+  The guns keep pointing the same way while nobody is there.
 - **The guns cannot shoot through the ship.** In the Gunner's window the ship is a
   solid white shape, and the turret stops where it begins. Press Q to see whether the
   other turret has a clear shot.
-- **Comms** is the only one who can find stations, gates and titans. They send out beacons that
+- **Comms** is the only one who can find stations and gates. They send out beacons that
   can be picked up from 8 km away, and the closest ones always can. A beacon does not tell
   what it is or where, that takes a scan. The crew recognizes what it has scanned when it
   comes back. Stations and gates also work without a scan if you just run into them.
+- **Titans and the kraken** do not send out anything, but they are so large that Comms hears
+  their echo from four times as far away as anything else. The scope shows how long it is and
+  which way it lies.
 - In the Gunner's window, whatever Comms has scanned is filled in, red if it is hostile
   and green if not, with its name above it. Comms can send any number of contacts to the
   Pilot and the Gunner at once, and sending one again takes it back. The Pilot's
@@ -190,12 +220,15 @@ Most numbers are constants at the top of the script they belong to.
 | Torpedo speed, damage and blast | `projectiles/torpedo.gd` and `torpedo.tscn` |
 | Hull, welding, engines | `ship/systems/damage_control.gd`, `engines.gd` |
 | How far the hyperdrive jumps and how long it charges | `ship/systems/hyperdrive.gd` |
-| Scanning | `ship/systems/sensors.gd` |
+| Scanning, pings, and how far away Comms hears something huge | `ship/systems/sensors.gd` |
+| What goes on the world map, and how it is drawn | `game/chart.gd`, `stations/comms/world_map.gd` |
+| The ion map | `stations/comms/ion_map.gd`, `assets/shaders/ion_map.gdshader` |
 | Enemy waves, difficulty, jump gate charge time | `game/mission.gd` |
 | How often titans and the kraken turn up, and how close they pass | `game/encounters.gd` |
 | How many asteroids, stations, gates and pods there are, and fog colors | `world/universe.gd` |
-| What is in a cluster of asteroids, and how fast they fly | `world/asteroid_cluster.gd` |
-| How often ion storms come up, how long they last and what they do | `world/ion_storms.gd` |
+| How large a cluster of asteroids is, what is in it, and how fast they fly | `world/asteroid_cluster.gd` |
+| How often ion storms come up, how fast they drift, how far they ionize space and what they do | `world/ion_storms.gd` |
+| The charged specks and the lightning in a storm | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
 | What stations are called and painted like | `world/space_station.gd` |
 | How docking works and how long it takes, for stations and titans | `world/dock.gd` |
 | What titans are called and painted like, and their guns | `world/titan.gd`, `titan_guns.gd` |
@@ -206,21 +239,31 @@ Most numbers are constants at the top of the script they belong to.
 | What can be set, the defaults and the quality levels | `autoload/settings.gd` |
 | The settings on the screen | `ui/settings_panel.gd` |
 | The version number on the home screen | **Project > Project Settings > Application > Config > Version** |
-| Where the fog starts and ends | `assets/shaders/fog.gdshaderinc` |
+| Where the fog starts and ends | `assets/shaders/fog.gdshaderinc`, and `FOG_END` in `world/universe.gd` |
+| How far the Gunner can see, as a share of what the Pilot can | `REACH` in `stations/gunner/outline_view.gd` |
 | One enemy's health, speed and guns | its scene in `enemies/`, in the Inspector |
 | Keys | **Project > Project Settings > Input Map** |
-| A station's screen | its folder in `stations/` |
-| The look of the control panels | `ui/console/console.gd` |
+| A station's control panel | its folder in `stations/`, see below |
+| The colors of the control panels | `ui/console/console.gd` |
+| Their light, how far the player leans over, and how much of them is in the picture | `ui/console/panel_3d.gd` |
 | The plate along the top of the stations, and the Pilot's overhead panel | `ui/crew_panel.gd`, `stations/pilot/crew_page.gd` |
 | The outlines in the Gunner's window | `stations/gunner/outline_view.gd`, `assets/shaders/outline_view.gdshader` |
 | The white ship in that window, and how close to it the guns can aim | `stations/gunner/ship_shape_material.tres`, `ship/systems/firing_arc.gd` |
-| The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_page.gd`, `systems_page.gd` in `stations/pilot/` |
+| The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_page.gd`, `nav_page.gd` in `stations/pilot/` |
 | The cockpit's shape, buttons, and which lights blink | `tools/build_cockpit.py`, which needs Python with numpy |
 | The reactor's lightning | `stations/power/lightning.gd` |
 
 **Add an enemy:** duplicate a scene in `enemies/`, change its values in the
 Inspector, list it in `ENTITY_SCENES` in `game/game.gd`, then use its name in
 `WAVES` in `game/mission.gd`.
+
+**Change a control panel:** open the scene of the station. Everything in its `Panel` is a flat
+layout there, so you can arrange it like any other. In the game, each plate in it becomes solid
+together with what is on it. `Bend` in the Inspector is how far a plate is turned towards the
+player, and `Lift` how far it stands out. A new kind of control needs two functions: `_draw()` for
+its letters and lights, as always, and `build()` for what is solid about it.
+`ui/console/status_lamp.gd` is a short example, and `ui/console/panel_module.gd` has everything
+that `build()` can use.
 
 **Add a setting:** add a variable with its default to `autoload/settings.gd`, its name to
 `KEYS` there, and a row to `ui/settings_panel.gd`. Its Reset button comes with the row.
@@ -242,6 +285,9 @@ the mission.
 
 Titans, the kraken and ion storms do not come from the seed. The host decides by chance when
 and where they turn up, see `game/encounters.gd` and `world/ion_storms.gd`.
+
+What is behind the ship is forgotten, but not where it was. `game/chart.gd` keeps the way that the
+ship has come and what it has found, for as long as the mission lasts.
 
 Positions in a 3D scene get coarser the farther something is from the middle. A few
 kilometers out things start to flicker, and at 200 km the cockpit falls apart. So the ship
@@ -265,14 +311,19 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
 - **Blurry fog is hard work for a graphics card.** It only looks for distant things where
   `world/space_fog.gd` says that there are some. Asteroids and everything with a `Contact`
   are found by themselves. If you put anything else that is solid into space and it can be
-  more than a kilometer away, add it there. Otherwise the fog hides it. How far one can see is
+  more than 800 m away, add it there. Otherwise the fog hides it. How far one can see is
   a parameter that all shaders share, `visibility` in the project settings.
 - **A shadow map has only so many pixels.** The closer they are together, the sharper the
   shadows, and that costs nothing. So every view of the ship tells the sun how far sharp
   shadows have to reach, see `sharp_until` in `world/sun.gd`.
-- **A control panel has hundreds of shapes.** `ui/console/ink.gd` collects them, so that
-  each instrument is drawn in one go. What never changes goes on a layer of its own, see
+- **A control panel has hundreds of shapes.** `ui/console/ink.gd` collects what is drawn, so that
+  each instrument is drawn in one go, and `ui/console/solid.gd` does the same for what is solid,
+  so that each plate is. What never changes goes on a layer of its own, see
   `ui/console/layer.gd`.
+- **A cluster of asteroids is a lot of work to build.** So it is spread over several frames while
+  the cluster is still hidden in the fog, see `build()` in `world/asteroid_cluster.gd`. Large
+  asteroids are as solid as they look, bump by bump. There are only five models, and all that
+  have the same one share that shape.
 - **Nobody can read a number 144 times a second.** What a station shows on its
   instruments belongs in `read_instruments()`, which runs as often as the settings say.
   Only what has to move smoothly belongs in `update()`.

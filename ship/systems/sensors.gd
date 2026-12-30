@@ -6,12 +6,21 @@ extends ShipSystem
 ## the dial tuned to its drifting signal until the scan is done. That reveals
 ## what it is, puts it on the Gunner's tracker, makes hits on it count for more,
 ## and is the only way to find jump gates and space stations: they send out a beacon,
-## but a beacon does not tell what it is or where. Comms can then mark it for the Pilot
-## or the Gunner, as many contacts at once as they like.
+## but a beacon does not tell what it is or where. Titans and the kraken are so large that
+## their echo comes back from much farther away than that of anything else. Comms can then
+## mark all of them for the Pilot or the Gunner, as many contacts at once as they like.
 
 const BASE_RANGE := 500.0
 ## Added at 100% power.
 const POWERED_RANGE := 1700.0
+## Something huge can be this many times as far away.
+const HUGE_RANGE := 4.0
+## How many places Comms can point out to the Pilot at a time.
+const MOST_PINGS := 5
+## A ping goes away by itself once the ship is this close to it, in meters, or after so many
+## seconds.
+const PING_REACHED := 60.0
+const PING_TIME := 300.0
 ## Seconds for a scan with perfect tuning at 100% power. An ion storm makes it longer.
 const SCAN_TIME := 4.0
 ## How far off the dial can be and still pick up something. The dial is 0 to 1.
@@ -27,6 +36,9 @@ var signal_position := 0.5
 var nav_targets := PackedInt32Array()
 ## Ids of the contacts marked for the Gunner, in the order they were sent.
 var fire_targets := PackedInt32Array()
+## Places that Comms has pointed out to the Pilot. There does not have to be anything there.
+## number -> [cell, inside, when it was sent]. The numbers run from 1 to MOST_PINGS.
+var pings := {}
 ## contact id -> scan progress, 0 to 1.
 var progress := {}
 ## Ids of everything that has been scanned.
@@ -36,7 +48,7 @@ var _time := 0.0
 
 
 func synced() -> Array[StringName]:
-	return [&"scan_target", &"signal_position", &"nav_targets", &"fire_targets", &"progress", &"identified"]
+	return [&"scan_target", &"signal_position", &"nav_targets", &"fire_targets", &"pings", &"progress", &"identified"]
 
 
 # ------------------------------------------------------- reading the state
@@ -52,7 +64,15 @@ func detection_range() -> float:
 ## Beacons can be picked up from far away. Anything else has to be in range. Without
 ## power the sensors pick up nothing.
 func can_detect(contact: Contact) -> bool:
-	return has_power() and (contact.is_beacon() or contact.distance_to_ship() <= detection_range())
+	if contact.is_beacon():
+		return has_power()
+	return has_power() and contact.gap_to_ship() <= detection_range() * (HUGE_RANGE if contact.is_huge() else 1.0)
+
+
+## Where the instruments say that something is. An echo is only as good as its middle, until
+## a scan tells where the hangar of a titan is, or the mouth of the kraken.
+func whereabouts(contact: Contact) -> Vector3:
+	return contact.position if is_identified(contact) or not contact.is_huge() else contact.middle()
 
 
 func is_identified(contact: Contact) -> bool:
@@ -100,6 +120,15 @@ func _closest_to(ids: PackedInt32Array, from: Vector3, direction: Vector3, reach
 	return best
 
 
+func ping_place(number: int) -> Place:
+	return Place.new(pings[number][0], pings[number][1])
+
+
+## How many seconds ago a ping was sent.
+func ping_age(number: int) -> float:
+	return maxf(0.0, Game.current.now() - pings[number][2])
+
+
 ## Seconds for a scan with perfect tuning at 100% power, here and now.
 func scan_time() -> float:
 	return SCAN_TIME * (IonStorms.SCAN_SLOWDOWN if Game.current.storms.is_inside() else 1.0)
@@ -125,6 +154,16 @@ func send_to_helm(contact_id: int) -> void:
 ## Marks one more scanned contact for the Gunner, or unmarks it if it already was.
 func send_to_gunner(contact_id: int) -> void:
 	_send_to_gunner.rpc_id(1, contact_id)
+
+
+## Points out a place to the Pilot, whatever is there or not.
+func ping(place: Place) -> void:
+	_ping.rpc_id(1, place.cell, place.inside)
+
+
+## Takes back a ping, or all of them if the number is 0.
+func clear_ping(number := 0) -> void:
+	_clear_ping.rpc_id(1, number)
 
 
 @rpc("any_peer", "call_local", "unreliable_ordered", 1)
@@ -153,10 +192,35 @@ func _send_to_gunner(contact_id: int) -> void:
 	changed()
 
 
+## Every ping gets the lowest number that is free. If there is none, the oldest one goes.
+@rpc("any_peer", "call_local", "reliable")
+func _ping(cell: Vector3i, inside: Vector3) -> void:
+	if not from_station(Roles.COMMS) or not inside.is_finite():
+		return
+	var number := 1
+	while pings.has(number):
+		number += 1
+	if number > MOST_PINGS:
+		number = pings.keys().reduce(func(a: int, b: int) -> int: return a if pings[a][2] <= pings[b][2] else b)
+	var place := Place.new(cell, inside)
+	pings[number] = [place.cell, place.inside, Game.current.now()]
+	changed()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _clear_ping(number: int) -> void:
+	if from_station(Roles.COMMS):
+		if number == 0:
+			pings.clear()
+		else:
+			pings.erase(number)
+		changed()
+
+
 ## What the crew calls a contact: its name once scanned, a number until then.
 func label_of(contact: Contact) -> String:
 	if not is_identified(contact):
-		return "%s %02d" % ["Beacon" if contact.is_beacon() else "Unknown", contact.id % 100]
+		return "%s %02d" % ["Beacon" if contact.is_beacon() else "Huge echo" if contact.is_huge() else "Unknown", contact.id % 100]
 	var has_number := contact.kind == Contact.Kind.HOSTILE and not contact.body is Kraken  # there is only one
 	return "%s %02d" % [contact.display_name, contact.id % 100] if has_number else contact.display_name
 
@@ -165,6 +229,7 @@ func label_of(contact: Contact) -> String:
 
 func simulate(delta: float) -> void:
 	_time += delta
+	_tidy_up_pings()
 	var contact := Game.current.contact(scan_target)
 	if contact == null or Net.holder_of(Roles.COMMS) == 0:
 		return
@@ -175,6 +240,16 @@ func simulate(delta: float) -> void:
 	progress[contact.id] = progress_of(contact) + gained
 	if progress[contact.id] >= 1.0:
 		_identify(contact)
+
+
+func _tidy_up_pings() -> void:
+	if pings.is_empty():
+		return
+	var here := Game.current.universe.place_of(ship.global_position)
+	for number: int in pings.keys():
+		if ping_age(number) > PING_TIME or here.to(ping_place(number)).length() < PING_REACHED:
+			pings.erase(number)
+			changed()
 
 
 func _identify(contact: Contact) -> void:

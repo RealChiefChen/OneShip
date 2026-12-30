@@ -107,7 +107,7 @@ func _move_guns(delta: float) -> void:
 
 func _point_turrets() -> void:
 	for i in 2:
-		var local := ship.global_basis.inverse() * ship.weapons.aim
+		var local := ship.weapons.aim
 		if i != ship.weapons.turret:
 			local = Vector3.FORWARD  # the turret that is not in use rests
 		if i == 1:

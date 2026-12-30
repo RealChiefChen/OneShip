@@ -16,6 +16,8 @@ grow_horizontal = 2
 mouse_filter = 2
 script = ExtResource("1")
 padding = 9
+bend = Vector2(0, -14)
+has_battery = true
 
 [node name="Tabs" type="HBoxContainer" parent="."]
 layout_mode = 2

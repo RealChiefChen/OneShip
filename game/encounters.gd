@@ -37,7 +37,7 @@ func start_over() -> void:
 	_titan_in = 0.0 if Net.meet.has("titan") else randf_range(TITAN_SOON.x, TITAN_SOON.y)
 	_kraken_in = 0.0 if Net.meet.has("kraken") else randf_range(KRAKEN_SOON.x, KRAKEN_SOON.y)
 	if Net.meet.has("storm") and not Game.current.storms.is_inside():
-		Game.current.storms.spawn(IonStorms.RADIUS * 0.5)
+		Game.current.storms.spawn(-IonStorms.RADIUS * 0.5, 0.0)
 
 
 ## Called every physics step.

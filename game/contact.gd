@@ -29,6 +29,13 @@ enum Kind {
 @export var reach := 0.0
 ## About half as wide as the markers around it should be, in meters.
 @export var marker_size := 7.0
+@export_group("Huge things")
+## For titans and the kraken: a line through the middle of them, as seen from themselves, and
+## how many meters they reach from it to all sides. The sensors go by this and not by a single
+## point, because that can be kilometers away while the rest is right next to the ship.
+@export var spine_from := Vector3.ZERO
+@export var spine_to := Vector3.ZERO
+@export var girth := 0.0
 
 var id := 0
 ## Which scene this came from. See Game.ENTITY_SCENES.
@@ -68,10 +75,16 @@ func screen_position() -> Vector3:
 	return position
 
 
-## Gates, stations and titans send out a beacon that can be heard from far away. It does not
-## tell what they are or where they are, that takes a scan.
+## Gates and stations send out a beacon that can be heard from far away. It does not tell
+## what they are or where they are, that takes a scan.
 func is_beacon() -> bool:
-	return kind == Kind.GATE or kind == Kind.STATION or kind == Kind.TITAN
+	return kind == Kind.GATE or kind == Kind.STATION
+
+
+## Titans and the kraken. The echo of something that large comes back from far away. It shows
+## where it is and how large, but what it is takes a scan as well.
+func is_huge() -> bool:
+	return girth > 0.0
 
 
 ## Whether it flies straight on. Then everybody can work out where it is, so that is not sent.
@@ -95,6 +108,24 @@ func velocity() -> Vector3:
 
 func distance_to_ship() -> float:
 	return position.distance_to(Game.current.ship.global_position)
+
+
+## How far away the closest part of it is. That only makes a difference for huge things.
+func gap_to_ship() -> float:
+	if not is_huge():
+		return distance_to_ship()
+	var ship := Game.current.ship.global_position
+	var there := body.global_transform
+	return maxf(0.0, Geometry3D.get_closest_point_to_segment(ship, there * spine_from, there * spine_to).distance_to(ship) - girth)
+
+
+## The middle of something huge, and how long all of it is.
+func middle() -> Vector3:
+	return body.global_transform * ((spine_from + spine_to) / 2.0)
+
+
+func length() -> float:
+	return spine_from.distance_to(spine_to) + 2.0 * girth
 
 
 ## Whether any of it may be close enough to be seen through the fog.

@@ -3,9 +3,12 @@ extends Control
 ## The round display in the middle of the Comms panel: everything in sensor range,
 ## seen from above and behind the ship. Ahead is up, and the numbers around the
 ## edge are the same bearings that the Gunner's window shows. Stalks show how far
-## a contact is above or below us. Click a contact to select it.
+## a contact is above or below us. Click a contact to select it, or point out any place to the
+## Pilot with the right mouse button, whether there is anything or not. See PingAim.
 
 signal contact_clicked(id: int)
+signal pinged(place: Place)
+signal ping_cleared(number: int)
 
 ## How a contact is drawn: a dot until it has been scanned.
 enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION, TITAN, CREATURE }
@@ -16,9 +19,13 @@ const RISE := 0.65
 const GRID := Color(0.45, 0.89, 0.62)
 const SWEEP_TIME := 4.0
 
+static var _circle := PackedVector2Array()
+
 var selected := 0
 
 var _spots := {}  # contact id -> where it was drawn
+var _ping_spots := {}  # the same for the number of a ping
+var _aim := PingAim.new()
 ## Where labels have been written this time, so that they do not overlap.
 var _taken: Array[Rect2] = []
 var _static := 0.0
@@ -83,6 +90,44 @@ static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Colo
 			Console.dot(canvas, at, 4.0, tint)
 
 
+## The edge of a round screen with a radius of one.
+static func round_screen() -> PackedVector2Array:
+	if _circle.is_empty():
+		for step in 48:
+			_circle.append(Vector2.from_angle(TAU * step / 48.0))
+	return _circle
+
+
+## Draws something that is far too large for a symbol on a round screen that shows what is within
+## `range_shown` meters. Until it has been scanned it is only a blur, as long and as wide as its
+## echo. `onto_screen` puts a circle with a radius of one where the screen is.
+static func draw_shape(canvas: CanvasItem, contact: Contact, into_ship: Transform3D, range_shown: float, onto_screen: Transform2D, tint: Color) -> void:
+	if not Game.current.ship.sensors.is_identified(contact):
+		var seen := into_ship * contact.body.global_transform
+		var from := seen * contact.spine_from / range_shown
+		var to := seen * contact.spine_to / range_shown
+		var ink := Ink.new()
+		for share: float in [1.0, 0.72, 0.44]:
+			var points := PackedVector2Array()
+			for step in 12:
+				var out := Vector2.from_angle(TAU * step / 12.0) * contact.girth * share / range_shown
+				points.append(Vector2(from.x, from.z) + out)
+				points.append(Vector2(to.x, to.z) + out)
+			for part in Geometry2D.intersect_polygons(Geometry2D.convex_hull(points), round_screen()):
+				ink.shape(onto_screen * part, Color(tint, 0.16))
+		ink.put_on(canvas)
+	elif contact.body is Titan:
+		var hull := (contact.body as Titan).on_screen(into_ship, range_shown)
+		if hull.size() > 2:
+			Console.area(canvas, onto_screen * hull, tint)
+	elif contact.body is Kraken:
+		var parts := (contact.body as Kraken).on_screen(into_ship, range_shown)
+		if parts[0].size() > 2:
+			Console.area(canvas, onto_screen * parts[0], tint)
+		for arm in parts.slice(1):
+			canvas.draw_polyline(onto_screen * arm, Color(tint, 0.6), 1.5, true)
+
+
 ## A hit on the ship puts static on the display for a moment.
 func disturb(strength: float) -> void:
 	_static = minf(1.0, _static + strength)
@@ -112,15 +157,37 @@ func _sweep_angle() -> float:
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		var best := 0
-		var best_distance := 26.0
-		for id: int in _spots:
-			var distance: float = event.position.distance_to(_spots[id])
-			if distance < best_distance:
-				best = id
-				best_distance = distance
+		var best := _nearest(_spots, event.position, 26.0)
 		if best:
 			contact_clicked.emit(best)
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		var number := _nearest(_ping_spots, event.position, 13.0)
+		if number:
+			ping_cleared.emit(number)
+			return
+	if _aim.handle(event) and _reach > 0.0:
+		var game := Game.current
+		var id := _nearest(_spots, _aim.foot, 13.0) if _aim.rise == 0.0 else 0
+		var at := game.ship.sensors.whereabouts(game.contact(id)) if game.contact(id) else game.ship.global_transform * _local_at(_aim.foot, _aim.rise)
+		pinged.emit(game.universe.place_of(at))
+
+
+## The id of whatever was drawn closest to a point, or 0 if there is nothing.
+func _nearest(spots: Dictionary, at: Vector2, within: float) -> int:
+	var best := 0
+	for id: int in spots:
+		var distance := at.distance_to(spots[id])
+		if distance < within:
+			best = id
+			within = distance
+	return best
+
+
+## The place at a point of the display, so many pixels above the plane of the ship. It is seen from
+## the ship, in meters.
+func _local_at(foot: Vector2, rise: float) -> Vector3:
+	var flat := (foot - size / 2.0) / Vector2(1.0, TILT) / _radius()
+	return Vector3(flat.x, rise / (_radius() * RISE), flat.y) * _reach
 
 
 ## The rings, the lines between them and the bearings around the edge.
@@ -185,11 +252,9 @@ func _draw() -> void:
 			continue
 		if contact.is_beacon() and not sensors.is_identified(contact):
 			continue  # its position is what the scan is for
-		if contact.body is Titan:  # far too large for a symbol
-			var hull := (contact.body as Titan).on_screen(into_ship, _reach)
-			if hull.size() > 2:
-				Console.area(self, Transform2D(Vector2(radius, 0), Vector2(0, radius * TILT), middle) * hull, color_of(contact))
-		var local := into_ship * contact.position / _reach
+		if contact.is_huge():
+			draw_shape(self, contact, into_ship, _reach, Transform2D(Vector2(radius, 0), Vector2(0, radius * TILT), middle), color_of(contact))
+		var local := into_ship * sensors.whereabouts(contact) / _reach
 		var flat := Vector2(local.x, local.z)
 		outside.append(flat.length() > 1.0)
 		if outside[-1]:
@@ -212,9 +277,31 @@ func _draw() -> void:
 	for i in shown.size():
 		_draw_marks(shown[i], _spots[shown[i].id], outside[i])
 
+	_draw_pings(into_ship, middle, radius)
 	for i in int(60.0 * _static):
 		var from := Vector2(randf() * size.x, randf() * size.y)
 		draw_line(from, from + Vector2(randf_range(6.0, 70.0), 0), Color(GRID.lightened(0.5), randf_range(0.1, 0.5) * _static), 1.5)
+
+
+## The places that the Pilot has been told about, and the one that is being pointed at.
+func _draw_pings(into_ship: Transform3D, middle: Vector2, radius: float) -> void:
+	var game := Game.current
+	_ping_spots.clear()
+	for number: int in game.ship.sensors.pings:
+		var local := into_ship * game.universe.to_scene(game.ship.sensors.ping_place(number)) / _reach
+		var flat := Vector2(local.x, local.z)
+		if flat.length() > 1.0:
+			flat = flat.normalized()
+			local.y = 0.0
+		var foot := middle + flat * Vector2(1.0, TILT) * radius
+		var spot := foot - Vector2(0, clampf(local.y, -0.6, 0.6) * radius * RISE)
+		_ping_spots[number] = spot
+		draw_line(foot, spot, Color(TargetMarkers.PING, 0.5), 1.0, true)
+		Console.ring(self, foot, 4.0, Color(TargetMarkers.PING, 0.5), TILT)
+		PingAim.draw_mark(self, spot, number)
+	if _aim.is_active:
+		var local := _local_at(_aim.foot, _aim.rise)
+		_aim.draw_on(self, "%d m%s" % [roundi(local.length()), ", %+d m" % roundi(local.y) if _aim.rise else ""])
 
 
 ## Who has been told about a contact, and a frame around the one that is selected.
@@ -224,7 +311,7 @@ func _draw_marks(contact: Contact, spot: Vector2, is_outside: bool) -> void:
 	var tint := color_of(contact)
 	var marks: PackedStringArray = []
 	if is_outside:
-		marks.append("Out of range")
+		marks.append(Console.meters(contact.gap_to_ship()))
 	var for_helm := sensors.nav_targets.has(contact.id)
 	var for_gunner := sensors.fire_targets.has(contact.id)
 	if for_helm:
@@ -237,11 +324,16 @@ func _draw_marks(contact: Contact, spot: Vector2, is_outside: bool) -> void:
 		var text := ", ".join(marks)
 		var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 		var box := Rect2(clampf(spot.x - wide / 2.0, 3.0, size.x - wide - 3.0), spot.y + 14.0, wide, 13.0)
+		# Below the contact, one under the other. At the lower edge they go above it instead.
+		var is_low := box.end.y > size.y - 3.0
+		if is_low:
+			box.position.y = spot.y - 30.0
 		for i in _taken.size():
 			for other in _taken:
 				if other.intersects(box):
-					box.position.y = other.end.y + 0.5
+					box.position.y = other.position.y - 13.5 if is_low else other.end.y + 0.5
 		_taken.append(box)
+		draw_string_outline(font, box.position + Vector2(0, 11), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 5, Color(0.0, 0.02, 0.015, 0.85))
 		draw_string(font, box.position + Vector2(0, 11), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tint)
 	if contact.id == selected:
 		var half := 14.0 + sin(Time.get_ticks_msec() * 0.006) * 1.5

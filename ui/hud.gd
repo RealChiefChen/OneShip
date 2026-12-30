@@ -1,8 +1,8 @@
 class_name Hud
 extends CanvasLayer
-## What is drawn on top of every station: the list of keys, news, questions about swapping,
-## flashes and the menus. The buttons for the stations are part of the stations
-## themselves. See crew_panel.gd.
+## What is drawn on top of every station: news, questions about swapping, flashes and the
+## menus. The keys for the stations and the list of keys are on the panels of the stations
+## themselves. See crew_panel.gd and key_plate.gd.
 
 var _swap_role := Roles.NONE
 var _banner_time := 0.0
@@ -71,19 +71,16 @@ func _update_blocked() -> void:
 	_game.input_blocked = %PauseMenu.visible or %ResultScreen.visible
 
 
-# ------------------------------------------------- banners, keys, flashes
+# ------------------------------------------------------- banners and flashes
 
 ## Called by a station when it opens.
 func introduce(station: Station) -> void:
 	_station = station
-	var tint := "#" + Roles.COLORS[station.role].to_html(false)
-	var parts := PackedStringArray()
 	var keys := station.keys()
 	if station.role != Roles.POWER:
 		keys.append(["G", "Take power"])
-	for item: Array in keys + [["H", "Hide keys"]]:
-		parts.append("[color=%s]%s[/color] %s" % [tint, item[0], item[1]])
-	%Keys.text = "[font_size=13]%s[/font_size]" % "    ".join(parts)
+	keys.append(["H", "Hide keys"])
+	station.panel.show_keys(keys, Roles.COLORS[station.role])
 	_update_keys_visible()
 	_hide_banner()
 
@@ -139,12 +136,12 @@ func _hide_banner() -> void:
 
 
 func _update_keys_visible() -> void:
-	%Keys.visible = Settings.show_help and not _game.mission.is_docked()
+	if is_instance_valid(_station):
+		_station.panel.set_keys_shown(Settings.show_help)
 
 
 ## Called by Game when the view from outside replaces the station, and when it ends.
 func change_scene() -> void:
-	_update_keys_visible()
 	flash(Color(0.01, 0.015, 0.03), 0.35)
 
 

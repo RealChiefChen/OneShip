@@ -67,11 +67,9 @@ func _draw() -> void:
 		var known := ship.sensors.is_identified(contact)
 		if contact.is_beacon() and not known:
 			continue  # only a signal so far
-		if contact.body is Titan:  # far too large for a symbol
-			var hull := (contact.body as Titan).on_screen(into_ship, REACH)
-			if hull.size() > 2:
-				Console.area(self, Transform2D(Vector2(radius, 0), Vector2(0, radius), middle) * hull, COURSE)
-		var local := into_ship * contact.position / REACH
+		if contact.is_huge():
+			SensorScope.draw_shape(self, contact, into_ship, REACH, Transform2D(Vector2(radius, 0), Vector2(0, radius), middle), COURSE if contact.body is Titan and known else SensorScope.color_of(contact))
+		var local := into_ship * ship.sensors.whereabouts(contact) / REACH
 		var flat := Vector2(local.x, local.z)
 		if on_course:
 			draw_dashed_line(middle, middle + flat.limit_length(1.0) * radius, Color(COURSE, 0.8), 2.0, 8.0)
@@ -87,6 +85,15 @@ func _draw() -> void:
 			Console.triangle(self, spot + Vector2(0, -9), spot + Vector2(8, 6), spot + Vector2(-8, 6), tint)
 		else:
 			draw_rect(Rect2(spot - Vector2(5, 5), Vector2(10, 10)), tint, false, 2.5)
+	for number: int in ship.sensors.pings:
+		var local := into_ship * game.universe.to_scene(ship.sensors.ping_place(number)) / REACH
+		var flat := Vector2(local.x, local.z)
+		var spot := middle + flat.limit_length(1.0) * radius
+		draw_dashed_line(middle, spot, Color(TargetMarkers.PING, 0.6), 2.0, 8.0)
+		if flat.length() <= 1.0:
+			draw_line(spot, spot - Vector2(0, clampf(local.y, -0.3, 0.3) * radius), Color(TargetMarkers.PING, 0.7), 2.0, true)
+		draw_arc(spot, 8.0, 0.0, TAU, 24, TargetMarkers.PING, 2.5, true)
+		Console.dot(self, spot, 2.5, TargetMarkers.PING)
 	if hostiles > 0:
 		draw_string(font, Vector2(12, size.y - 12), "%d HOSTILE" % hostiles, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, HOSTILE)
 	draw_string(font, Vector2(0, size.y - 12), "%03d°" % posmod(roundi(rad_to_deg(-ship.global_rotation.y)), 360), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 24, INK)

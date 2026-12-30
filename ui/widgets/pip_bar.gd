@@ -40,6 +40,25 @@ var tripped := false:
 var _ink := Ink.new()
 
 
+## Every cell is a block of glass with a lamp inside.
+func build(module: PanelModule) -> void:
+	if vertical:
+		module.add_cells(_places(module.area_of(self).position), -9.0, 1.5)
+
+
+func _places(corner: Vector2) -> Array[Rect2]:
+	var places: Array[Rect2] = []
+	for i in count:
+		var place := _cell(i)
+		places.append(Rect2(corner + place.position, place.size))
+	return places
+
+
+## The same for one that lies on the cap of a button. See StationTab.
+func add_to(shape: Solid, corner: Vector2, low: float, high: float) -> void:
+	shape.cells(_places(corner), low, high, Color(0.03, 0.035, 0.045), Solid.GLOSS, 0.6)
+
+
 func _draw() -> void:
 	if _ink.is_outdated([size, count, gap, vertical, overload_from, filled, color, starved, tripped]):
 		for i in count:

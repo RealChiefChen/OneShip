@@ -2,7 +2,8 @@ class_name TargetMarkers
 extends Control
 ## Draws markers over things in the 3D view.
 ##
-## The Pilot sees a course marker for everything Comms has sent, thin corners around every hostile in sensor
+## The Pilot sees a course marker for everything Comms has sent, a mark for every place that
+## Comms has pinged, thin corners around every hostile in sensor
 ## range, and names once Comms has scanned them. The Gunner's window only marks
 ## what has been scanned: a name above it, corners (or a blue diamond if a torpedo
 ## would chase it), a lead marker that shows where to shoot, and an arrow at the
@@ -10,7 +11,7 @@ extends Control
 ## because this turret cannot hit it.
 
 ## What marks.gdshader can draw.
-enum Mark { CORNERS, BOLD_CORNERS, DIAMOND, COURSE, RING, FALLING_LINE, RISING_LINE, ARROW }
+enum Mark { CORNERS, BOLD_CORNERS, DIAMOND, COURSE, RING, FALLING_LINE, RISING_LINE, ARROW, PING }
 
 @export var for_gunner := false
 ## Set this when the view underneath is a window with a camera of its own.
@@ -23,15 +24,17 @@ const HOSTILE := Color(1.0, 0.42, 0.34)
 const UNKNOWN := Color(0.76, 0.82, 0.88)
 const NAV := Color(0.40, 0.95, 0.95)
 const SUPPLY := Color(1.0, 0.83, 0.40)
+const PING := Color(1.0, 0.56, 0.92)
 const LEAD := Color(1.0, 0.92, 0.70)
 const LOCK := Color(0.45, 0.85, 1.0)
 const SHADOW := Color(0.0, 0.02, 0.03, 0.75)
-## The fog has swallowed everything beyond this, and a lot sooner in an ion storm. See
-## fog.gdshaderinc.
-const SIGHT := 1900.0
+## The fog has swallowed nearly everything beyond this share of how far one can see.
+const SIGHT := 0.95
 ## Milliseconds between two readings of a distance. Nobody can read more than that, and new
 ## text takes a lot longer to draw than text that is still the same.
 const READING_TIME := 100
+## Readings are kept by the id of a contact, which is below 65536. Those of pings are down here.
+const PING_READING := -1000000
 
 const SHADER := preload("res://assets/shaders/marks.gdshader")
 ## The same as in the shader: how far apart the numbers are that tell it what to draw, and
@@ -105,7 +108,7 @@ func _draw_for_gunner(game: Game) -> void:
 	var forward := -_view.global_basis.z
 	var scanned: Array[Array] = []  # [how far off the middle, contact, where it is]
 	for contact in game.contacts():
-		if sensors.is_identified(contact) and contact.distance_to_ship() < SIGHT * game.universe.visibility:
+		if sensors.is_identified(contact) and contact.distance_to_ship() < SIGHT * game.universe.sight():
 			var at := contact.screen_position()
 			scanned.append([forward.angle_to(at - eyes), contact, at])
 	scanned.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -152,6 +155,27 @@ func _draw_for_pilot(game: Game) -> void:
 				_draw_edge_arrow(at, HOSTILE, 10.0)
 		if on_course:
 			_draw_course(contact, at, spot)
+	for number: int in sensors.pings:
+		_draw_ping(game, number)
+
+
+## A place that Comms has pointed out. Rings spread from it, quickly at first and then only now and
+## then, so that nobody misses a new one.
+func _draw_ping(game: Game, number: int) -> void:
+	var at := game.universe.to_scene(game.ship.sensors.ping_place(number))
+	var spot := _spot_of(at)
+	var age := game.ship.sensors.ping_age(number)
+	if not _visible_area.has_point(spot):
+		_draw_edge_arrow(at, PING, 13.0)
+		return
+	_draw_mark(Mark.PING, spot, 17.0, PING)
+	var beat := fmod(age, 1.0) if age < 5.0 else minf(fmod(age, 4.0), 1.0)
+	_draw_mark(Mark.RING, spot, 17.0 + (70.0 if age < 5.0 else 26.0) * beat, Color(PING, 0.9 * (1.0 - beat)))
+	var reading: Array = _readings.get(PING_READING - number, [])
+	if _is_old(reading):
+		reading = _remember(PING_READING - number, ["Ping %d" % number, _distance_text(at.distance_to(game.ship.global_position))])
+	_names.append([reading[1], spot + Vector2(24, -3), PING, 14])
+	_names.append([reading[2], spot + Vector2(24, 14), Color.WHITE, 16])
 
 
 # ------------------------------------------------------------------ parts
@@ -223,11 +247,15 @@ func _draw_course(contact: Contact, at: Vector3, spot: Vector2) -> void:
 		return
 	var reading: Array = _readings.get(-contact.id, [])  # a hostile can have both kinds
 	if _is_old(reading):
-		var distance := contact.distance_to_ship()
-		var text := "%.1f km" % (distance / 1000.0) if distance >= 1000.0 else "%d m" % roundi(distance)
-		reading = _remember(-contact.id, [Game.current.ship.sensors.label_of(contact), text])
+		reading = _remember(-contact.id, [Game.current.ship.sensors.label_of(contact), _distance_text(contact.distance_to_ship())])
 	_names.append([reading[1], spot + Vector2(23, -3), tint, 14])
 	_names.append([reading[2], spot + Vector2(23, 14), Color.WHITE, 16])
+
+
+static func _distance_text(distance: float) -> String:
+	if distance < 1000.0:
+		return "%d m" % roundi(distance)
+	return "%.1f km" % (distance / 1000.0) if distance < 100000.0 else "%d km" % roundi(distance / 1000.0)
 
 
 func _draw_mark(mark: Mark, spot: Vector2, reach: float, tint: Color) -> void:

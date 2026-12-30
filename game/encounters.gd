@@ -4,7 +4,7 @@ extends Node
 ## encounter is up to those who turn up, see Titan and Kraken.
 
 ## Seconds until a titan turns up after the ship has arrived somewhere, and after the last
-## one has been left behind.
+## one is gone.
 const TITAN_SOON := Vector2(20.0, 150.0)
 const TITAN_PAUSE := Vector2(150.0, 420.0)
 ## How fast titans are, in meters per second.
@@ -44,24 +44,25 @@ func start_over() -> void:
 func simulate(delta: float) -> void:
 	if Game.current.mission.phase != Mission.Phase.FLY:
 		return
+	# As soon as one is there, the pause until the next one is set. But it only goes by while
+	# there is none, no matter how the last one went away. If there is no room for one here,
+	# there may be some in a moment.
 	var titan := _find(Contact.Kind.TITAN)
 	if titan == null:
 		_titan_in -= delta
-		if _titan_in <= 0.0 and not spawn_titan():
-			_titan_in = 5.0  # there is no room for one here
+		if _titan_in <= 0.0:
+			_titan_in = randf_range(TITAN_PAUSE.x, TITAN_PAUSE.y) if spawn_titan() else 5.0
 	var kraken := _find_scene("kraken")
 	if kraken == null:
 		_kraken_in -= delta
-		if _kraken_in <= 0.0 and not spawn_kraken():
-			_kraken_in = 5.0
+		if _kraken_in <= 0.0:
+			_kraken_in = randf_range(KRAKEN_PAUSE.x, KRAKEN_PAUSE.y) if spawn_kraken() else 5.0
 	_look_timer -= delta
 	if _look_timer <= 0.0:
 		_look_timer = 1.0
 		if kraken and kraken.distance_to_ship() > KRAKEN_LEFT_BEHIND:
-			_kraken_in = randf_range(KRAKEN_PAUSE.x, KRAKEN_PAUSE.y)
 			Game.current.despawn(kraken, false)
 		if titan and titan.distance_to_ship() > TITAN_LEFT_BEHIND and not _is_wanted(titan):
-			_titan_in = randf_range(TITAN_PAUSE.x, TITAN_PAUSE.y)
 			Game.current.despawn(titan, false)
 
 

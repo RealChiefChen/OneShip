@@ -24,6 +24,8 @@ const SHADERS := {
 		"storm_arcs", "titan_hull",
 	],
 }
+## The same for what is only drawn on a display.
+const DISPLAY_SHADERS := {Roles.COMMS: ["ion_map"]}
 ## The ones among them that are also used for things that are drawn many at a time.
 const FOR_MANY: Array[String] = ["storm_arcs", "storm_motes", "titan_hull"]
 const FOLDER := "res://assets/shaders/%s.gdshader"
@@ -86,6 +88,12 @@ func draw_for(role: int) -> void:
 		add_child(lamp)
 		await tree.process_frame
 		lamp.hide()
+	for shader: String in DISPLAY_SHADERS.get(role, []):
+		var display := ColorRect.new()
+		display.size = Vector2(8, 8)
+		display.material = ShaderMaterial.new()
+		(display.material as ShaderMaterial).shader = load(FOLDER % shader)
+		add_child(display)
 	await tree.process_frame
 
 

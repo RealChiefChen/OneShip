@@ -1,16 +1,32 @@
 extends Station
-## The Comms control panel: every contact on the left, the sensor scope in the
+## The Comms control panel: every contact on the left, a large display in the
 ## middle, and on the right the receiver that scans the selected contact, with
-## buttons that send it to the Pilot and the Gunner. There is no window; the scope
+## buttons that send it to the Pilot and the Gunner. There is no window; the display
 ## is how Comms sees what is out there.
+##
+## The display has three pages: the sensor scope with everything around the ship, a map of
+## the world with everywhere the ship has been, and a map of how much space is ionized. On each of
+## them, the right mouse button points out a place to the Pilot.
 
+enum Page { SCOPE, MAP, IONS }
+
+const TITLES: Array[String] = ["Sensor scope", "World map", "Ion map"]
 const TUNE_SPEED := 0.34
 const MAX_ROWS := 14
+## The panel makes a sound when space is ionized more than this for the first time.
+const STORM_AHEAD := 0.1
+
+## The page that is open. It is still the same when the player comes back to the station.
+static var _page := Page.SCOPE
 
 var _selected := 0
 var _controls := ControlSender.new(1.0 / 15.0)
 var _list_timer := 0.0
 var _rows: Array[ContactButton] = []
+var _has_warned := false
+
+@onready var _pages: Array[Control] = [%Scope, %Map, %Ions]
+@onready var _page_keys: Array[ConsoleButton] = [%ShowScope, %ShowMap, %ShowIons]
 
 
 func setup() -> void:
@@ -25,10 +41,23 @@ func setup() -> void:
 	%Knob.turned.connect(func(amount: float) -> void: %Tuner.turn(amount))
 	%ToHelm.pressed.connect(_send_to_helm)
 	%ToGunner.pressed.connect(_send_to_gunner)
+	for page: Page in Page.values():
+		_page_keys[page].pressed.connect(_show_page.bind(page))
+		_pages[page].pinged.connect(_ping)
+		_pages[page].ping_cleared.connect(_clear_ping)
+	%Map.mark_chosen.connect(_on_mark_chosen)
+	%Ping.pressed.connect(_ping_selected)
+	%ClearPings.pressed.connect(_clear_ping.bind(0))
+	%ZoomOut.pressed.connect(func() -> void: %Map.zoom(-1.0))
+	%ZoomIn.pressed.connect(func() -> void: %Map.zoom(1.0))
+	%ToShip.pressed.connect(func() -> void: %Map.follow_ship())
+	%ShowAll.pressed.connect(func() -> void: %Map.show_all())
+	_has_warned = game.storms.ionization() > STORM_AHEAD
+	_show_page(_page, false)
 
 
 func keys() -> Array:
-	return [["W S", "Choose a contact"], ["A D / Wheel", "Tune the receiver"], ["1", "Send to helm"], ["2", "Send to gunner"]]
+	return [["W S", "Contact"], ["A D / Wheel", "Tune"], ["1", "Send to helm"], ["2", "Send to gunner"], ["3", "Ping it"], ["Right click", "Ping a place"], ["Z X C", "Scope, map, ions"], ["Q E", "Zoom the map"]]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -46,6 +75,25 @@ func _unhandled_input(event: InputEvent) -> void:
 		%Tuner.turn(0.02)
 	elif event.is_action_pressed(&"tune_down_step"):
 		%Tuner.turn(-0.02)
+	elif event.is_action_pressed(&"ping"):
+		_ping_selected()
+	elif event.is_action_pressed(&"clear_pings"):
+		_clear_ping(0)
+	elif event.is_action_pressed(&"show_scope"):
+		_show_page(Page.SCOPE)
+	elif event.is_action_pressed(&"show_map"):
+		_show_page(Page.MAP)
+	elif event.is_action_pressed(&"show_ions"):
+		_show_page(Page.IONS)
+	elif _page == Page.MAP:
+		if event.is_action_pressed(&"map_in", true):
+			%Map.zoom(1.0)
+		elif event.is_action_pressed(&"map_out", true):
+			%Map.zoom(-1.0)
+		elif event.is_action_pressed(&"map_ship"):
+			%Map.follow_ship()
+		elif event.is_action_pressed(&"map_all"):
+			%Map.show_all()
 
 
 func update(delta: float, active: bool) -> void:
@@ -64,6 +112,68 @@ func update(delta: float, active: bool) -> void:
 		_update_gauges()
 	if _controls.is_due([_selected, %Tuner.dial], delta):
 		ship.sensors.tune(_selected, %Tuner.dial)
+	var ionized := game.storms.ionization() > STORM_AHEAD
+	if ionized and not _has_warned:
+		Sfx.play("attention", -9.0, 0.8)
+	_has_warned = ionized
+
+
+# ----------------------------------------------------------------- display
+
+func _show_page(page: Page, with_sound := true) -> void:
+	_page = page
+	%Display.title = TITLES[page]
+	for i in _pages.size():
+		_pages[i].visible = i == page
+		_page_keys[i].lit = i == page
+	for key: ConsoleButton in [%ZoomOut, %ZoomIn, %ToShip, %ShowAll]:
+		key.visible = page == Page.MAP
+	%Screen.tint = IonStorms.TINT if page == Page.IONS else Roles.COLORS[Roles.COMMS]
+	if with_sound:
+		Sfx.play("click")
+
+
+## Points out a place to the Pilot.
+func _ping(place: Place) -> void:
+	if is_active():
+		ship.sensors.ping(place)
+		Sfx.play("message", -6.0, 1.3)
+
+
+## Takes back a ping, or all of them for 0.
+func _clear_ping(number: int) -> void:
+	if is_active() and not ship.sensors.pings.is_empty():
+		ship.sensors.clear_ping(number)
+		Sfx.play("click")
+
+
+## The place of whatever is selected: the mark on the map, or else the contact. Null if nobody knows
+## where that is.
+func _selected_place() -> Place:
+	if _page == Page.MAP and game.chart.marks.has(%Map.selected):
+		return game.chart.marks[%Map.selected].place
+	var contact := game.contact(_selected)
+	return game.universe.place_of(ship.sensors.whereabouts(contact)) if _is_located(contact) else null
+
+
+func _ping_selected() -> void:
+	var place := _selected_place()
+	if place:
+		_ping(place)
+	else:
+		Sfx.play("deny", -8.0)
+
+
+## A mark on the map that is close enough to be a contact as well gets selected in the list, too.
+func _on_mark_chosen(key: String) -> void:
+	for contact in game.contacts():
+		if contact.setup.get("site", "") == key and ship.sensors.can_detect(contact):
+			_select(contact.id)
+
+
+## A beacon can be heard from far away, but only the scan shows where it is.
+func _is_located(contact: Contact) -> bool:
+	return contact != null and (ship.sensors.is_identified(contact) or not contact.is_beacon())
 
 
 # --------------------------------------------------------------- contacts
@@ -104,11 +214,13 @@ func _update_gauges() -> void:
 	var known := game.contacts().filter(sensors.is_identified)
 	%SensorPower.value = ship.power.level(Roles.COMMS) * 100.0
 	var here := game.universe.place_of(ship.global_position).cell
-	%Screen.caption = "Position  %d, %d, %d km" % [here.x, here.y, here.z]
+	%Screen.caption = "Position  %d, %d, %d km" % [here.x, here.y, here.z] if _page == Page.SCOPE else ""
+	%Ionization.value = game.storms.ionization() * 100.0
+	%Ionization.override_text = IonMap.percent(game.storms.ionization())
 	%Range.text = "%.1f km" % (sensors.detection_range() / 1000.0)
 	var storm := game.storms.edge_distance()
 	%Storm.text = "Inside" if storm < 0.0 else "None" if storm == INF else "%d km" % ceili(storm)
-	%Storm.color = IonStorms.TINT if storm < 0.0 else Console.BRIGHT
+	%Storm.color = IonStorms.TINT if storm < 0.0 else Console.WARNING if game.storms.seconds_to_border() < INF else Console.BRIGHT
 	%GateFound.on = known.any(func(c: Contact) -> bool: return c.kind == Contact.Kind.GATE)
 	%StationFound.on = known.any(func(c: Contact) -> bool: return c.kind == Contact.Kind.STATION)
 	%HelmMarker.on = not sensors.nav_targets.is_empty()
@@ -122,9 +234,12 @@ func read_instruments() -> void:
 	var sensors := ship.sensors
 	var known := contact != null and sensors.is_identified(contact)
 	var scanning := contact != null and not known
-	# A beacon can be heard from far away, but only the scan shows where it is.
-	var located := known or (scanning and not contact.is_beacon())
+	var located := _is_located(contact)
 	%ToHelm.disabled = not located
+	%Ping.disabled = _selected_place() == null
+	%Ping.caption = "Ping" if _page == Page.MAP else "Ping contact"
+	%ClearPings.disabled = sensors.pings.is_empty()
+	%ClearPings.caption = "Clear" if _page == Page.MAP else "Clear pings" if sensors.pings.is_empty() else "Clear pings: %d" % sensors.pings.size()
 	%ToGunner.disabled = contact == null or not sensors.can_send_to_gunner(contact)
 	%ToHelm.lit = contact != null and sensors.nav_targets.has(contact.id)
 	%ToGunner.lit = contact != null and sensors.fire_targets.has(contact.id)

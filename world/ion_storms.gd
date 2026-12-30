@@ -95,6 +95,29 @@ func drift(i: int) -> Vector3:
 	return Vector3(drifts[i * 4], drifts[i * 4 + 1], drifts[i * 4 + 2])
 
 
+## Seconds until the ship gets into a storm, or out of all of them if it is in one. Infinite if no
+## storm is on its way to the ship.
+func seconds_to_border() -> float:
+	var inside := is_inside()
+	var found := 0.0 if inside else INF
+	var all := ways()
+	for i in all.size():
+		# When is its middle as far away from the ship as its edge?
+		var speed := drift(i)
+		var a := speed.length_squared()
+		var b := all[i].dot(speed)
+		var root := b * b - a * (all[i].length_squared() - RADIUS * RADIUS)
+		if a <= 0.0 or root <= 0.0:
+			continue
+		var enters := (-b - sqrt(root)) / a
+		var leaves := (-b + sqrt(root)) / a
+		if inside and enters <= 0.0 and leaves > 0.0:
+			found = maxf(found, leaves)
+		elif not inside and enters > 0.0:
+			found = minf(found, enters)
+	return found
+
+
 ## How the closest storm drifts. There has to be one.
 func closest_drift() -> Vector3:
 	var all := ways()

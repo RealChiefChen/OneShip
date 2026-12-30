@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://ui/console/led_bar.gd" id="15"]
 [ext_resource type="Script" path="res://ui/console/status_lamp.gd" id="16"]
 [ext_resource type="Script" path="res://ui/console/readout.gd" id="17"]
+[ext_resource type="Script" path="res://stations/comms/world_map.gd" id="18"]
+[ext_resource type="Script" path="res://stations/comms/ion_map.gd" id="19"]
 
 [node name="CommsStation" type="Control"]
 theme = ExtResource("theme")
@@ -84,7 +86,7 @@ size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_constants/separation = 9
 
-[node name="Display" type="MarginContainer" parent="Panel/Margin/Columns/Center"]
+[node name="Display" type="MarginContainer" parent="Panel/Margin/Columns/Center" node_paths=PackedStringArray("header")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
@@ -92,6 +94,45 @@ mouse_filter = 2
 script = ExtResource("11")
 title = "Sensor scope"
 accent = Color(0.45, 0.89, 0.62, 1)
+header = NodePath("Pages")
+
+[node name="Pages" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Display"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="ShowScope" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(95, 25)
+layout_mode = 2
+script = ExtResource("13")
+caption = "Scope"
+action = &"show_scope"
+key = "Z"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ShowMap" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(82, 25)
+layout_mode = 2
+script = ExtResource("13")
+caption = "Map"
+action = &"show_map"
+key = "X"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ShowIons" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Pages"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(85, 25)
+layout_mode = 2
+script = ExtResource("13")
+caption = "Ions"
+action = &"show_ions"
+key = "C"
+tint = Color(0.74, 0.68, 1, 1)
+centered = true
 
 [node name="Column" type="VBoxContainer" parent="Panel/Margin/Columns/Center/Display"]
 layout_mode = 2
@@ -113,6 +154,99 @@ layout_mode = 2
 mouse_default_cursor_shape = 3
 script = ExtResource("2")
 clip_contents = true
+
+[node name="Map" type="Control" parent="Panel/Margin/Columns/Center/Display/Column/Screen"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 2
+mouse_default_cursor_shape = 3
+script = ExtResource("18")
+
+[node name="Ions" type="Control" parent="Panel/Margin/Columns/Center/Display/Column/Screen"]
+unique_name_in_owner = true
+visible = false
+clip_contents = true
+layout_mode = 2
+mouse_default_cursor_shape = 3
+script = ExtResource("19")
+
+[node name="Actions" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Display/Column"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Ping" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "Ping contact"
+action = &"ping"
+key = "3"
+tint = Color(1, 0.56, 0.92, 1)
+centered = true
+
+[node name="ClearPings" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("13")
+caption = "Clear pings"
+action = &"clear_pings"
+key = "4"
+tint = Color(1, 0.56, 0.92, 1)
+centered = true
+
+[node name="ZoomOut" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 34)
+layout_mode = 2
+visible = false
+script = ExtResource("13")
+caption = "−"
+action = &"map_out"
+key = "Q"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ZoomIn" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 34)
+layout_mode = 2
+visible = false
+script = ExtResource("13")
+caption = "+"
+action = &"map_in"
+key = "E"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ToShip" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(78, 34)
+layout_mode = 2
+visible = false
+script = ExtResource("13")
+caption = "Ship"
+action = &"map_ship"
+key = "R"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
+
+[node name="ShowAll" type="BaseButton" parent="Panel/Margin/Columns/Center/Display/Column/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(66, 34)
+layout_mode = 2
+visible = false
+script = ExtResource("13")
+caption = "All"
+action = &"map_all"
+key = "F"
+tint = Color(0.45, 0.89, 0.62, 1)
+centered = true
 
 [node name="Status" type="MarginContainer" parent="Panel/Margin/Columns/Center"]
 layout_mode = 2
@@ -141,6 +275,16 @@ script = ExtResource("15")
 label = "Sensor power"
 max_value = 150.0
 danger_below = 40.0
+
+[node name="Ionization" type="Control" parent="Panel/Margin/Columns/Center/Status/Column/Bars"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("15")
+label = "Ionization"
+color = Color(0.74, 0.68, 1, 1)
+danger_above = 50.0
 
 [node name="Readouts" type="HBoxContainer" parent="Panel/Margin/Columns/Center/Status/Column"]
 layout_mode = 2

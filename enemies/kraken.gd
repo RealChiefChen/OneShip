@@ -51,12 +51,16 @@ const RECOVERS_IN := 6.5
 ## It gives up when the ship is this far away, or if one of them comes this close to a station,
 ## a titan or a gate.
 const GIVES_UP_BEYOND := 3300.0
-const SAFE_NEAR := 550.0
+const SAFE_NEAR := 350.0
 ## Seconds that it takes to fall apart.
 const DYING_TIME := 9.0
 ## The middle of its mouth, and a point deep in its throat.
 const MOUTH := Vector3(0, 0, -16)
 const THROAT := Vector3(0, 0, 90)
+## The tip of its body, which comes first when it swims.
+const TAIL := Vector3(0, 0, 670)
+## It looks for obstacles this far ahead of that, in meters.
+const LOOKS_AHEAD: Array[float] = [250.0, 650.0, 1050.0]
 ## What is solid about its body, as balls: a line from the head to the tail, and a ring around
 ## the mouth, which is open.
 const SPINE: Array[Vector4] = [Vector4(0, 0, 112, 88), Vector4(0, 0, 215, 132), Vector4(0, 0, 330, 134), Vector4(0, 0, 445, 112), Vector4(0, 0, 550, 70)]
@@ -82,6 +86,7 @@ var _hurt := 0.0
 var _drift := Vector3.ZERO
 var _bite_timer := 0.0
 var _slow_timer := 0.0
+var _slow_steps := 0
 ## For the looks: how angry it looks, how far its mouth is closed, and seconds until it blinks,
 ## sings and falls apart in yet another place.
 var _rage := 0.0
@@ -95,8 +100,8 @@ var _limbs: Array[CollisionShape3D] = []
 @onready var contact: Contact = $Contact
 @onready var arms: KrakenArms = $Arms
 @onready var _eyes: Array[MeshInstance3D] = [$Model/Eye0, $Model/Eye1]
-## Everything that it is painted with. The first two have its shape, the last two are its
-## shape in the Gunner's window.
+## What its body, its arms, its large and its small eyes and its mouth are painted with, and
+## what fills in its body and its arms in the Gunner's window.
 @onready var _skins: Array[ShaderMaterial] = [_paint("kraken_skin"), _paint("kraken_skin"), _paint("kraken_eye"), _paint("kraken_eye"), _paint("kraken_maw")]
 @onready var _fills: Array[ShaderMaterial] = [_paint("kraken_fill"), _paint("kraken_fill")]
 
@@ -163,7 +168,7 @@ func _set_mood(next: Mood) -> void:
 			hud.announce("Kraken", "It has got the ship", "Boost away from it, or hurt it until it lets go", TINT)
 			Sfx.play("roar", -5.0, 1.25)
 		Mood.HURT:
-			hud.announce("Kraken", "It has let go of the ship", "Get away as long as you can", TINT)
+			hud.announce("Kraken", "It has let go of the ship", "Get away while you can", TINT)
 			Sfx.play("roar", -2.0, 1.5)
 		Mood.LEAVING:
 			if before != Mood.CALM:
@@ -202,6 +207,8 @@ func take_damage(amount: float, by_crew := true) -> void:
 # -------------------------------------------------------------- host: thinking
 
 func _physics_process(delta: float) -> void:
+	if is_queued_for_deletion():
+		return  # the ship has just jumped, and nobody else knows this one any more
 	_clock += delta
 	var game := Game.current
 	var ship := game.ship
@@ -237,9 +244,13 @@ func _physics_process(delta: float) -> void:
 	_slow_timer -= delta
 	if _slow_timer <= 0.0:
 		_slow_timer = 0.05
+		_slow_steps += 1
 		_move_limbs()
-		if Engine.get_physics_frames() % 8 < 3 and contact.is_in_sight():
+		if _slow_steps % 4 == 0 and contact.is_in_sight():
 			game.universe.crush(touches)
+		if _slow_steps % 20 == 0 and (mood == Mood.CALM or mood == Mood.LEAVING) and _is_way_blocked():
+			_course = _way_out()
+			_become(Mood.LEAVING)
 
 
 ## Tail first, with the arms behind.
@@ -249,7 +260,7 @@ func _swim(way: Vector3, delta: float) -> void:
 
 
 func _hunt(to_ship: Vector3, ship: PlayerShip, delta: float) -> void:
-	var away := to_ship.length()
+	var away := maxf(to_ship.length(), 0.1)
 	if away > GIVES_UP_BEYOND or _is_shelter_near(ship.global_position) or _is_shelter_near(global_position):
 		_become(Mood.LEAVING)
 		return
@@ -299,6 +310,12 @@ func _is_shelter_near(point: Vector3) -> bool:
 	return false
 
 
+## Whether it is about to swim into something. That is hardly ever anything else than a titan,
+## because those move as well.
+func _is_way_blocked() -> bool:
+	return LOOKS_AHEAD.any(func(ahead: float) -> bool: return _is_shelter_near(to_global(TAIL) + _course * ahead))
+
+
 ## Away from the ship, but not through a station, a titan or a gate.
 func _way_out() -> Vector3:
 	var game := Game.current
@@ -306,7 +323,7 @@ func _way_out() -> Vector3:
 	var away := (global_position - game.ship.global_position).normalized()
 	for attempt in 24:
 		var way := (away + Vector3(randfn(0.0, 1.0), randfn(0.0, 0.5), randfn(0.0, 1.0)) * 0.12 * attempt).normalized()
-		if game.encounters.is_way_free(from, way * 5000.0, 450.0):
+		if game.encounters.is_way_free(from, way * 5000.0, Encounters.KRAKEN_ROOM):
 			return way
 	return away
 

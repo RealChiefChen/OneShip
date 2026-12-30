@@ -24,7 +24,7 @@ const KRAKEN_SOON := Vector2(80.0, 300.0)
 const KRAKEN_PAUSE := Vector2(240.0, 600.0)
 const KRAKEN_PASSES_AT := Vector2(520.0, 800.0)
 const KRAKEN_FROM := 3000.0
-const KRAKEN_ROOM := 450.0
+const KRAKEN_ROOM := 250.0
 const KRAKEN_LEFT_BEHIND := 3650.0
 
 var _titan_in := 0.0
@@ -34,8 +34,10 @@ var _look_timer := 0.0
 
 ## The ship is somewhere else now, and everyone that was around has been left behind.
 func start_over() -> void:
-	_titan_in = randf_range(TITAN_SOON.x, TITAN_SOON.y)
-	_kraken_in = randf_range(KRAKEN_SOON.x, KRAKEN_SOON.y)
+	_titan_in = 0.0 if Net.meet.has("titan") else randf_range(TITAN_SOON.x, TITAN_SOON.y)
+	_kraken_in = 0.0 if Net.meet.has("kraken") else randf_range(KRAKEN_SOON.x, KRAKEN_SOON.y)
+	if Net.meet.has("storm") and not Game.current.storms.is_inside():
+		Game.current.storms.spawn(IonStorms.RADIUS * 0.5)
 
 
 ## Called every physics step.
@@ -123,19 +125,22 @@ func spawn_titan() -> bool:
 	return false
 
 
-## The kraken turns up somewhere in the fog. It swims past the ship, roughly in front of it if
-## the ship goes on like now. Returns false if there is no room for it.
+## The kraken turns up somewhere in the fog and swims past the ship. That is roughly in front of
+## it, as long as the ship goes on like now and there is nothing in the way. Returns false if
+## there is no room for it at all.
 func spawn_kraken() -> bool:
 	var game := Game.current
 	var ship := game.ship
-	for attempt in 16:
+	for attempt in 40:
 		var way := Vector3(randfn(0.0, 1.0), randfn(0.0, 0.25), randfn(0.0, 1.0)).normalized()
 		# Everything from here on is as seen from the ship, which may be moving as well.
 		var passing := way * Kraken.CALM_SPEED - ship.velocity
 		if passing.length() < 12.0:
 			continue
 		passing = passing.normalized()
-		var ahead := -ship.global_basis.z + Vector3(randfn(0.0, 0.5), randfn(0.0, 0.35), randfn(0.0, 0.5))
+		var ahead := Vector3(randfn(0.0, 0.5), randfn(0.0, 0.35), randfn(0.0, 0.5))
+		if attempt < 12:
+			ahead -= ship.global_basis.z
 		var aside := (ahead - passing * ahead.dot(passing)).normalized() * randf_range(KRAKEN_PASSES_AT.x, KRAKEN_PASSES_AT.y)
 		var from := ship.global_position + aside - passing * sqrt(KRAKEN_FROM * KRAKEN_FROM - aside.length_squared())
 		if is_way_free(game.universe.place_of(from), way * 6000.0, KRAKEN_ROOM):

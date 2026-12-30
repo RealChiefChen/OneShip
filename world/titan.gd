@@ -83,7 +83,7 @@ static func make_shapes(scene: PackedScene) -> void:
 ## hardly ever happens, because Encounters looks for a way that is free for a long time.
 func _physics_process(delta: float) -> void:
 	_look_timer -= delta
-	if _look_timer > 0.0:
+	if _look_timer > 0.0 or is_queued_for_deletion():
 		return
 	_look_timer = LOOK_EVERY
 	if contact.is_in_sight():

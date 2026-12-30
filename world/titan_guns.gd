@@ -9,7 +9,7 @@ extends Node3D
 ## How far they shoot, in meters, and how fast their shots are.
 const RANGE := 1250.0
 const BOLT_SPEED := 600.0
-const DAMAGE := 26.0
+const DAMAGE := 34.0
 ## Seconds between two shots of the same gun.
 const RELOAD := Vector2(2.4, 3.8)
 ## How fast they turn, in radians per second.
@@ -35,6 +35,7 @@ class Gun:
 	var mount: Transform3D
 	var size := 1.0
 	var target: Contact
+	var has_target := false
 	var yaw := 0.0
 	var pitch := 0.0
 	## Whether it points at its target, and where its next shot comes out.
@@ -113,12 +114,13 @@ func _place(i: int) -> void:
 ## Returns whether it has moved.
 func _aim(gun: Gun, delta: float) -> bool:
 	gun.look_in -= delta
-	if gun.look_in <= 0.0 or not is_instance_valid(gun.target):
+	if gun.look_in <= 0.0 or (gun.has_target and not is_instance_valid(gun.target)):
 		gun.look_in = LOOK_EVERY
 		gun.target = _closest_enemy(gun)
+		gun.has_target = gun.target != null
 	var yaw := 0.0
 	var pitch := 0.0
-	if gun.target:
+	if gun.has_target:
 		var way := _way_to(gun, gun.target)
 		yaw = atan2(-way.x, -way.z)
 		pitch = maxf(asin(clampf(way.y, -1.0, 1.0)), LOWEST)
@@ -126,7 +128,7 @@ func _aim(gun: Gun, delta: float) -> bool:
 		gun.is_aimed = false
 		return false
 	var off := angle_difference(gun.yaw, yaw)
-	gun.is_aimed = gun.target != null and absf(off) < AIMED and absf(pitch - gun.pitch) < AIMED
+	gun.is_aimed = gun.has_target and absf(off) < AIMED and absf(pitch - gun.pitch) < AIMED
 	gun.yaw = wrapf(gun.yaw + clampf(off, -TURN_SPEED * delta, TURN_SPEED * delta), -PI, PI) if absf(off) > 0.0001 else yaw
 	gun.pitch = move_toward(gun.pitch, pitch, TURN_SPEED * delta)
 	return true

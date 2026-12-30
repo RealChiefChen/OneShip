@@ -114,6 +114,8 @@ func _set_up_views() -> void:
 	view.own_world_3d = true
 	view.handle_input_locally = false
 	view.transparent_bg = see_through
+	# Everything on it moves in _process(), so there is nothing to smooth.
+	view.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(view, false, Node.INTERNAL_MODE_FRONT)
 	_drawing = SubViewport.new()

@@ -74,12 +74,14 @@ func _physics_process(delta: float) -> void:
 		_shoot(delta, ship, to_ship)
 
 
-func take_damage(amount: float) -> void:
+## The crew gets the credit for it, unless somebody else has done it.
+func take_damage(amount: float, by_crew := true) -> void:
 	if health <= 0.0:
 		return
 	health -= amount
 	if health <= 0.0:
-		Game.current.mission.kills += 1
+		if by_crew:
+			Game.current.mission.kills += 1
 		Game.current.despawn(contact, true)
 
 

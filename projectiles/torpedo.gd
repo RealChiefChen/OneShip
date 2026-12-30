@@ -15,6 +15,7 @@ extends CharacterBody3D
 const SHIP := 1
 const HOSTILES := 2
 const ASTEROIDS := 4
+const LIMBS := 8  # the arms of the kraken
 ## Ours go off when they get this close to their target.
 const FUSE := 9.0
 ## Hostiles within this distance of one of our torpedoes going off are hurt too,
@@ -36,7 +37,7 @@ var _feeler := PhysicsRayQueryParameters3D.new()
 func _ready() -> void:
 	set_physics_process(multiplayer.is_server())
 	velocity = -global_basis.z * speed * 0.5
-	_path.collision_mask = (SHIP if hostile else HOSTILES) | ASTEROIDS
+	_path.collision_mask = (SHIP if hostile else HOSTILES | LIMBS) | ASTEROIDS
 	_path.exclude = [get_rid()]
 	_path.hit_from_inside = true
 	_feeler.collision_mask = ASTEROIDS
@@ -117,8 +118,12 @@ func _explode(struck: Object) -> void:
 		(struck as PlayerShip).take_damage(damage, global_position)
 	elif struck is Asteroid:
 		(struck as Asteroid).take_damage(damage)
+	elif struck is Kraken or struck is Kraken.Limb:
+		struck.call(&"take_damage", damage * Weapons.SCANNED_BONUS)
 	if not hostile:
 		for other in Game.current.hostiles():
+			if other.body is Kraken:
+				continue  # it only feels a direct hit
 			var distance := global_position.distance_to(other.position)
 			var share := 1.0 if other.body == struck else clampf(1.25 - distance / BLAST_RADIUS, 0.0, 1.0)
 			if share > 0.0 and other.body.has_method(&"take_damage"):

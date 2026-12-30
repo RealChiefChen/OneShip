@@ -13,6 +13,10 @@ const MESHES: Array[Mesh] = [
 ## How far the highest bump of all of them sticks out, for a radius of one.
 const BUMP := 1.46
 
+## Sizes come in steps of one divided by this, in meters. The shader works out from the size how
+## an asteroid turns, so it has to be certain which step that is.
+const STEPS := 64.0
+
 ## Rocks bigger than this shrug off gunfire.
 const BREAKABLE_RADIUS := 11.0
 
@@ -23,25 +27,26 @@ var radius := 10.0
 var health := 0.0
 
 
-## `look` is a random number that decides its shape and how it turns.
+## `look` is a random number that decides its shape.
 func setup(new_cell: Vector3i, new_number: int, new_radius: float, look: int) -> void:
 	cell = new_cell
 	number = new_number
-	radius = new_radius
+	radius = (floorf(new_radius * STEPS) - 0.5) / STEPS  # never larger, and safely between two steps
 	health = radius * 6.0
 	var dice := RandomNumberGenerator.new()
 	dice.seed = look
-	var axis := Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized()
-	var speed := dice.randf_range(0.02, 0.35) * 10.0 / maxf(radius, 6.0)
-	# The shader's clock starts over every hour. Whole turns in that time hide it.
-	speed = maxf(roundf(speed * 3600.0 / TAU), 1.0) * TAU / 3600.0
-	$Mesh.set_instance_shader_parameter(&"spin", Vector4(axis.x, axis.y, axis.z, speed))
 	$Mesh.mesh = MESHES[dice.randi() % MESHES.size()]
 	$Mesh.scale = Vector3.ONE * radius
 	$Mesh.rotation = Vector3(dice.randf() * TAU, dice.randf() * TAU, dice.randf() * TAU)
 	var shape := SphereShape3D.new()
 	shape.radius = radius * 1.06
 	$Shape.shape = shape
+
+
+## How fast it is flying. Only those in a cluster do.
+func velocity() -> Vector3:
+	var shell := get_parent() as AsteroidCluster.Shell
+	return (shell.axis * shell.speed).cross(global_position - shell.global_position) if shell else Vector3.ZERO
 
 
 ## Host only.

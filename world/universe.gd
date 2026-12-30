@@ -30,12 +30,18 @@ const PALETTES: Array[Dictionary] = [
 	{"near": Color(0.60, 0.41, 0.26), "far": Color(0.50, 0.25, 0.32), "sun": Color(1.0, 0.78, 0.58)},
 ]
 
+## The colors of the fog in an ion storm, and how much of them there is besides the usual ones.
+const STORM := {"near": Color(0.50, 0.36, 0.86), "far": Color(0.12, 0.44, 0.62), "sun": Color(0.52, 0.56, 0.80)}
+const STORM_SHARE := 0.85
+## A station that has the ship can be seen from outside even in a storm. This is how far one
+## can see then, as a share of what is normal.
+const DOCKED_VISIBILITY := 0.6
+
 ## The chance that a cubic kilometer has a cluster of asteroids: in the emptiest and
-## in the busiest parts of space.
+## in the busiest parts of space. What is in one is up to AsteroidCluster.
 const CLUSTER_CHANCE := Vector2(0.03, 0.17)
-## Rocks in a cluster, and how far they are spread around its middle in meters.
-const CLUSTER_ROCKS := Vector2i(8, 12)
-const CLUSTER_SIZE := 170.0
+## The asteroids of a cluster are numbered from here on, and the loose ones from zero on.
+const FIRST_IN_CLUSTER := 100
 ## The most loose rocks in a cubic kilometer: in the emptiest and the busiest parts.
 const LOOSE_ROCKS := Vector2i(1, 2)
 
@@ -69,7 +75,7 @@ const STEP := 50.0
 const START_DISTANCE := 650.0
 
 ## What a set of random numbers is for, so that they have nothing to do with each other.
-enum { GATE, BEYOND, STATION, POD, ROCKS, CROWDED, HAZE, SUN_TURN, SUN_HEIGHT }
+enum { GATE, BEYOND, STATION, POD, ROCKS, CROWDED, HAZE, SUN_TURN, SUN_HEIGHT, CLUSTER, SWARM }
 
 var world_seed := 0
 ## The place that is at the middle of the scene right now.
@@ -80,6 +86,8 @@ var broken := {}
 
 ## Asteroids that are built: cell -> a Block with all of them, or null if it is empty.
 var _blocks := {}
+## The ones that have a cluster in them.
+var _with_clusters: Array[Block] = []
 var _rock_balls := PackedVector4Array()
 var _to_build: Array[Vector3i] = []
 var _looked_from: Place
@@ -90,6 +98,14 @@ var _painted_at: Place
 var _clouds_at: Place
 ## The colors that the background has now. See _paint().
 var _background: Array[Color] = []
+## How far one can see right now, as a share of what is normal. See fog.gdshaderinc.
+var visibility := 1.0
+## How much of a storm is in the colors, how bright the lightning is, how many times it still
+## flickers and when it does so next.
+var _painted_storm := 0.0
+var _flash := 0.0
+var _flashes_left := 0
+var _next_flash := 1.0
 
 ## Host only: gates, stations and pods that are there for the crew, site key -> contact id.
 var _standing := {}
@@ -117,13 +133,22 @@ class Site:
 ## The asteroids of a cubic kilometer.
 class Block:
 	extends Node3D
-	## A ball around each loose rock and each cluster: its middle in here -> its radius.
+	## The ones that are left: number -> Asteroid.
+	var asteroids := {}
+	var cluster: AsteroidCluster
+	## A ball around each loose rock and around the cluster: its middle in here -> its radius.
 	var balls := {}
 
 
 func _ready() -> void:
 	Settings.changed.connect(_follow_settings)
 	_follow_settings()
+
+
+func _exit_tree() -> void:
+	# These belong to all missions, and the next one does not begin in a storm.
+	RenderingServer.global_shader_parameter_set(&"visibility", 1.0)
+	FOG.set_shader_parameter(&"flash", 0.0)
 
 
 func _follow_settings() -> void:
@@ -137,7 +162,7 @@ func _follow_settings() -> void:
 	_environment.environment.tonemap_exposure = Settings.brightness
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _looked_from == null:
 		return
 	var here := place_of(Game.current.ship.global_position)
@@ -150,6 +175,8 @@ func _process(_delta: float) -> void:
 		_paint(here)
 	if _clouds_at.to(here).length() > 3.0:  # less than that is impossible to see
 		_move_clouds(here)
+	_follow_storm(here, delta)
+	_turn_clusters()
 
 
 # ------------------------------------------------------------ finding the way
@@ -181,7 +208,7 @@ func recenter(around: Vector3) -> Vector3:
 	for cell: Vector3i in _blocks:
 		if _blocks[cell]:
 			_blocks[cell].position = to_scene(Place.new(cell))
-			for asteroid: Asteroid in _blocks[cell].get_children():
+			for asteroid: Asteroid in _blocks[cell].asteroids.values():
 				asteroid.force_update_transform()
 	return by
 
@@ -306,6 +333,20 @@ func _sites_around(place: Place, reach: int) -> Array:
 	return sites
 
 
+## Whether something that is this wide can fly from a place all along `way` without getting
+## close to a gate or a station.
+func is_way_clear(from: Place, way: Vector3, radius: float) -> bool:
+	const STEP_KM := 5
+	var steps := ceili(way.length() / (STEP_KM * Place.KILOMETER))
+	for i in steps + 1:
+		for site: Site in _sites_around(from.moved(way * i / steps), STEP_KM):
+			var at := from.to(site.place)
+			var room := radius + (700.0 if site.scene == "space_station" else 150.0)
+			if Geometry3D.get_closest_point_to_segment(at, Vector3.ZERO, way).distance_to(at) < room:
+				return false
+	return true
+
+
 ## Where a new crew starts, as a place and which way the ship is facing: in front of a
 ## space station, looking at its hangar.
 func start() -> Array:
@@ -395,27 +436,42 @@ func take(contact: Contact) -> void:
 
 # ------------------------------------------------------------------- asteroids
 
-## Everything about the asteroids of one cubic kilometer, as [number, position in it,
-## radius, a number for how it looks, the middle of its cluster]. The ones that would be in
-## the way of a gate or a station are left out.
+## Everything about the loose asteroids of one cubic kilometer, as [number, position in it,
+## radius, a number for how it looks]. The ones that would be in the way of a gate, a station
+## or a cluster are left out.
 func rocks_in(cell: Vector3i) -> Array:
-	var middle := Place.new(cell, Vector3.ONE * 500.0)
-	var crowded := smoothstep(0.35, 0.75, _drift(CROWDED, middle, 7))
 	var dice := _dice(ROCKS, cell)
 	var rocks := []
-	for i in dice.randi_range(0, roundi(lerpf(LOOSE_ROCKS.x, LOOSE_ROCKS.y, crowded))):
+	for i in dice.randi_range(0, roundi(lerpf(LOOSE_ROCKS.x, LOOSE_ROCKS.y, _crowd_in(cell)))):
 		var at := Vector3(dice.randf(), dice.randf(), dice.randf()) * Place.KILOMETER
-		rocks.append([rocks.size(), at, pow(dice.randf(), 1.6) * 60.0 + 8.0, dice.randi(), at])
-	if dice.randf() < lerpf(CLUSTER_CHANCE.x, CLUSTER_CHANCE.y, crowded):
-		var center := Vector3(dice.randf(), dice.randf(), dice.randf()) * Place.KILOMETER
-		for i in dice.randi_range(CLUSTER_ROCKS.x, CLUSTER_ROCKS.y):
-			var direction := Vector3(dice.randfn(), dice.randfn() * 0.55, dice.randfn()).normalized()
-			rocks.append([rocks.size(), center + direction * dice.randf() * CLUSTER_SIZE, pow(dice.randf(), 2.2) * 34.0 + 5.0, dice.randi(), center])
+		rocks.append([i, at, pow(dice.randf(), 1.6) * 60.0 + 8.0, dice.randi()])
 	if rocks.is_empty():
 		return rocks
-	var near := _sites_around(middle, 2).filter(func(site: Site) -> bool: return middle.to(site.place).length() < 2600.0)
+	var cluster := cluster_in(cell)
 	return rocks.filter(func(rock: Array) -> bool:
-		return near.all(func(site: Site) -> bool: return _is_clear_of(site, Place.new(cell, rock[1]), rock[2])))
+		var place := Place.new(cell, rock[1])
+		var in_cluster: bool = cluster != null and cluster.to(place).length() < AsteroidCluster.RADIUS + rock[2] * Asteroid.BUMP
+		return not in_cluster and _is_clear_of_sites(place, rock[2]))
+
+
+## The middle of the cluster in a cubic kilometer, or null if it has none. A cluster never
+## reaches into the next cubic kilometer, so two of them cannot meet.
+func cluster_in(cell: Vector3i) -> Place:
+	var dice := _dice(CLUSTER, cell)
+	if dice.randf() >= lerpf(CLUSTER_CHANCE.x, CLUSTER_CHANCE.y, _crowd_in(cell)):
+		return null
+	var room := Vector2(AsteroidCluster.RADIUS, Place.KILOMETER - AsteroidCluster.RADIUS)
+	var middle := Place.new(cell, Vector3(dice.randf_range(room.x, room.y), dice.randf_range(room.x, room.y), dice.randf_range(room.x, room.y)))
+	return middle if _is_clear_of_sites(middle, AsteroidCluster.RADIUS) else null
+
+
+## How busy space is in a cubic kilometer, 0 to 1.
+func _crowd_in(cell: Vector3i) -> float:
+	return smoothstep(0.35, 0.75, _drift(CROWDED, Place.new(cell, Vector3.ONE * 500.0), 7))
+
+
+func _is_clear_of_sites(place: Place, radius: float) -> bool:
+	return _sites_around(place, 2).all(func(site: Site) -> bool: return _is_clear_of(site, place, radius))
 
 
 ## Whether something of this size is out of the way of a gate or a station. In front of
@@ -438,18 +494,31 @@ func room_near(place: Place) -> Place:
 
 
 func _has_room(place: Place, room: float) -> bool:
-	for site: Site in _sites_around(place, 2):
-		if not _is_clear_of(site, place, room):
-			return false
+	if not _is_clear_of_sites(place, room):
+		return false
 	var low := place.moved(-Vector3.ONE * 420.0).cell
 	var high := place.moved(Vector3.ONE * 420.0).cell
 	for x in range(low.x, high.x + 1):
 		for y in range(low.y, high.y + 1):
 			for z in range(low.z, high.z + 1):
-				for rock: Array in rocks_in(Vector3i(x, y, z)):
-					if place.to(Place.new(Vector3i(x, y, z), rock[1])).length() < room + rock[2]:
+				var cell := Vector3i(x, y, z)
+				var cluster := cluster_in(cell)
+				if cluster and place.to(cluster).length() < room + AsteroidCluster.RADIUS:
+					return false
+				for rock: Array in rocks_in(cell):
+					if place.to(Place.new(cell, rock[1])).length() < room + rock[2]:
 						return false
 	return true
+
+
+## Host only: breaks every asteroid that something huge runs into. `touches` gets the middle
+## and the radius of each one.
+func crush(touches: Callable) -> void:
+	for cell: Vector3i in _blocks:
+		if _blocks[cell]:
+			for asteroid: Asteroid in _blocks[cell].asteroids.values():
+				if touches.call(asteroid.global_position, asteroid.radius):
+					Game.current.broadcast(self, &"break_asteroid", [cell, asteroid.number])
 
 
 ## Everyone: an asteroid has been shot to pieces.
@@ -458,13 +527,20 @@ func break_asteroid(cell: Vector3i, number: int) -> void:
 	if not broken.has(cell):
 		broken[cell] = PackedInt32Array()
 	broken[cell].append(number)
-	var block: Node3D = _blocks.get(cell)
-	if block == null:
-		return
-	for asteroid: Asteroid in block.get_children():
-		if asteroid.number == number and not asteroid.is_queued_for_deletion():
-			Game.current.effects.show_explosion(asteroid.global_position, asteroid.radius * 0.9, Color(0.8, 0.7, 0.6))
-			asteroid.queue_free()
+	var block: Block = _blocks.get(cell)
+	if block and block.asteroids.has(number):
+		var asteroid: Asteroid = block.asteroids[number]
+		block.asteroids.erase(number)
+		_show_breaking(asteroid)
+		asteroid.queue_free()
+
+
+## Large asteroids break up in several places at once.
+func _show_breaking(asteroid: Asteroid) -> void:
+	var places := clampi(ceili(asteroid.radius / 12.0), 1, 5)
+	for i in places:
+		var aside := Vector3(randfn(0.0, 1.0), randfn(0.0, 1.0), randfn(0.0, 1.0)).normalized() * asteroid.radius * 0.6 if places > 1 else Vector3.ZERO
+		Game.current.effects.show_explosion(asteroid.global_position + aside, minf(asteroid.radius * 0.9, 15.0), Color(0.8, 0.7, 0.6))
 
 
 ## Goes somewhere else at once: forgets everything here and builds what is there.
@@ -473,6 +549,7 @@ func go_to(place: Place) -> void:
 		if block:
 			block.queue_free()
 	_blocks.clear()
+	_with_clusters.clear()
 	_rock_balls.clear()
 	_standing.clear()
 	_site_timer = 0.0
@@ -490,6 +567,7 @@ func _look_around(here: Place) -> void:
 	for cell: Vector3i in _blocks.keys():
 		if _gap(here.to(Place.new(cell))) > DROP_BEYOND:
 			if _blocks[cell]:
+				_with_clusters.erase(_blocks[cell])
 				_blocks[cell].queue_free()
 			_blocks.erase(cell)
 			_rock_balls.clear()
@@ -517,25 +595,56 @@ func _gap(corner: Vector3) -> float:
 
 
 func _build(cell: Vector3i) -> void:
-	var gone: PackedInt32Array = broken.get(cell, PackedInt32Array())
-	var block: Block = null
-	for rock: Array in rocks_in(cell):
-		if gone.has(rock[0]):
-			continue
-		if block == null:
-			block = Block.new()
-			block.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-			block.position = to_scene(Place.new(cell))
-		var asteroid: Asteroid = ASTEROID.instantiate()
-		asteroid.setup(cell, rock[0], rock[2], rock[3])
-		asteroid.position = rock[1]
-		block.add_child(asteroid)
-		var reach: float = rock[1].distance_to(rock[4]) + rock[2] * Asteroid.BUMP
-		block.balls[rock[4]] = maxf(block.balls.get(rock[4], 0.0), reach)
-	if block:
-		add_child(block)
-		_rock_balls.clear()
+	_blocks[cell] = null
+	var rocks := rocks_in(cell)
+	var middle := cluster_in(cell)
+	if rocks.is_empty() and middle == null:
+		return
+	var block := Block.new()
+	block.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	block.position = to_scene(Place.new(cell))
+	for rock: Array in rocks:
+		_add_asteroid(rock, cell, block, block)
+		block.balls[rock[1]] = rock[2] * Asteroid.BUMP
+	if middle:
+		var shells := AsteroidCluster.plan(_dice(SWARM, cell), FIRST_IN_CLUSTER)
+		for shell in shells:
+			for rock: Array in shell.rocks:
+				_add_asteroid(rock, cell, block, shell)
+		block.cluster = AsteroidCluster.new(shells)
+		block.cluster.position = middle.inside
+		block.cluster.turn_to(Game.current.shown_time())
+		block.add_child(block.cluster)
+		block.balls[middle.inside] = AsteroidCluster.RADIUS
+		_with_clusters.append(block)
+	add_child(block)
 	_blocks[cell] = block
+	_rock_balls.clear()
+
+
+func _add_asteroid(rock: Array, cell: Vector3i, block: Block, to: Node3D) -> void:
+	if broken.has(cell) and broken[cell].has(rock[0]):
+		return
+	var asteroid: Asteroid = ASTEROID.instantiate()
+	asteroid.setup(cell, rock[0], rock[2], rock[3])
+	asteroid.position = rock[1]
+	if not multiplayer.is_server():
+		asteroid.process_mode = Node.PROCESS_MODE_DISABLED  # only the host has to know what runs into it
+	block.asteroids[rock[0]] = asteroid
+	to.add_child(asteroid)
+
+
+## Lets the asteroids in the clusters fly on. From far away nobody can tell whether they do
+## that in every frame, and beyond the fog they do not have to move at all.
+func _turn_clusters() -> void:
+	var ship := Game.current.ship.global_position
+	var time := Game.current.shown_time()
+	var turn := Engine.get_process_frames()
+	for block in _with_clusters:
+		turn += 1
+		var away := ship.distance_to(block.position + block.cluster.position) - AsteroidCluster.RADIUS
+		if away < 600.0 or (away < SIGHT and turn % 4 == 0):
+			block.cluster.turn_to(time)
 
 
 ## A ball around each rock that is built, as its middle and its radius. All the rocks of
@@ -564,10 +673,12 @@ func _paint(here: Place) -> void:
 	to_sun.y = lerpf(0.35, 0.65, _drift(SUN_HEIGHT, here, 6000))
 	to_sun = to_sun.normalized()
 	var sunlight: Color = one.sun.lerp(other.sun, share)
+	_painted_storm = Game.current.storms.thickness
+	var stormy := _painted_storm * STORM_SHARE
+	sunlight = sunlight.lerp(STORM.sun, stormy)
+	var colors: Array[Color] = [one.near.lerp(other.near, share).lerp(STORM.near, stormy), one.far.lerp(other.far, share).lerp(STORM.far, stormy), sunlight]
 	sun.basis = Basis.looking_at(-to_sun)
 	sun.light_color = sunlight
-
-	var colors: Array[Color] = [one.near.lerp(other.near, share), one.far.lerp(other.far, share), sunlight]
 	_mix(FOG, colors, to_sun)
 	_move_clouds(here)
 	# The background behind the fog only shows as light and reflections. Every change
@@ -586,6 +697,34 @@ func _mix(material: ShaderMaterial, colors: Array[Color], to_sun: Vector3) -> vo
 	material.set_shader_parameter(&"far_color", colors[1])
 	material.set_shader_parameter(&"sun_color", colors[2])
 	material.set_shader_parameter(&"sun_direction", to_sun)
+
+
+## In an ion storm the fog closes in, changes its colors and is full of lightning.
+func _follow_storm(here: Place, delta: float) -> void:
+	var game := Game.current
+	var storm := game.storms.thickness
+	var clear := lerpf(1.0, IonStorms.VISIBILITY, storm)
+	if game.mission.is_docked():
+		clear = maxf(clear, DOCKED_VISIBILITY)
+	if clear != visibility:
+		visibility = clear
+		RenderingServer.global_shader_parameter_set(&"visibility", visibility)
+	if absf(storm - _painted_storm) > 0.03 or (storm != _painted_storm and storm == roundf(storm)):
+		_paint(here)
+
+	if storm > 0.0 and not Settings.is_headless():
+		_next_flash -= delta
+		if _next_flash <= 0.0:
+			if _flashes_left == 0:
+				_flashes_left = randi_range(2, 5)
+				FOG.set_shader_parameter(&"flash_direction", Vector3(randfn(0.0, 1.0), randfn(0.0, 0.5), randfn(0.0, 1.0)).normalized())
+				Sfx.play("thunder", randf_range(-17.0, -8.0), randf_range(0.75, 1.2))
+			_flashes_left -= 1
+			_flash = randf_range(0.25, 0.75) * storm
+			_next_flash = randf_range(0.05, 0.17) if _flashes_left > 0 else randf_range(2.0, 8.0)
+	if _flash > 0.0:
+		_flash = maxf(0.0, _flash - delta * maxf(_flash, 0.15) * 7.0)
+		FOG.set_shader_parameter(&"flash", _flash)
 
 
 ## The clouds change slowly on the way. Their pattern starts over every 512 steps of

@@ -14,7 +14,7 @@ const MAX_CREW := Roles.COUNT
 ## or a rule that every copy works out for itself, such as where the turrets can aim or how
 ## the world is made from its seed. Old builds are then turned away with a clear message
 ## instead of failing in strange ways.
-const PROTOCOL := 9
+const PROTOCOL := 10
 
 ## The longest a world seed can be.
 const MAX_SEED := 20
@@ -40,6 +40,9 @@ var mission_running := false
 var dedicated := false
 ## Why we were sent back to the main menu, if it was not our own choice.
 var last_error := ""
+## Who has to be there when a mission begins, for testing: titan, kraken or storm. See
+## run_command_line().
+var meet := PackedStringArray()
 
 ## Two-way swaps waiting for the other player to agree: peer id -> wanted role.
 var _swap_requests := {}
@@ -377,6 +380,7 @@ func _enter_lobby() -> void:
 ## Reads options given after "--", which makes it quick to start several copies
 ## for testing:
 ##   godot --path . -- --host --name=Ana --role=pilot --seed=42 --launch
+##   godot --path . -- --host --launch --meet=titan,kraken,storm
 ##   godot --path . -- --join=127.0.0.1 --name=Ben --role=gunner
 ##   godot --path . --headless -- --server
 func run_command_line() -> void:
@@ -387,6 +391,7 @@ func run_command_line() -> void:
 	var port := int(options.get("port", DEFAULT_PORT))
 	var player_name: String = options.get("name", Settings.player_name)
 	_first_role = Roles.NAMES.find(options.get("role", "").capitalize())
+	meet = options.get("meet", "").split(",", false)
 	if options.has("server") or options.has("host"):
 		var error := host(player_name, port, options.has("server"))
 		if options.has("seed"):

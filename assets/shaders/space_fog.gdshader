@@ -28,7 +28,7 @@ void fragment() {
 
 		// Average what is around this point, but only things that are in the fog
 		// too, so that nearby objects keep their crisp edges.
-		float reach = blur_size * smoothstep(FOG_START, FOG_START + 160.0, meters);
+		float reach = blur_size * smoothstep(FOG_START, FOG_START * 1.16, meters);
 		vec2 on_screen = vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0) * reach;
 		vec2 on_ray = on_screen * 2.0 * vec2(INV_PROJECTION_MATRIX[0].x, INV_PROJECTION_MATRIX[1].y);
 		// The points lie on a spiral. Each one is this much farther around it.

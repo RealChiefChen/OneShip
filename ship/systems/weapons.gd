@@ -112,7 +112,7 @@ static func closest_hostile(from: Vector3, direction: Vector3, widest: float, re
 	var best_is_ship := false
 	for contact in Game.current.hostiles():
 		var angle := direction.angle_to(contact.position - from)
-		var is_ship := contact.body is Enemy
+		var is_ship := not contact.body is Torpedo
 		if angle > widest or from.distance_to(contact.position) > reach or (best_is_ship and not is_ship):
 			continue
 		if angle < best_angle or (is_ship and not best_is_ship):

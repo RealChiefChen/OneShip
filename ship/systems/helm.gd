@@ -97,7 +97,8 @@ func simulate(delta: float) -> void:
 	_fire_engines(delta)
 
 	_crash_cooldown -= delta
-	var collision := ship.move_and_collide(ship.velocity * delta)
+	# This also notices when something else flies into the ship.
+	var collision := ship.move_and_collide(ship.velocity * delta, false, 0.001, true)
 	if collision:
 		_crash(collision)
 
@@ -143,7 +144,9 @@ func _fire_engines(delta: float) -> void:
 
 func _crash(collision: KinematicCollision3D) -> void:
 	var normal := collision.get_normal()
-	var impact := -ship.velocity.dot(normal)
+	var impact := (_velocity_of(collision.get_collider()) - ship.velocity).dot(normal)
+	if impact <= 0.0:
+		return  # they are on their way apart already
 	# Only the speed into the rock is lost. Scraping along it costs nothing.
 	ship.velocity += normal * (impact * 1.5 + 6.0)
 	if impact < 6.0 or _crash_cooldown > 0.0:
@@ -153,3 +156,13 @@ func _crash(collision: KinematicCollision3D) -> void:
 	var other := collision.get_collider()
 	if other is Enemy:
 		(other as Enemy).take_damage(impact * 2.0)
+
+
+## How fast something is that the ship has run into. What stands still, or is as small as an
+## enemy, does not count.
+func _velocity_of(other: Object) -> Vector3:
+	if other is Asteroid:
+		return (other as Asteroid).velocity()
+	if other is Kraken:
+		return (other as Kraken).velocity
+	return (other as Dock).contact.velocity() if other is Dock else Vector3.ZERO

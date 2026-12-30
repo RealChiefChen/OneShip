@@ -8,6 +8,7 @@ enum Kind {
 	TURRET,   ## The Gunner's lasers.
 	MINIGUN,  ## The Pilot's gun: smaller.
 	HOSTILE,
+	TITAN,    ## The guns of a titan. They are on our side.
 }
 
 const LIFETIME := 2.2
@@ -15,18 +16,19 @@ const MAX_BOLTS := 255
 const SHIP := 1
 const HOSTILES := 2
 const ASTEROIDS := 4
+const LIMBS := 8  # the arms of the kraken
 ## In the Gunner's window, shots start this far below the gun, in meters, and are
 ## on course after TRACER_RISE. Seen from right behind the gun, they would look like
 ## dots otherwise.
 const TRACER_DROP := 1.1
 const TRACER_RISE := 120.0
 ## For each kind: its color, and how thick and long it looks.
-const COLORS: Array[Color] = [Color(0.35, 0.85, 1.0), Color(1.0, 0.86, 0.45), Color(1.0, 0.32, 0.16)]
-const SIZES: Array[Vector3] = [Vector3.ONE, Vector3(0.5, 0.5, 0.6), Vector3.ONE]
+const COLORS: Array[Color] = [Color(0.35, 0.85, 1.0), Color(1.0, 0.86, 0.45), Color(1.0, 0.32, 0.16), Color(0.22, 1.0, 0.34)]
+const SIZES: Array[Vector3] = [Vector3.ONE, Vector3(0.5, 0.5, 0.6), Vector3.ONE, Vector3(5.0, 5.0, 4.5)]
 
 ## What a shot has hit, and the color of the sparks.
-enum Spark { HULL, SHIELD, ROCK }
-const SPARKS: Array[Color] = [Color(1.0, 0.7, 0.35), Color(0.4, 0.8, 1.0), Color(0.75, 0.68, 0.6)]
+enum Spark { HULL, SHIELD, ROCK, FLESH }
+const SPARKS: Array[Color] = [Color(1.0, 0.7, 0.35), Color(0.4, 0.8, 1.0), Color(0.75, 0.68, 0.6), Color(0.35, 1.0, 0.75)]
 
 class Bolt:
 	var id: int
@@ -102,6 +104,9 @@ func _add(id: int, from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: fl
 		Kind.MINIGUN:
 			Sfx.play("minigun", -14.0)
 			Game.current.ship.visuals.flash_minigun()
+		Kind.TITAN:
+			# These can be heard from much farther away.
+			Sfx.play_at("cannon", from.distance_to(Game.current.ship.global_position) * 0.5, -3.0)
 		_:
 			Sfx.play("laser", -11.0)
 	return true
@@ -196,7 +201,7 @@ func _physics_process(delta: float) -> void:
 		var next := bolt.position + bolt.velocity * delta
 		_query.from = bolt.position
 		_query.to = next
-		_query.collision_mask = (SHIP if bolt.kind == Kind.HOSTILE else HOSTILES) | ASTEROIDS
+		_query.collision_mask = (SHIP if bolt.kind == Kind.HOSTILE else HOSTILES | LIMBS) | ASTEROIDS
 		var hit := space.intersect_ray(_query)
 		bolt.position = next
 		if not hit.is_empty():
@@ -249,7 +254,14 @@ func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
 		ship.take_damage(bolt.damage, at)
 	elif collider is Enemy:
 		var enemy := collider as Enemy
-		enemy.take_damage(bolt.damage * Weapons.bonus_against(enemy.contact))
+		if bolt.kind == Kind.TITAN:
+			enemy.take_damage(bolt.damage, false)
+		else:
+			enemy.take_damage(bolt.damage * Weapons.bonus_against(enemy.contact))
+	elif collider is Kraken or collider is Kraken.Limb:
+		var from_us := bolt.kind != Kind.TITAN
+		collider.call(&"take_damage", bolt.damage * (Weapons.SCANNED_BONUS if from_us else 1.0), from_us)
+		spark = Spark.FLESH
 	elif collider is Torpedo:
 		(collider as Torpedo).take_damage(bolt.damage)
 	elif collider is Asteroid:

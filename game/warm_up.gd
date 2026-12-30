@@ -16,11 +16,16 @@ extends Node3D
 ## something new with a shader of its own, add that here.
 const SHADERS := {
 	Roles.PILOT: [
-		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "paint", "paint_with_lamps",
-		"shield_bubble",
+		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "kraken_eye", "kraken_maw", "kraken_skin",
+		"paint", "paint_with_lamps", "shield_bubble", "titan_hull",
 	],
-	Roles.GUNNER: ["asteroid", "drawn_explosion", "paint", "paint_with_lamps", "scanned_fill"],
+	Roles.GUNNER: [
+		"asteroid", "drawn_explosion", "kraken_eye", "kraken_fill", "kraken_maw", "kraken_skin", "paint", "paint_with_lamps", "scanned_fill",
+		"titan_hull",
+	],
 }
+## The ones among them that are also used for things that are drawn many at a time.
+const FOR_MANY: Array[String] = ["titan_hull"]
 const FOLDER := "res://assets/shaders/%s.gdshader"
 ## Where the samples are, seen from the ship: in front of everybody who looks ahead.
 const AHEAD := Vector3(0, 0, -60)
@@ -66,6 +71,10 @@ func draw_for(role: int) -> void:
 			var material := ShaderMaterial.new()
 			material.shader = load(FOLDER % shader)
 			_add(QuadMesh.new(), material)
+			if shader in FOR_MANY:
+				var one := QuadMesh.new()
+				one.material = material
+				_add_many(one)
 		_add(Game.current.ship.visuals.muzzle_flash.mesh)
 		_add_many(Game.current.bolts.multimesh.mesh)
 		var spark: CPUParticles3D = Effects.SPARK.instantiate()

@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/titan.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/titan.glb" id="2"]
+[ext_resource type="Script" path="res://game/contact.gd" id="3"]
+[ext_resource type="Script" path="res://world/titan_guns.gd" id="4"]
+
+[node name="Titan" type="StaticBody3D"]
+physics_interpolation_mode = 2
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("1")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+
+[node name="Guns" type="Node3D" parent="."]
+script = ExtResource("4")
+
+[node name="FrontLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -46)
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 3.0
+light_cull_mask = 4294967291
+omni_range = 130.0
+
+[node name="BackLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -118)
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 3.0
+light_cull_mask = 4294967291
+omni_range = 130.0
+
+[node name="EngineLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 190, 130)
+light_color = Color(0.5, 0.75, 1, 1)
+light_energy = 5.0
+omni_range = 420.0
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("3")
+kind = 5
+display_name = "Titan"
+moves = false
+reach = 3050.0

@@ -8,7 +8,7 @@ extends Control
 signal contact_clicked(id: int)
 
 ## How a contact is drawn: a dot until it has been scanned.
-enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION }
+enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION, TITAN, CREATURE }
 
 ## Seen from straight above, TILT would be 1 and RISE 0.
 const TILT := 0.76
@@ -35,10 +35,12 @@ static func color_of(contact: Contact) -> Color:
 	match symbol_of(contact):
 		HOSTILE:
 			return Color(1.0, 0.42, 0.34)
-		GATE, STATION:
+		GATE, STATION, TITAN:
 			return Color(0.40, 0.95, 0.95)
 		SUPPLY:
 			return Color(1.0, 0.83, 0.40)
+		CREATURE:
+			return Color(0.80, 0.62, 1.0)
 	return Color(0.80, 0.86, 0.92)
 
 
@@ -52,6 +54,10 @@ static func symbol_of(contact: Contact) -> int:
 			return GATE
 		Contact.Kind.STATION:
 			return STATION
+		Contact.Kind.TITAN:
+			return TITAN
+		Contact.Kind.CREATURE:
+			return CREATURE
 	return SUPPLY
 
 
@@ -64,6 +70,13 @@ static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Colo
 		STATION:
 			canvas.draw_rect(Rect2(at - Vector2(6, 5), Vector2(12, 10)), tint, false, 2.0)
 			canvas.draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), tint)
+		TITAN:
+			canvas.draw_polyline(PackedVector2Array([at + Vector2(-4, 8), at + Vector2(-4, -3), at + Vector2(0, -9), at + Vector2(4, -3), at + Vector2(4, 8), at + Vector2(-4, 8)]), tint, 2.0)
+			canvas.draw_rect(Rect2(at - Vector2(1, 3), Vector2(2, 8)), tint)
+		CREATURE:
+			Console.dot(canvas, at - Vector2(0, 3), 4.0, tint)
+			for i in 4:
+				canvas.draw_line(at + Vector2(i * 2.0 - 3.0, -1), at + Vector2(i * 4.4 - 6.6, 8), tint, 1.5)
 		SUPPLY:
 			canvas.draw_rect(Rect2(at - Vector2(4.5, 4.5), Vector2(9, 9)), tint)
 		_:
@@ -172,6 +185,10 @@ func _draw() -> void:
 			continue
 		if contact.is_beacon() and not sensors.is_identified(contact):
 			continue  # its position is what the scan is for
+		if contact.body is Titan:  # far too large for a symbol
+			var hull := (contact.body as Titan).on_screen(into_ship, _reach)
+			if hull.size() > 2:
+				Console.area(self, Transform2D(Vector2(radius, 0), Vector2(0, radius * TILT), middle) * hull, color_of(contact))
 		var local := into_ship * contact.position / _reach
 		var flat := Vector2(local.x, local.z)
 		outside.append(flat.length() > 1.0)

@@ -8,7 +8,6 @@ const INK := Color(0.36, 0.95, 0.55)
 const HOSTILE := Color(1.0, 0.36, 0.26)
 const UNKNOWN := Color(0.92, 0.95, 0.88)
 const COURSE := Color(0.40, 0.95, 0.95)
-const SUPPLY := Color(1.0, 0.83, 0.40)
 
 
 func _ready() -> void:
@@ -68,6 +67,10 @@ func _draw() -> void:
 		var known := ship.sensors.is_identified(contact)
 		if contact.is_beacon() and not known:
 			continue  # only a signal so far
+		if contact.body is Titan:  # far too large for a symbol
+			var hull := (contact.body as Titan).on_screen(into_ship, REACH)
+			if hull.size() > 2:
+				Console.area(self, Transform2D(Vector2(radius, 0), Vector2(0, radius), middle) * hull, COURSE)
 		var local := into_ship * contact.position / REACH
 		var flat := Vector2(local.x, local.z)
 		if on_course:
@@ -77,7 +80,7 @@ func _draw() -> void:
 		var spot := middle + flat.limit_length(1.0) * radius
 		var tint := UNKNOWN
 		if known:
-			tint = HOSTILE if contact.kind == Contact.Kind.HOSTILE else COURSE if contact.is_beacon() else SUPPLY
+			tint = HOSTILE if contact.kind == Contact.Kind.HOSTILE else COURSE if contact.is_beacon() else SensorScope.color_of(contact)
 		draw_line(spot, spot - Vector2(0, clampf(local.y, -0.3, 0.3) * radius), Color(tint, 0.7), 2.0, true)
 		if known and contact.kind == Contact.Kind.HOSTILE:
 			hostiles += 1

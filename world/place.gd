@@ -25,6 +25,18 @@ func moved(by: Vector3) -> Place:
 	return Place.new(cell, inside + by)
 
 
+## The place where something is that leaves from here and flies straight on. This is exact even
+## after many hours.
+func after(velocity: Vector3, seconds: float) -> Place:
+	var place := Place.new(cell, inside)
+	for axis in 3:
+		var meters: float = inside[axis] + velocity[axis] * seconds
+		var over := floori(meters / KILOMETER)
+		place.cell[axis] += over
+		place.inside[axis] = meters - over * KILOMETER
+	return place
+
+
 ## The way from here to another place in meters. Exact if it is close, and good
 ## enough to point at it if it is not.
 func to(other: Place) -> Vector3:

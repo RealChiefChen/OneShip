@@ -9,13 +9,15 @@ uniform float power : hint_range(0.0, 1.5) = 0.0;
 uniform vec3 color : source_color = vec3(0.30, 0.66, 1.0);
 // Height of the cone mesh, so that it can be shortened from the tip.
 uniform float height = 9.0;
+// How much its length trembles, as a share of it.
+uniform float flicker : hint_range(0.0, 0.2) = 0.04;
 
 varying float along;
 
 void vertex() {
 	along = clamp(VERTEX.y / height + 0.5, 0.0, 1.0);
 	float reach = 0.15 + 0.85 * power;
-	VERTEX.y = -height * 0.5 + along * height * reach * (1.0 + 0.04 * sin(TIME * 41.0));
+	VERTEX.y = -height * 0.5 + along * height * reach * (1.0 + flicker * sin(TIME * 41.0));
 	VERTEX.xz *= 0.75 + 0.3 * power;
 }
 

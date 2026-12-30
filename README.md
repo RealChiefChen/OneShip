@@ -4,7 +4,8 @@ A 3D co-op game for up to five players in a universe without an end. Everyone is
 same ship, and each person runs one station: Pilot, Gunner, Engineer, Comms or Power.
 Go wherever you like: dock at space stations, take jump gates, or let the hyperdrive
 throw you 10,000 km away. There is no finish line. See how far you get before the ship
-is lost.
+is lost. On the way you may get into an ion storm, meet a warship that is three kilometers
+long, or see something very large glide past in the fog. Do not shoot at that.
 
 Made for **Godot 4.8**.
 
@@ -98,6 +99,11 @@ give up after a while. The station repairs everything: hull, engines, shields, b
 the reactor. Nothing has to cool down or load any more either. Torpedoes still come from
 supply pods, and the hyperdrive keeps the charge that it has.
 
+**Titans** are warships, three kilometers long. They turn up by chance and fly slowly past the
+ship. Their guns shoot at every enemy that comes close, so they are a good place to go when
+you are in trouble. You can dock at a titan as well. Its hangar is at the stern, below the
+engines, and works like that of a space station. Just mind that it moves.
+
 **Jump gates:** fly into the ring and you come out of another gate, hundreds or thousands
 of kilometers away. That one always leads back.
 
@@ -107,6 +113,20 @@ keeps what it has. Once it is charged, J takes the ship 10,000 km away, the way 
 points.
 
 **Enemies** come in waves and get tougher with each of the first three jumps.
+
+**Asteroid clusters:** some asteroids fly in swarms. They circle around each other, but none
+of them ever gets farther than a third of a kilometer from the middle. So you can fly around
+a cluster, or wait for a gap.
+
+**Ion storms** come up by chance and blow over after a few minutes. They are 20,000 km wide.
+Inside, you cannot see farther than 300 m, and every scan takes twice as long. Comms can see
+how far away the edge of the closest storm is.
+
+**The kraken** is more than a kilometer long. It minds its own business until somebody shoots
+at it. Then it tries to eat the ship: it gets hold of it with its arms and pulls it into its
+mouth. There are a few ways out of that. Hurt it until it lets go. Let the Pilot boost away,
+with extra power and an Engineer who vents the engines. Jump. Or get close to a station, a
+titan or a gate, because it does not go there.
 
 **Peaceful:** the captain can choose this difficulty in the lobby. Enemies still show
 up, but they never fire lasers or torpedoes.
@@ -118,7 +138,8 @@ ship keeps flying while the menu is open.
 ### How the stations depend on each other
 
 - **Fog:** everything is clear up to 1 km from the ship, very blurry beyond that and
-  invisible from 2 km. Only the sensors reach farther, if Comms has enough power.
+  invisible from 2 km. In an ion storm those are 150 m and 300 m. Only the sensors reach
+  farther, if Comms has enough power.
 - **Only the Pilot can really see out.** The Gunner has one small window that shows
   nothing but outlines. The Engineer has a hologram and Comms a sensor scope, but no
   window at all, so call out what you see. Bearings on the Comms panel are the same
@@ -126,7 +147,7 @@ ship keeps flying while the menu is open.
 - **The guns cannot shoot through the ship.** In the Gunner's window the ship is a
   solid white shape, and the turret stops where it begins. Press Q to see whether the
   other turret has a clear shot.
-- **Comms** is the only one who can find stations and gates. They send out beacons that
+- **Comms** is the only one who can find stations, gates and titans. They send out beacons that
   can be picked up from 8 km away, and the closest ones always can. A beacon does not tell
   what it is or where, that takes a scan. The crew recognizes what it has scanned when it
   comes back. Stations and gates also work without a scan if you just run into them.
@@ -171,9 +192,16 @@ Most numbers are constants at the top of the script they belong to.
 | How far the hyperdrive jumps and how long it charges | `ship/systems/hyperdrive.gd` |
 | Scanning | `ship/systems/sensors.gd` |
 | Enemy waves, difficulty, jump gate charge time | `game/mission.gd` |
+| How often titans and the kraken turn up, and how close they pass | `game/encounters.gd` |
 | How many asteroids, stations, gates and pods there are, and fog colors | `world/universe.gd` |
-| What stations are called and painted like, and how long docking takes | `world/space_station.gd` |
-| The shape of the stations | `tools/build_station.py`, which needs Python with numpy |
+| What is in a cluster of asteroids, and how fast they fly | `world/asteroid_cluster.gd` |
+| How often ion storms come up, how long they last and what they do | `world/ion_storms.gd` |
+| What stations are called and painted like | `world/space_station.gd` |
+| How docking works and how long it takes, for stations and titans | `world/dock.gd` |
+| What titans are called and painted like, and their guns | `world/titan.gd`, `titan_guns.gd` |
+| How strong, fast and hungry the kraken is, and how it moves its arms | `enemies/kraken.gd`, `kraken_arms.gd` |
+| The shape of the stations, the titans and the kraken | `build_station.py`, `build_titan.py` and `build_kraken.py` in `tools/`, which need Python with numpy |
+| The sounds of storms, titans and the kraken | `tools/build_sounds.py`, which needs Python with numpy |
 | The view of the station while docked | `ui/docking_view.gd` |
 | What can be set, the defaults and the quality levels | `autoload/settings.gd` |
 | The settings on the screen | `ui/settings_panel.gd` |
@@ -209,6 +237,11 @@ turrets can aim is worked out from the ship's model, so that adapts by itself.
 Everything that has a place of its own gets it from the world seed, so nothing about the
 world is stored or sent. `world/universe.gd` turns the seed and a place into the same
 random numbers every time, builds what is near the ship and forgets what is far behind.
+Asteroids in a cluster move, but where they are only depends on the seed and on the clock of
+the mission.
+
+Titans, the kraken and ion storms do not come from the seed. The host decides by chance when
+and where they turn up, see `game/encounters.gd` and `world/ion_storms.gd`.
 
 Positions in a 3D scene get coarser the farther something is from the middle. A few
 kilometers out things start to flicker, and at 200 km the cockpit falls apart. So the ship
@@ -232,7 +265,8 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
 - **Blurry fog is hard work for a graphics card.** It only looks for distant things where
   `world/space_fog.gd` says that there are some. Asteroids and everything with a `Contact`
   are found by themselves. If you put anything else that is solid into space and it can be
-  more than a kilometer away, add it there. Otherwise the fog hides it.
+  more than a kilometer away, add it there. Otherwise the fog hides it. How far one can see is
+  a parameter that all shaders share, `visibility` in the project settings.
 - **A shadow map has only so many pixels.** The closer they are together, the sharper the
   shadows, and that costs nothing. So every view of the ship tells the sun how far sharp
   shadows have to reach, see `sharp_until` in `world/sun.gd`.
@@ -243,7 +277,10 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   instruments belongs in `read_instruments()`, which runs as often as the settings say.
   Only what has to move smoothly belongs in `update()`.
 - **What can be worked out does not have to be sent.** The world comes from its seed, and
-  shots fly by themselves once everyone knows where they started.
+  shots fly by themselves once everyone knows where they started. The same goes for a titan,
+  because it always flies straight on, and for the arms of the kraken.
+- **There can be hundreds of asteroids.** Not every version of Godot has room for a shader value
+  that is different for each of them. So how an asteroid turns follows from its size.
 
 ## How the multiplayer works
 
@@ -285,6 +322,13 @@ godot --headless --path . -- --server
 ```
 
 Add `--port=9000` to use another port and `--seed=42` to choose the world.
+
+Nobody wants to wait for the kraken to test it. With `--meet=titan,kraken,storm`, or only some
+of them, they are there soon after the mission begins:
+
+```
+-- --host --role=pilot --launch --meet=kraken
+```
 
 ## Good to know
 

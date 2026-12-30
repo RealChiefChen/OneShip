@@ -10,6 +10,8 @@ enum Kind {
 	SUPPLY,
 	FRIENDLY,  ## Our own torpedoes. Shared, but not shown on sensors.
 	STATION,
+	TITAN,
+	CREATURE,  ## The kraken, as long as nobody shoots at it. After that it is hostile.
 }
 
 @export var kind := Kind.HOSTILE
@@ -22,11 +24,18 @@ enum Kind {
 @export var moves := true
 ## Size of the explosion when it is destroyed. Zero for none.
 @export var blast := 0.0
+## How far it reaches from its middle, in meters, for things that are huge. They can be seen
+## while their middle is still far away.
+@export var reach := 0.0
+## About half as wide as the markers around it should be, in meters.
+@export var marker_size := 7.0
 
 var id := 0
 ## Which scene this came from. See Game.ENTITY_SCENES.
 var scene_key := ""
-## Extra values the host passed when creating it.
+## Extra values the host passed when creating it. Something that stays where it is in the world
+## has its place in here, as `cell` and `inside`. If it flies straight on forever, there is also
+## its `course` in meters per second, and `since` when it does that.
 var setup := {}
 ## Where on the dial Comms has to tune to scan it, 0 to 1.
 var frequency := 0.5
@@ -59,13 +68,26 @@ func screen_position() -> Vector3:
 	return position
 
 
-## Gates and stations send out a beacon that can be heard from far away. It does not
+## Gates, stations and titans send out a beacon that can be heard from far away. It does not
 ## tell what they are or where they are, that takes a scan.
 func is_beacon() -> bool:
-	return kind == Kind.GATE or kind == Kind.STATION
+	return kind == Kind.GATE or kind == Kind.STATION or kind == Kind.TITAN
+
+
+## Whether it flies straight on. Then everybody can work out where it is, so that is not sent.
+func is_drifting() -> bool:
+	return setup.has("course")
+
+
+## Where something is at this time of the mission, if it has a place of its own in the world.
+func place_at(time: float) -> Place:
+	var place := Place.new(setup.cell, setup.inside)
+	return place.after(setup.course, time - setup.since) if is_drifting() else place
 
 
 func velocity() -> Vector3:
+	if is_drifting():
+		return setup.course
 	if multiplayer.is_server():
 		return body.get(&"velocity") if body is CharacterBody3D else Vector3.ZERO
 	return _motion.velocity()
@@ -75,6 +97,11 @@ func distance_to_ship() -> float:
 	return position.distance_to(Game.current.ship.global_position)
 
 
+## Whether any of it may be close enough to be seen through the fog.
+func is_in_sight() -> bool:
+	return distance_to_ship() < Universe.SIGHT + reach
+
+
 ## The host, at the start of every physics step, for everything that moves.
 func remember() -> void:
 	_before = position
@@ -82,14 +109,20 @@ func remember() -> void:
 
 ## The middle of the scene has moved. See Universe.
 func shift(by: Vector3) -> void:
-	if setup.has("cell"):  # it has a fixed place in the world
-		body.position = Game.current.universe.to_scene(Place.new(setup.cell, setup.inside))
+	if setup.has("cell"):  # it has a place of its own in the world
+		body.position = Game.current.universe.to_scene(place_at(Game.current.now()))
 	else:
 		body.position -= by
 	body.reset_physics_interpolation()
 	Universe.update_physics(body)
 	_motion.shift(by)
 	_before = position
+
+
+## Everyone: moves something that flies straight on to where it is at this time.
+func drift_to(time: float) -> void:
+	body.position = Game.current.universe.to_scene(place_at(time))
+	body.force_update_transform()
 
 
 ## Everyone except the host: a new position arrived.

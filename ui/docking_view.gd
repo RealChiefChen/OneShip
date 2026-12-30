@@ -1,22 +1,16 @@
 class_name DockingView
 extends Node3D
-## What everyone sees while a space station has the ship: first how it goes in, then
-## the station from outside until somebody presses a key, then how it comes out again.
-## Game shows this instead of the crew's own stations.
+## What everyone sees while a space station or a titan has the ship: first how it goes in,
+## then the whole thing from outside until somebody presses a key, then how it comes out
+## again. Game shows this instead of the crew's own stations.
 ##
-## Camera positions are measured from the station: the opening is at the origin and +Z
-## points out of it.
+## Camera positions are measured from the dock: the opening is at the origin and +Z points
+## out of it. Where the camera goes around it is up to the dock itself.
 
 ## Next to the opening, close enough to see the ship go through the barrier.
 const BESIDE := Vector3(66, 24, 92)
 ## In front of it and below, where the ship comes out and flies past.
 const AHEAD := Vector3(-52, -20, 196)
-## The middle of the station, and the circle around it that the camera follows.
-const MIDDLE := Vector3(0, 12, -205)
-const CIRCLE := 455.0
-const HEIGHT := 125.0
-const START_ANGLE := 0.72
-const TURN_SPEED := 0.045
 ## When the camera starts to back away from the opening.
 const BACK_AWAY := 3.9
 
@@ -36,29 +30,24 @@ func _process(_delta: float) -> void:
 	var contact := game.contact(mission.dock_id)
 	if contact == null:
 		return
-	var station := contact.body
+	var dock := contact.body as Dock
 	var time := mission.shown_clock
-	var ship := station.to_local(game.ship.shown().origin)
+	var ship := dock.to_local(game.ship.shown().origin)
 	var at := BESIDE
 	var look := ship
 	match mission.phase:
 		Mission.Phase.DOCKING:
-			# Stays beside the opening for a moment, then backs away onto the circle.
-			var share := smoothstep(BACK_AWAY, SpaceStation.DOCK_TIME, time)
-			at = (BESIDE + Vector3(0, 0, -4.0) * minf(time, BACK_AWAY)).lerp(_on_circle(time - SpaceStation.DOCK_TIME), share)
-			look = ship.lerp(MIDDLE, share)
+			# Stays beside the opening for a moment, then backs away to start on its way around.
+			var share := smoothstep(BACK_AWAY, Dock.DOCK_TIME, time)
+			at = (BESIDE + Vector3(0, 0, -4.0) * minf(time, BACK_AWAY)).lerp(dock.camera_at(time - Dock.DOCK_TIME), share)
+			look = ship.lerp(dock.camera_target(time - Dock.DOCK_TIME), share)
 		Mission.Phase.LEAVING:
 			at = AHEAD
 			look = ship.lerp(Vector3.ZERO, 0.25)
 		_:
-			at = _on_circle(time)
-			look = MIDDLE
-	_camera.look_at_from_position(station.to_global(at), station.to_global(look))
+			at = dock.camera_at(time)
+			look = dock.camera_target(time)
+	_camera.look_at_from_position(dock.to_global(at), dock.to_global(look))
 	%Name.text = contact.display_name
 	_hint.visible = mission.phase == Mission.Phase.DOCKED and time > Mission.SHORTEST_STAY
 	_hint.modulate.a = 0.70 + 0.30 * sin(time * 3.0)
-
-
-func _on_circle(time: float) -> Vector3:
-	var angle := START_ANGLE + time * TURN_SPEED
-	return MIDDLE + Vector3(sin(angle) * CIRCLE, HEIGHT, cos(angle) * CIRCLE)

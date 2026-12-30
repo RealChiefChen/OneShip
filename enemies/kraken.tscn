@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://enemies/kraken.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/kraken.glb" id="2"]
+[ext_resource type="Script" path="res://game/contact.gd" id="3"]
+[ext_resource type="Script" path="res://enemies/kraken_arms.gd" id="4"]
+
+[node name="Kraken" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+
+[node name="Arms" type="MeshInstance3D" parent="."]
+script = ExtResource("4")
+
+[node name="Contact" type="Node" parent="."]
+script = ExtResource("3")
+kind = 6
+display_name = "Kraken"
+description = "Leave it alone and it will do the same."
+reach = 1000.0
+marker_size = 120.0

@@ -18,6 +18,9 @@ uniform vec3 far_color : source_color = vec3(0.16, 0.44, 0.50);
 uniform vec3 sun_color : source_color = vec3(1.0, 0.95, 0.88);
 uniform vec3 sun_direction = vec3(0.0, 1.0, 0.0);
 uniform vec3 offset = vec3(0.0);
+// Lightning somewhere in the clouds of an ion storm: which way it is, and how bright.
+uniform vec3 flash_direction = vec3(0.0, 1.0, 0.0);
+uniform float flash : hint_range(0.0, 2.0) = 0.0;
 
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 
@@ -38,7 +41,7 @@ uniform int thing_count = -1;
 varying float occupied;
 
 // The blur starts to mix in things from here on, so that there is no hard edge.
-const float BLUR_START = FOG_START * 0.96;
+#define BLUR_START (FOG_START * 0.96)
 
 // The mesh in world/space_fog.tscn is a grid of this many cells.
 const vec2 CELLS = vec2(96.0, 54.0);
@@ -77,7 +80,10 @@ vec3 fog_color(vec3 dir, float time) {
 	vec3 color = mix(from_picker(near_color), from_picker(far_color), smoothstep(0.30, 0.70, blend)) * (0.20 + 0.46 * smoothstep(0.22, 0.80, thick));
 	// The sun cannot be seen through this, but the fog is brighter on its side.
 	float toward = max(dot(dir, sun_direction), 0.0);
-	return color + from_picker(sun_color) * (pow(toward, 4.0) * 0.10 + pow(toward, 24.0) * 0.18);
+	color += from_picker(sun_color) * (pow(toward, 4.0) * 0.10 + pow(toward, 24.0) * 0.18);
+	// Lightning is behind the clouds, so it shows how thick they are.
+	float near_flash = pow(max(dot(dir, flash_direction), 0.0), 7.0);
+	return color + vec3(0.62, 0.72, 1.0) * flash * near_flash * (0.25 + 0.75 * smoothstep(0.25, 0.75, thick));
 }
 
 // The clouds are expensive to work out, but so soft that it is enough to do it at the

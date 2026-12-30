@@ -103,6 +103,9 @@ func _update_gauges() -> void:
 	var here := game.universe.place_of(ship.global_position).cell
 	%Position.text = "%d, %d, %d km" % [here.x, here.y, here.z]
 	%Range.text = "%.1f km" % (sensors.detection_range() / 1000.0)
+	var storm := game.storms.edge_distance()
+	%Storm.text = "Inside" if storm < 0.0 else "None" if storm == INF else "%d km" % ceili(storm)
+	%Storm.color = IonStorms.TINT if storm < 0.0 else Console.BRIGHT
 	%GateFound.on = known.any(func(c: Contact) -> bool: return c.kind == Contact.Kind.GATE)
 	%StationFound.on = known.any(func(c: Contact) -> bool: return c.kind == Contact.Kind.STATION)
 	%HelmMarker.on = not sensors.nav_targets.is_empty()
@@ -139,7 +142,7 @@ func read_instruments() -> void:
 		%ContactInfo.text = "Nothing in range. More power extends the sensors."
 	else:
 		%ContactName.text = sensors.label_of(contact)
-		%ContactInfo.text = contact.description if known else "Match the waves to scan it."
+		%ContactInfo.text = contact.description if known else "Match the waves to scan it." + (" It takes twice as long in an ion storm." if game.storms.is_inside() else "")
 	Console.color_text(%ContactName, SensorScope.color_of(contact) if contact else Console.BRIGHT)
 	_update_position(contact if located else null)
 

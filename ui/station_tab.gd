@@ -7,6 +7,7 @@ var role: int = Roles.PILOT
 
 ## Whether the player is at this station.
 var _is_mine := false
+var _ink := Ink.new()
 
 @onready var _role_label: Label = $Box/Top/Role
 @onready var _key_label: Label = $Box/Top/Key
@@ -45,10 +46,12 @@ func _process(_delta: float) -> void:
 
 func _draw() -> void:
 	var tint := Roles.COLORS[role]
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
-	var cap := Rect2(2, 1, size.x - 4, size.y - 4)
 	var color := Console.CAP.lerp(tint, 0.30) if _is_mine else Console.CAP.darkened(0.25)
 	if is_hovered():
 		color = color.lightened(0.07)
-	Console.plate(self, cap, 4.0, color, 0.0 if is_pressed() else 1.5)
-	draw_rect(Rect2(cap.position + Vector2(5, 6), Vector2(3, cap.size.y - 12)), tint.lightened(0.2) if _is_mine else Color(tint, 0.35))
+	if _ink.is_outdated([size, color, is_pressed()]):
+		var cap := Rect2(2, 1, size.x - 4, size.y - 4)
+		_ink.rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.55))
+		Console.plate(_ink, cap, 4.0, color, 0.0 if is_pressed() else 1.5)
+		_ink.rect(Rect2(cap.position + Vector2(5, 6), Vector2(3, cap.size.y - 12)), tint.lightened(0.2) if _is_mine else Color(tint, 0.35))
+	_ink.put_on(self)

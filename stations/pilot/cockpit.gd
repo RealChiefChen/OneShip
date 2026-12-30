@@ -69,6 +69,13 @@ func _ready() -> void:
 	_plate_colors.resize(PLATES)
 
 
+## Only what can be seen has to be kept up to date.
+func set_shown(on: bool) -> void:
+	visible = on
+	for part: Node in [self, $RadarPage, $SystemsPage, $CrewPage]:
+		part.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+
+
 func _process(delta: float) -> void:
 	var ship := Game.current.ship
 	_move_controls(delta)

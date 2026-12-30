@@ -13,7 +13,6 @@ extends Station
 ## The window is steadied against the ship's own movement, so the Gunner's aim
 ## stays put while the Pilot turns, until the ship gets in the way.
 
-const SEND_INTERVAL := 1.0 / 30.0
 const WIDE_FOV := 40.0
 const ZOOM_FOV := 14.0
 const AIM_SPEED := 0.0021
@@ -25,8 +24,7 @@ var aiming := true
 var _yaw := 0.0
 var _pitch := 0.0
 var _turret: int = Weapons.TOP
-var _send_timer := 0.0
-var _panel_timer := 0.0
+var _controls := ControlSender.new()
 var _fire_key_held := false
 
 @onready var _window: ViewWindow = %Window
@@ -151,9 +149,7 @@ func update(delta: float, active: bool) -> void:
 	var firing := active and _is_firing()
 	ship.weapons.turret = _turret
 	ship.weapons.aim = direction
-	_send_timer -= delta
-	if _send_timer <= 0.0:
-		_send_timer = SEND_INTERVAL
+	if _controls.is_due([_turret, direction, firing], delta):
 		ship.weapons.set_aim(_turret, direction, firing)
 
 	var zoomed: bool = active and (Input.is_action_pressed(&"zoom") or %Zoom.button_pressed)
@@ -163,17 +159,14 @@ func update(delta: float, active: bool) -> void:
 
 	%Fire.lit = firing and not ship.weapons.overheated
 	%Zoom.lit = zoomed
-	_panel_timer -= delta
-	if _panel_timer <= 0.0:
-		_panel_timer = 0.05
-		_update_panel(direction)
 
 
 # ------------------------------------------------------------ instruments
 
-func _update_panel(direction: Vector3) -> void:
+func read_instruments() -> void:
 	var shields := ship.shields
 	var weapons := ship.weapons
+	var direction := weapons.aim
 	for facing in 4:
 		var button := _shield_buttons[facing]
 		button.level = shields.charge[facing] / 160.0

@@ -30,18 +30,6 @@ far = 2200.0
 
 [node name="Cockpit" parent="Camera" instance=ExtResource("2")]
 
-[node name="CabinLight" type="OmniLight3D" parent="Camera"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -0.25)
-light_color = Color(0.62, 0.78, 1, 1)
-light_energy = 0.5
-omni_range = 3.0
-
-[node name="DashLight" type="OmniLight3D" parent="Camera"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.02, -0.62)
-light_color = Color(1, 0.8, 0.62, 1)
-light_energy = 0.32
-omni_range = 1.8
-
 [node name="Markers" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15

@@ -27,6 +27,7 @@ mesh = SubResource("VortexMesh")
 [node name="Light" type="OmniLight3D" parent="."]
 light_color = Color(0.4, 0.9, 1, 1)
 light_energy = 4.0
+light_cull_mask = 4294967291
 omni_range = 90.0
 
 [node name="Contact" type="Node" parent="."]

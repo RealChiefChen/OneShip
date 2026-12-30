@@ -17,7 +17,11 @@ const HOT := Color(1.0, 0.95, 0.78)
 ## The speed at which the torch glows its brightest.
 const HOTTEST_AT := 3.0
 
-var enabled := true
+var enabled := true:
+	set(new_enabled):
+		if new_enabled != enabled:
+			enabled = new_enabled
+			queue_redraw()
 ## How fast the marker moves: 1 is normal. Follows DamageControl.torch.
 var speed := 1.0
 
@@ -59,10 +63,11 @@ func _process(delta: float) -> void:
 		if _pause <= 0.0:
 			_result = ""
 			_move_zone()
+		queue_redraw()
 	elif enabled:
 		_time += delta * speed / SWEEP_TIME
 		_marker = pingpong(_time, 1.0)
-	queue_redraw()
+		queue_redraw()
 
 
 func _finish(text: String, tint: Color, pause: float) -> void:

@@ -23,6 +23,8 @@ var on := false:
 var blinking := false
 
 var _phase := 0.0
+var _is_dark := false
+var _ink := Ink.new()
 
 
 func _get_minimum_size() -> Vector2:
@@ -30,14 +32,15 @@ func _get_minimum_size() -> Vector2:
 
 
 func _process(delta: float) -> void:
-	if on and blinking:
-		_phase = fmod(_phase + delta * 2.2, 1.0)
+	_phase = fmod(_phase + delta * 2.2, 1.0) if on and blinking else 0.0
+	if _is_dark != (_phase >= 0.55):
+		_is_dark = not _is_dark
 		queue_redraw()
 
 
 func _draw() -> void:
-	var glow := 0.0
-	if on:
-		glow = 1.0 if not blinking or _phase < 0.55 else 0.12
-	Console.lamp(self, Vector2(10, size.y / 2.0), 5.0, color, glow)
+	var glow := 0.0 if not on else 0.12 if _is_dark else 1.0
+	if _ink.is_outdated([size, color, glow]):
+		Console.lamp(_ink, Vector2(10, size.y / 2.0), 5.0, color, glow)
+	_ink.put_on(self)
 	draw_string(get_theme_default_font(), Vector2(23, size.y / 2.0 + 4.5), label, HORIZONTAL_ALIGNMENT_LEFT, size.x - 23, 13, Console.BRIGHT if on else Console.FAINT)

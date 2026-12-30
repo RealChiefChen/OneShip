@@ -22,6 +22,12 @@ var _spots := {}  # contact id -> where it was drawn
 ## Where labels have been written this time, so that they do not overlap.
 var _taken: Array[Rect2] = []
 var _static := 0.0
+var _reach := 0.0
+
+@onready var _grid := Layer.add_to(self, _draw_grid, true)
+## The beam that goes round. It is drawn once and then only turned.
+@onready var _sweep := _add_sweep()
+@onready var _scale := Layer.add_to(self, _draw_scale, true)
 
 
 ## How contacts are colored everywhere on the Comms panel.
@@ -52,7 +58,7 @@ static func symbol_of(contact: Contact) -> int:
 static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Color) -> void:
 	match symbol:
 		HOSTILE:
-			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, 6), at + Vector2(6, -5), at + Vector2(-6, -5)]), tint)
+			Console.triangle(canvas, at + Vector2(0, 6), at + Vector2(6, -5), at + Vector2(-6, -5), tint)
 		GATE:
 			canvas.draw_arc(at, 6.5, 0.0, TAU, 24, tint, 2.5, true)
 		STATION:
@@ -61,7 +67,7 @@ static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Colo
 		SUPPLY:
 			canvas.draw_rect(Rect2(at - Vector2(4.5, 4.5), Vector2(9, 9)), tint)
 		_:
-			canvas.draw_circle(at, 4.0, tint, true, -1.0, true)
+			Console.dot(canvas, at, 4.0, tint)
 
 
 ## A hit on the ship puts static on the display for a moment.
@@ -71,7 +77,24 @@ func disturb(strength: float) -> void:
 
 func _process(delta: float) -> void:
 	_static = maxf(0.0, _static - delta * 1.8)
+	var reach := Game.current.ship.sensors.detection_range()
+	if reach != _reach:
+		_reach = reach
+		_scale.queue_redraw()
+	var shaken := randf_range(-9.0, 9.0) * _static
+	_grid.position.x = shaken
+	_scale.position.x = shaken
+	var angle := _sweep_angle()
+	_sweep.transform = Transform2D(Vector2(cos(angle), sin(angle) * TILT) * _radius(), Vector2(-sin(angle), cos(angle) * TILT) * _radius(), size / 2.0 + Vector2(shaken, 0))
 	queue_redraw()
+
+
+func _radius() -> float:
+	return minf(size.x / 2.0 - 28.0, (size.y / 2.0 - 22.0) / TILT)
+
+
+func _sweep_angle() -> float:
+	return fmod(Time.get_ticks_msec() / 1000.0, SWEEP_TIME) / SWEEP_TIME * TAU
 
 
 func _gui_input(event: InputEvent) -> void:
@@ -87,73 +110,103 @@ func _gui_input(event: InputEvent) -> void:
 			contact_clicked.emit(best)
 
 
-func _draw() -> void:
-	var game := Game.current
-	if game == null:
-		return
-	var sensors := game.ship.sensors
-	var reach := sensors.detection_range()
-	var radius := minf(size.x / 2.0 - 28.0, (size.y / 2.0 - 22.0) / TILT)
-	var middle := size / 2.0 + Vector2(randf_range(-9.0, 9.0) * _static, 0)
-	var font := get_theme_default_font()
-
+## The rings, the lines between them and the bearings around the edge.
+func _draw_grid(layer: Layer) -> void:
+	var middle := size / 2.0
+	var radius := _radius()
+	var ink := Ink.new()
 	for i in range(1, 5):
-		_draw_ring(middle, radius * i / 4.0, Color(GRID, 0.50 if i == 4 else 0.20))
+		var points := PackedVector2Array()
+		for step in 65:
+			points.append(middle + Vector2.from_angle(TAU * step / 64.0) * Vector2(1.0, TILT) * radius * i / 4.0)
+		ink.path(points, Color(GRID, 0.50 if i == 4 else 0.20))
+	for i in 8:
+		var out := Vector2.from_angle(i * PI / 4.0) * Vector2(1.0, TILT)
+		ink.line(middle + out * radius * 0.08, middle + out * radius, Color(GRID, 0.14))
+	ink.put_on(layer)
 	for i in 8:
 		var out := Vector2.from_angle((i - 2) * PI / 4.0) * Vector2(1.0, TILT)
-		draw_line(middle + out * radius * 0.08, middle + out * radius, Color(GRID, 0.14), 1.0, true)
-		draw_string(font, middle + out * (radius + 15.0) + Vector2(-20, 4), "%03d" % (i * 45), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color(GRID, 0.75))
-	_draw_sweep(middle, radius)
+		layer.draw_string(get_theme_default_font(), middle + out * (radius + 15.0) + Vector2(-20, 4), "%03d" % (i * 45), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color(GRID, 0.75))
+
+
+## How far away each ring is, and our own ship in the middle.
+func _draw_scale(layer: Layer) -> void:
+	var middle := size / 2.0
+	Console.triangle(layer, middle + Vector2(0, -9), middle + Vector2(7, 6), middle + Vector2(-7, 6), Color(0.92, 0.98, 1.0))
 	for i in range(1, 5):
-		draw_string(font, middle + Vector2(5, -radius * i / 4.0 * TILT + 13), "%d m" % roundi(reach * i / 4.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(GRID, 0.65))
-	draw_colored_polygon(PackedVector2Array([middle + Vector2(0, -9), middle + Vector2(7, 6), middle + Vector2(-7, 6)]), Color(0.92, 0.98, 1.0))
+		layer.draw_string(get_theme_default_font(), middle + Vector2(5, -_radius() * i / 4.0 * TILT + 13), "%d m" % roundi(_reach * i / 4.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(GRID, 0.65))
+
+
+## A trail that fades out behind the beam, for a scope that is one unit wide.
+func _add_sweep() -> Node2D:
+	var sweep := Node2D.new()
+	sweep.show_behind_parent = true
+	sweep.draw.connect(func() -> void:
+		var ink := Ink.new()
+		for i in 16:
+			var near := Color(GRID, 0.30 * (1.0 - i / 16.0))
+			var far := Color(GRID, 0.30 * (1.0 - (i + 1) / 16.0))
+			ink.shade(PackedVector2Array([Vector2.ZERO, Vector2.from_angle(-i * 0.045), Vector2.from_angle(-(i + 1) * 0.045)]), PackedColorArray([Color(GRID, 0.0), near, far]))
+		ink.put_on(sweep))
+	add_child(sweep, false, Node.INTERNAL_MODE_FRONT)
+	return sweep
+
+
+func _draw() -> void:
+	var game := Game.current
+	if game == null or _reach == 0.0:
+		return  # not before the first _process()
+	var sensors := game.ship.sensors
+	var radius := _radius()
+	var middle := size / 2.0 + Vector2(_grid.position.x, 0)
+	draw_line(middle, middle + Vector2.from_angle(_sweep_angle()) * Vector2(1.0, TILT) * radius, Color(GRID, 0.55), 1.5, true)
 
 	_spots.clear()
 	_taken.clear()
 	var into_ship := game.ship.global_transform.affine_inverse()
+	var shown: Array[Contact] = []
+	var feet := PackedVector2Array()
+	var outside: Array[bool] = []
 	for contact in game.contacts():
 		if contact.kind == Contact.Kind.FRIENDLY or not sensors.can_detect(contact):
 			continue
 		if contact.is_beacon() and not sensors.is_identified(contact):
 			continue  # its position is what the scan is for
-		_draw_contact(contact, into_ship * contact.position / reach, middle, radius, font)
+		var local := into_ship * contact.position / _reach
+		var flat := Vector2(local.x, local.z)
+		outside.append(flat.length() > 1.0)
+		if outside[-1]:
+			flat = flat.normalized()
+			local.y = 0.0
+		var foot := middle + flat * Vector2(1.0, TILT) * radius
+		var spot := foot - Vector2(0, clampf(local.y, -0.6, 0.6) * radius * RISE)
+		spot.y = clampf(spot.y, 14.0, size.y - 14.0)
+		shown.append(contact)
+		feet.append(foot)
+		_spots[contact.id] = spot
+	# All lines first, then all rings and so on. That way it is only a handful of orders
+	# to the graphics card.
+	for i in shown.size():
+		draw_line(feet[i], _spots[shown[i].id], Color(color_of(shown[i]), 0.5), 1.0, true)
+	for i in shown.size():
+		Console.ring(self, feet[i], 4.0, Color(color_of(shown[i]), 0.5), TILT)
+	for contact in shown:
+		draw_symbol(self, symbol_of(contact), _spots[contact.id], color_of(contact))
+	for i in shown.size():
+		_draw_marks(shown[i], _spots[shown[i].id], outside[i])
 
 	for i in int(60.0 * _static):
 		var from := Vector2(randf() * size.x, randf() * size.y)
 		draw_line(from, from + Vector2(randf_range(6.0, 70.0), 0), Color(GRID.lightened(0.5), randf_range(0.1, 0.5) * _static), 1.5)
 
 
-## The beam that goes round, with a trail that fades out behind it.
-func _draw_sweep(middle: Vector2, radius: float) -> void:
-	var at := fmod(Time.get_ticks_msec() / 1000.0, SWEEP_TIME) / SWEEP_TIME * TAU
-	var steps := 16
-	for i in steps:
-		var from := middle + Vector2.from_angle(at - i * 0.045) * Vector2(1.0, TILT) * radius
-		var to := middle + Vector2.from_angle(at - (i + 1) * 0.045) * Vector2(1.0, TILT) * radius
-		var near := Color(GRID, 0.30 * (1.0 - float(i) / steps))
-		var far := Color(GRID, 0.30 * (1.0 - float(i + 1) / steps))
-		draw_polygon(PackedVector2Array([middle, from, to]), PackedColorArray([Color(GRID, 0.0), near, far]))
-	draw_line(middle, middle + Vector2.from_angle(at) * Vector2(1.0, TILT) * radius, Color(GRID, 0.55), 1.5, true)
-
-
-func _draw_contact(contact: Contact, local: Vector3, middle: Vector2, radius: float, font: Font) -> void:
+## Who has been told about a contact, and a frame around the one that is selected.
+func _draw_marks(contact: Contact, spot: Vector2, is_outside: bool) -> void:
 	var sensors := Game.current.ship.sensors
+	var font := get_theme_default_font()
 	var tint := color_of(contact)
-	var flat := Vector2(local.x, local.z)
-	var outside := flat.length() > 1.0
-	if outside:
-		flat = flat.normalized()
-		local.y = 0.0
-	var foot := middle + flat * Vector2(1.0, TILT) * radius
-	var spot := foot - Vector2(0, clampf(local.y, -0.6, 0.6) * radius * RISE)
-	spot.y = clampf(spot.y, 14.0, size.y - 14.0)
-	_spots[contact.id] = spot
-	draw_line(foot, spot, Color(tint, 0.5), 1.0, true)
-	_draw_ring(foot, 4.0, Color(tint, 0.5))
-	draw_symbol(self, symbol_of(contact), spot, tint)
-
 	var marks: PackedStringArray = []
-	if outside:
+	if is_outside:
 		marks.append("Out of range")
 	var for_helm := sensors.nav_targets.has(contact.id)
 	var for_gunner := sensors.fire_targets.has(contact.id)
@@ -176,11 +229,3 @@ func _draw_contact(contact: Contact, local: Vector3, middle: Vector2, radius: fl
 	if contact.id == selected:
 		var half := 14.0 + sin(Time.get_ticks_msec() * 0.006) * 1.5
 		draw_rect(Rect2(spot - Vector2(half, half), Vector2(half, half) * 2.0), Color.WHITE, false, 1.5)
-
-
-func _draw_ring(middle: Vector2, radius: float, tint: Color) -> void:
-	var points := PackedVector2Array()
-	var steps := 64 if radius > 20.0 else 16
-	for i in steps + 1:
-		points.append(middle + Vector2.from_angle(TAU * i / steps) * Vector2(1.0, TILT) * radius)
-	draw_polyline(points, tint, 1.0, true)

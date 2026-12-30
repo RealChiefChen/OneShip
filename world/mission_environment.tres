@@ -11,11 +11,12 @@ shader_parameter/sun_direction = Vector3(0, 1, 0)
 
 [sub_resource type="Sky" id="Sky"]
 sky_material = SubResource("SkyMaterial")
-process_mode = 1
+process_mode = 2
 radiance_size = 2
 
 [resource]
-background_mode = 2
+background_mode = 1
+background_color = Color(0.1, 0.1, 0.16, 1)
 sky = SubResource("Sky")
 ambient_light_source = 2
 ambient_light_color = Color(0.42, 0.5, 0.66, 1)

@@ -53,14 +53,8 @@ func synced() -> Array[StringName]:
 	return [&"turret", &"aim", &"firing", &"heat", &"overheated", &"torpedoes", &"torpedo_reload"]
 
 
-func apply(values: Array) -> void:
-	# The Gunner's own screen already knows where it is aiming.
-	var local_turret := turret
-	var local_aim := aim
-	super(values)
-	if Net.my_role() == Roles.GUNNER:
-		turret = local_turret
-		aim = local_aim
+func known_here() -> Array[StringName]:
+	return [&"turret", &"aim"] if Net.my_role() == Roles.GUNNER else []
 
 
 # ------------------------------------------------------- reading the state
@@ -79,7 +73,10 @@ func firing_arc(which: int) -> FiringArc:
 
 ## The closest that a turret can get to pointing in a direction.
 func reachable(direction: Vector3, which: int) -> Vector3:
-	return ship.global_basis * firing_arc(which).nearest_clear(direction * ship.global_basis)
+	var seen_from_ship := direction * ship.global_basis
+	if not firing_arc(which).is_blocked(seen_from_ship):
+		return direction
+	return ship.global_basis * firing_arc(which).nearest_clear(seen_from_ship)
 
 
 ## True if our own ship is between the turret in use and a point in space.
@@ -157,7 +154,7 @@ func assisted(from: Vector3, direction: Vector3, speed: float, degrees: float) -
 
 # --------------------------------------------------------------- requests
 
-## Sends the turret in use, the gunner's aim and the trigger. Called about 30
+## Sends the turret in use, the gunner's aim and the trigger. Called up to 30
 ## times a second.
 func set_aim(which: int, direction: Vector3, trigger: bool) -> void:
 	_set_aim.rpc_id(1, which, direction, trigger)

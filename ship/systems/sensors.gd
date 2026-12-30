@@ -107,7 +107,7 @@ func match_quality(dial: float) -> float:
 
 # --------------------------------------------------------------- requests
 
-## Sends the selected contact and the dial. Called several times a second.
+## Sends the selected contact and the dial. Called up to 15 times a second.
 func tune(contact_id: int, dial: float) -> void:
 	_tune.rpc_id(1, contact_id, dial)
 

@@ -9,8 +9,8 @@ extends SyncedNode
 ##   4. The new values travel back to everyone through synced().
 
 ## Controls are let go if a player's messages stop arriving for this long, so a
-## frozen computer cannot keep the ship turning or the guns firing.
-const SILENCE := 0.6
+## frozen computer cannot keep the ship turning or the guns firing. See ControlSender.
+const SILENCE := 1.0
 
 @onready var ship: PlayerShip = get_parent()
 

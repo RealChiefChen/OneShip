@@ -12,8 +12,16 @@ const RECEIVER := Color(0.45, 1.0, 0.65)
 ## Our receiver, 0 to 1.
 var dial := 0.5
 ## False when there is nothing to scan; `message` says why.
-var enabled := false
-var message := ""
+var enabled := false:
+	set(new_enabled):
+		if new_enabled != enabled:
+			enabled = new_enabled
+			queue_redraw()
+var message := "":
+	set(new_message):
+		if new_message != message:
+			message = new_message
+			queue_redraw()
 
 var _shown_signal := 0.5
 
@@ -30,7 +38,8 @@ func turn(amount: float) -> void:
 func _process(delta: float) -> void:
 	var sensors := Game.current.ship.sensors
 	_shown_signal = lerpf(_shown_signal, sensors.signal_position, 1.0 - exp(-10.0 * delta))
-	queue_redraw()
+	if enabled:
+		queue_redraw()
 
 
 func _draw() -> void:

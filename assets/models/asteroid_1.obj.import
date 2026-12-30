@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/asteroid_1.obj-960adbab024625b034187d39740f8c
 
 [params]
 
-generate_tangents=true
+generate_tangents=false
 generate_lods=true
 generate_shadow_mesh=true
 generate_lightmap_uv2=false

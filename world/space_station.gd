@@ -32,6 +32,8 @@ const LEAVE_TIME := 6.2
 const EXTRAS := {"Ring": 0.85, "Tower": 0.75, "Tanks": 0.6, "Solar": 0.7}
 ## Parts that a ship can run into, apart from those.
 const ALWAYS_SOLID: Array[String] = ["Hangar", "Core"]
+## Parts that do not move, so the light of the lamps in the hangar can be a part of their paint.
+const UNDER_LAMPS: Array[String] = ["Hangar", "Core", "Tower", "Tanks", "Solar"]
 ## Paint and light for each kind of station.
 const LIVERIES: Array[Array] = [
 	[Color(0.94, 0.48, 0.14), Color(0.25, 0.80, 1.00)],
@@ -79,14 +81,16 @@ func _ready() -> void:
 		_make_solid(solid)
 	for part: MeshInstance3D in $Model.get_children():
 		part.visibility_range_end = 2600.0  # the fog hides it long before
-	_barrier.layers = OutlineView.HIDDEN_LAYER
-	$Model/Buoys.layers = OutlineView.HIDDEN_LAYER
 	_ship_was = to_local(Game.current.ship.global_position).z
 	_move_doors(0.0)
 
 
 func _process(delta: float) -> void:
-	_ring.rotate_z(_turn_speed * delta)
+	if contact.distance_to_ship() > Universe.SIGHT:
+		_ship_was = INF
+		return
+	# Ships and shots can hit the ring, so it has to be in the same place for everyone.
+	_ring.rotation.z = fposmod(_turn_speed * Game.current.shown_time(), TAU)
 	var mission := Game.current.mission
 	var time := mission.shown_clock
 	var here := mission.dock_id == contact.id
@@ -175,32 +179,25 @@ func _move_doors(shut: float) -> void:
 
 ## Gives the station its own colors. Stations with the same ones share the paint.
 func _paint(livery: Array) -> void:
+	if not _paints.has(livery):
+		var plain := Paint.tinted($Model/Hangar.mesh.surface_get_material(0), {"accent": livery[0], "glow": livery[1]})
+		var barrier := ShaderMaterial.new()
+		barrier.shader = preload("res://assets/shaders/barrier.gdshader")
+		barrier.set_shader_parameter(&"color", livery[1])
+		var buoys := ShaderMaterial.new()
+		buoys.shader = preload("res://assets/shaders/buoys.gdshader")
+		buoys.set_shader_parameter(&"color", livery[1])
+		_paints[livery] = {"": plain, "lamps": Paint.with_lamps(plain, [$FrontLight, $BackLight]), "Barrier": barrier, "Buoys": buoys}
+	var paints: Dictionary = _paints[livery]
 	for part: MeshInstance3D in $Model.get_children():
-		for surface in part.mesh.get_surface_count():
-			var paint: BaseMaterial3D = part.mesh.surface_get_material(surface)
-			if paint.resource_name in ["accent", "glow"]:
-				part.set_surface_override_material(surface, _tinted(paint, livery[0 if paint.resource_name == "accent" else 1]))
-	for part: String in ["Barrier", "Buoys"]:
-		var key := [part, livery[1]]
-		if not _paints.has(key):
-			var material := ShaderMaterial.new()
-			material.shader = preload("res://assets/shaders/barrier.gdshader") if part == "Barrier" else preload("res://assets/shaders/buoys.gdshader")
-			material.set_shader_parameter(&"color", livery[1])
-			_paints[key] = material
-		$Model.get_node(part).material_override = _paints[key]
-		$Model.get_node(part).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-
-static func _tinted(paint: BaseMaterial3D, tint: Color) -> BaseMaterial3D:
-	var key := [paint.resource_name, tint]
-	if not _paints.has(key):
-		var copy: BaseMaterial3D = paint.duplicate()
-		if paint.emission_enabled:
-			copy.emission = tint
+		if part.name in UNDER_LAMPS:
+			part.material_override = paints.lamps
+			part.layers = Paint.LAMPS_LAYER
 		else:
-			copy.albedo_color = tint
-		_paints[key] = copy
-	return _paints[key]
+			part.material_override = paints.get(String(part.name), paints[""])
+	for part: MeshInstance3D in [$Model/Barrier, $Model/Buoys]:
+		part.layers = OutlineView.HIDDEN_LAYER
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Host only: ships and shots cannot go through the walls.

@@ -41,7 +41,7 @@ func _ready() -> void:
 
 
 func play(sound: String, volume_db := 0.0, pitch := 1.0) -> void:
-	if DisplayServer.get_name() == "headless":
+	if Settings.is_headless():
 		return
 	var voice := _voices[_next]
 	_next = (_next + 1) % VOICES
@@ -60,7 +60,7 @@ func play_at(sound: String, distance: float, volume_db := 0.0, pitch := 1.0) -> 
 
 ## Starts, adjusts or stops a looping sound.
 func loop(sound: String, on: bool, volume_db := 0.0, pitch := 1.0) -> void:
-	if DisplayServer.get_name() == "headless":
+	if Settings.is_headless():
 		return
 	var player: AudioStreamPlayer = _loops[sound]
 	if on:

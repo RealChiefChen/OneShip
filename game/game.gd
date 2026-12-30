@@ -3,9 +3,11 @@ extends Node3D
 ## The running mission.
 ##
 ## The host simulates everything and sends the results out:
-##   - Movement of the ship and everything around it, 30 times a second.
-##   - The state of the ship's systems, about 10 times a second.
+##   - Movement of the ship and everything around it, 30 times a second. While everything
+##     is flying straight on, 10 times are enough.
+##   - Whatever has changed about the ship's systems, about 10 times a second.
 ##   - One-off events (something appeared, exploded, fired) as they happen.
+## The first two and every shot go into one small message. See Message and SharedState.
 ## The other players draw what they receive a tenth of a second late, which
 ## leaves room to blend smoothly between updates.
 ##
@@ -13,8 +15,8 @@ extends Node3D
 ## the ship stays there and everything else moves. See Universe. Every player has their
 ## own middle, so each position that is sent comes with the origin it was measured from.
 
-const MOTION_EVERY := 2   # physics ticks between movement updates
-const SYSTEMS_EVERY := 6  # physics ticks between ship system updates
+const MOTION_EVERY := 2  # physics ticks between updates while something is moving about
+const CALM_EVERY := 6    # the same for all other updates. A multiple of the one above.
 const RENDER_DELAY := 0.1
 
 ## Everything the host can create during a mission. Add new types here.
@@ -29,6 +31,7 @@ const ENTITY_SCENES := {
 	"space_station": "res://world/space_station.tscn",
 }
 const DOCKING_VIEW := preload("res://ui/docking_view.tscn")
+const ARRIVAL_FLASH := Color(0.75, 0.9, 1.0)
 
 ## The mission being played, or null.
 static var current: Game
@@ -37,16 +40,29 @@ static var current: Game
 var frozen := false
 ## True while the pause menu is open, so stations ignore input.
 var input_blocked := false
+## False while the screen is still covered at the start. See _prepare().
+var prepared := false
 ## Set by the host to send the ship's systems at once. See ShipSystem.changed().
 var systems_changed := false
 
 var _entities := {}               # id -> Contact
+## The same things as lists, because they are needed all the time. These are never changed.
+## When something comes or goes there are new ones, so it does not matter if that happens
+## while somebody is going through a list.
+var _contacts: Array[Contact] = []
+var _hostiles: Array[Contact] = []
+var _moving: Array[Contact] = []
 var _next_id := 1
 var _players_ready: Array[int] = []  # peers whose game scene has loaded
 var _holders := PackedInt32Array([0, 0, 0, 0, 0])
-var _tick := 0
+var _tick := 0                    # host: physics steps since the mission began
 var _time := 0.0                  # host: mission clock. Others: the moment being drawn.
-var _newest_time := 0.0
+var _newest_time := 0.0           # others: what the host's clock says now
+var _shared: SharedState
+## How the ship was flying when that was sent last. As long as it goes on like that,
+## everyone else can tell where it is.
+var _sent_velocity := Vector3.INF
+var _sent_facing := Basis.IDENTITY
 ## How often the ship has appeared somewhere else. Movement from before that is ignored.
 var _arrivals := 0
 var _station: Station
@@ -54,6 +70,9 @@ var _station: Station
 var _docking_view: DockingView
 var _shown_role := Roles.NONE
 var _engine_sound := 0.0
+## Everything in ENTITY_SCENES that has been loaded, so that it does not have to come from
+## the disk again.
+var _scenes := {}  # key -> PackedScene
 
 @onready var ship: PlayerShip = $PlayerShip
 @onready var universe: Universe = $Universe
@@ -83,14 +102,48 @@ func _ready() -> void:
 	Net.crew_changed.connect(_on_crew_changed)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void: _players_ready.erase(id))
 	hud.setup()
+	var nodes: Array[SyncedNode] = [mission]
+	nodes.append_array(ship.systems)
+	_shared = SharedState.new(nodes)
 	if multiplayer.is_server():
 		mission.begin()
+		_on_crew_changed()
 	else:
 		# Positions arrive over the network and are smoothed here instead.
 		physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_prepare()
+
+
+## Opens our station and draws one of everything while the screen is still covered, so that
+## the game does not stop for a moment when something is needed later. The first time on a
+## computer it opens the other stations as well. See WarmUp.
+func _prepare() -> void:
+	if not Settings.is_headless():
+		hud.cover("Getting the ship ready")
+		await get_tree().process_frame
+		var samples := WarmUp.new()
+		ship.add_child(samples)
+		var ours := Net.my_role()
+		var is_new := not WarmUp.is_done()
+		for i in Roles.COUNT:
+			var role := posmod(ours + 1 + i, Roles.COUNT)  # our own comes last
+			if is_inside_tree() and (role == ours or is_new):
+				_shown_role = role
+				_show_station()
+				await samples.draw_for(role)
+		if not is_inside_tree():
+			return  # we have left in the meantime
+		if is_new:
+			WarmUp.remember()
+		samples.queue_free()
+	ship.weapons.firing_arc(Weapons.TOP)  # or this is worked out in the middle of a fight
+	prepared = true
+	_on_crew_changed()
+	if multiplayer.is_server():
+		hud.flash(ARRIVAL_FLASH, 1.4)
+	else:
 		hud.cover()  # until _receive_world() has something to show
 		_loaded.rpc_id(1)
-	_on_crew_changed()
 
 
 func _physics_process(delta: float) -> void:
@@ -98,33 +151,31 @@ func _physics_process(delta: float) -> void:
 		return
 	_stay_in_the_middle()
 	ship.remember()
-	for item: Contact in _entities.values():
+	for item in _moving:
 		item.remember()
-	_time += delta
+	_tick += 1
+	_time = float(_tick) / Engine.physics_ticks_per_second
 	ship.simulate(delta)
 	mission.simulate(delta)
 	universe.simulate(delta)
-	_tick += 1
-	if _tick % MOTION_EVERY == 0:
-		_send_motion()
-	if _tick % SYSTEMS_EVERY == 0 or systems_changed:
-		_send_systems()
+	_send_update()
 
 
 func _process(delta: float) -> void:
-	_update_engine_sound(delta)
+	if not Settings.is_headless():
+		_update_engine_sound(delta)
 	if (_docking_view != null) != mission.is_docked():
 		_show_station()
 	if multiplayer.is_server():
 		return
 	# Follow the host's clock a little behind, correcting gently for drift.
 	_time += delta
+	_newest_time += delta
 	var error := (_newest_time - RENDER_DELAY) - _time
 	_time += error if absf(error) > 0.4 else error * minf(1.0, delta * 3.0)
 	ship.follow(_time)
-	for item: Contact in _entities.values():
-		if item.moves:
-			item.follow(_time)
+	for item in _moving:
+		item.follow(_time)
 	_stay_in_the_middle()
 
 
@@ -136,10 +187,18 @@ func _stay_in_the_middle() -> void:
 	if by == Vector3.ZERO:
 		return
 	ship.shift(by)
-	for item: Contact in _entities.values():
+	for item in _contacts:
 		item.shift(by)
 	bolts.shift(by)
 	effects.shift(by)
+
+
+## The moment that is on the screen, in seconds since the mission began. It is the same for
+## everyone who is looking at the same thing.
+func shown_time() -> float:
+	if multiplayer.is_server():
+		return _time - (1.0 - Engine.get_physics_interpolation_fraction()) * get_physics_process_delta_time()
+	return _time
 
 
 # ----------------------------------------------------- finding things out
@@ -148,15 +207,23 @@ func contact(id: int) -> Contact:
 	return _entities.get(id)
 
 
+## Everything that is there. The list cannot be changed.
 func contacts() -> Array[Contact]:
-	var list: Array[Contact] = []
-	list.assign(_entities.values())
-	return list
+	return _contacts
 
 
-## Every hostile ship and torpedo.
+## Every hostile ship and torpedo. The list cannot be changed either.
 func hostiles() -> Array[Contact]:
-	return contacts().filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE)
+	return _hostiles
+
+
+func _update_lists() -> void:
+	_contacts = []
+	_contacts.assign(_entities.values())
+	_hostiles = _contacts.filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE)
+	_moving = _contacts.filter(func(c: Contact) -> bool: return c.moves)
+	_contacts.make_read_only()
+	_hostiles.make_read_only()
 
 
 # ------------------------------------------------- creating and removing
@@ -164,8 +231,10 @@ func hostiles() -> Array[Contact]:
 ## Host only: creates something for every player. `extra` is passed along to it
 ## as contact.setup.
 func spawn(key: String, where: Transform3D, extra := {}) -> Contact:
-	_next_id += 1
+	while _next_id == 0 or _entities.has(_next_id):
+		_next_id = (_next_id + 1) & 0xFFFF  # they are sent as two bytes
 	var id := _next_id
+	_next_id = (_next_id + 1) & 0xFFFF
 	broadcast(self, &"_spawn", [id, key, universe.origin.cell, universe.origin.inside, where, randf_range(0.12, 0.88), extra])
 	return _entities[id]
 
@@ -181,7 +250,9 @@ func despawn(gone: Contact, exploded: bool) -> void:
 ## `cell` and `inside` are the origin that the position was measured from.
 @rpc("authority", "reliable")
 func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transform3D, frequency: float, extra: Dictionary) -> void:
-	var body: Node3D = load(ENTITY_SCENES[key]).instantiate()
+	if not _scenes.has(key):
+		_scenes[key] = load(ENTITY_SCENES[key])
+	var body: Node3D = _scenes[key].instantiate()
 	var new_contact: Contact = body.get_node("Contact")
 	new_contact.id = id
 	new_contact.scene_key = key
@@ -191,6 +262,7 @@ func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transf
 	where.origin += universe.offset_from(cell, inside)
 	body.transform = where
 	_entities[id] = new_contact
+	_update_lists()
 	_entity_root.add_child(body)
 
 
@@ -200,6 +272,7 @@ func _despawn(id: int, cell: Vector3i, inside: Vector3, at: Vector3, exploded: b
 	if gone == null:
 		return
 	_entities.erase(id)
+	_update_lists()
 	if exploded and gone.blast > 0.0:
 		effects.show_explosion(at + universe.offset_from(cell, inside), gone.blast)
 	gone.body.queue_free()
@@ -228,9 +301,11 @@ func _loaded() -> void:
 	if not Net.crew.has(id) or id in _players_ready:
 		return
 	var entities := []
-	for item: Contact in _entities.values():
+	for item in _contacts:
 		entities.append([item.id, item.scene_key, universe.origin.cell, universe.origin.inside, item.body.global_transform, item.frequency, item.setup])
 	var place := universe.place_of(ship.global_position)
+	var systems := Message.new()
+	_shared.write_all(systems)
 	_receive_world.rpc_id(id, {
 		"seed": universe.world_seed,
 		"broken": universe.broken,
@@ -239,7 +314,7 @@ func _loaded() -> void:
 		"inside": place.inside,
 		"facing": ship.global_basis,
 		"entities": entities,
-		"systems": _capture_systems(),
+		"systems": systems.data_array,
 	})
 	_players_ready.append(id)
 
@@ -249,7 +324,7 @@ func _loaded() -> void:
 func _receive_world(world: Dictionary) -> void:
 	universe.world_seed = world.seed
 	universe.broken = world.broken
-	_receive_systems(world.systems)
+	_shared.read(Message.from(world.systems))
 	arrive(world.arrivals, world.cell, world.inside, world.facing)
 	for item: Array in world.entities:
 		_spawn.callv(item)
@@ -257,68 +332,83 @@ func _receive_world(world: Dictionary) -> void:
 		hud.show_result()
 
 
-## Packed as plain numbers to keep it small: ship position, rotation and velocity,
-## then id, position and rotation for each moving object.
-func _send_motion() -> void:
-	if _players_ready.is_empty():
+## Host only, at the end of every physics step: tells the others what has happened, if it
+## is time for that. First what has changed about the ship's systems, then the shots, and
+## then where everything is.
+func _send_update() -> void:
+	if _tick % MOTION_EVERY != 0:
 		return
-	var data := PackedFloat32Array()
-	_pack(data, ship.global_position, ship.global_basis.get_rotation_quaternion())
-	data.append_array([ship.velocity.x, ship.velocity.y, ship.velocity.z])
-	for item: Contact in _entities.values():
-		if item.moves:
-			data.append(item.id)
-			_pack(data, item.body.global_position, item.body.global_basis.get_rotation_quaternion())
+	var calm_turn := _tick % CALM_EVERY == 0
+	var systems := calm_turn or systems_changed
+	var motion := calm_turn or _is_ship_steering() or _is_somebody_close()
+	if not systems and not motion and not bolts.has_news():
+		return
+	systems_changed = false
+	if _players_ready.is_empty():
+		bolts.forget_news()
+		return
+	var news := Message.new()
+	if systems:
+		_shared.write_changes(news)
+	else:
+		_shared.write_nothing(news)
+	bolts.write_news(news)
+	if motion:
+		_write_motion(news, calm_turn)
 	for id in _players_ready:
-		_receive_motion.rpc_id(id, _time, _arrivals, universe.origin.cell, universe.origin.inside, data)
+		_receive_update.rpc_id(id, news.data_array)
 
 
 @rpc("authority", "call_remote", "unreliable_ordered", 2)
-func _receive_motion(time: float, arrivals: int, cell: Vector3i, inside: Vector3, data: PackedFloat32Array) -> void:
-	if arrivals != _arrivals:
+func _receive_update(data: PackedByteArray) -> void:
+	var news := Message.from(data)
+	_shared.read(news)
+	bolts.read_news(news)
+	if news.get_available_bytes() > 0:
+		_read_motion(news)
+
+
+## False while the ship drifts or flies straight on.
+func _is_ship_steering() -> bool:
+	return ship.velocity != _sent_velocity or ship.global_basis != _sent_facing
+
+
+## Whether anything that moves is close enough to be seen.
+func _is_somebody_close() -> bool:
+	return _moving.any(func(c: Contact) -> bool: return c.distance_to_ship() < Universe.SIGHT)
+
+
+## Where the ship is, and everything that moves around it. What nobody can see is only
+## written now and then.
+func _write_motion(news: Message, everything: bool) -> void:
+	_sent_velocity = ship.velocity
+	_sent_facing = ship.global_basis
+	news.put_u32(_tick)
+	news.put_u8(_arrivals & 0xFF)
+	news.put_place(universe.place_of(ship.global_position))
+	news.put_rotation(ship.global_basis.get_rotation_quaternion())
+	news.put_vector(ship.velocity)
+	for item in _moving:
+		var offset := item.position - ship.global_position
+		if everything or offset.length() < Universe.SIGHT:
+			news.put_u16(item.id)
+			news.put_offset(offset)
+			news.put_rough_rotation(item.body.global_basis.get_rotation_quaternion())
+
+
+func _read_motion(news: Message) -> void:
+	var time := float(news.get_u32()) / Engine.physics_ticks_per_second
+	if news.get_u8() != _arrivals & 0xFF:
 		return  # from before a jump, or from after one that we have not heard of yet
 	_newest_time = time
-	var offset := universe.offset_from(cell, inside)
-	ship.receive_motion(time, _unpack_position(data, 0) + offset, _unpack_rotation(data, 3), _unpack_position(data, 7))
-	for i in range(10, data.size() - 7, 8):
-		var item := contact(int(data[i]))
+	var at := universe.to_scene(news.get_place(universe.origin))
+	ship.receive_motion(time, at, news.get_rotation(), news.get_vector())
+	while news.get_available_bytes() > 0:
+		var item := contact(news.get_u16())
+		var offset := news.get_offset()
+		var facing := news.get_rough_rotation()
 		if item:
-			item.receive_motion(time, _unpack_position(data, i + 1) + offset, _unpack_rotation(data, i + 4))
-
-
-func _send_systems() -> void:
-	systems_changed = false
-	if _players_ready.is_empty():
-		return
-	var data := _capture_systems()
-	for id in _players_ready:
-		_receive_systems.rpc_id(id, data)
-
-
-func _capture_systems() -> Array:
-	var data := [mission.capture()]
-	for system in ship.systems:
-		data.append(system.capture())
-	return data
-
-
-@rpc("authority", "call_remote", "unreliable_ordered", 3)
-func _receive_systems(data: Array) -> void:
-	mission.apply(data[0])
-	for i in ship.systems.size():
-		ship.systems[i].apply(data[i + 1])
-
-
-func _pack(data: PackedFloat32Array, at: Vector3, rotation_now: Quaternion) -> void:
-	data.append_array([at.x, at.y, at.z, rotation_now.x, rotation_now.y, rotation_now.z, rotation_now.w])
-
-
-func _unpack_position(data: PackedFloat32Array, i: int) -> Vector3:
-	return Vector3(data[i], data[i + 1], data[i + 2])
-
-
-func _unpack_rotation(data: PackedFloat32Array, i: int) -> Quaternion:
-	return Quaternion(data[i], data[i + 1], data[i + 2], data[i + 3])
+			item.receive_motion(time, at + offset, facing)
 
 
 # ---------------------------------------------------------- mission events
@@ -332,14 +422,15 @@ func move_ship_to(place: Place, facing: Basis) -> void:
 @rpc("authority", "reliable")
 func arrive(arrivals: int, cell: Vector3i, inside: Vector3, facing: Basis) -> void:
 	_arrivals = arrivals
-	for item: Contact in _entities.values():
+	for item in _contacts:
 		item.body.queue_free()
 	_entities.clear()
+	_update_lists()
 	bolts.clear()
 	var place := Place.new(cell, inside)
 	universe.go_to(place)
 	ship.arrive(Transform3D(facing, universe.to_scene(place)))
-	hud.flash(Color(0.75, 0.9, 1.0), 1.4)
+	hud.flash(ARRIVAL_FLASH, 1.4)
 
 
 @rpc("authority", "reliable")
@@ -366,7 +457,7 @@ func _request_undock() -> void:
 
 ## Host only.
 func end_mission() -> void:
-	_send_systems()
+	systems_changed = true
 	broadcast(self, &"_show_result", [])
 
 
@@ -429,7 +520,7 @@ func _on_crew_changed() -> void:
 		systems_changed = true
 		if frozen and Net.crew.size() > 1:
 			broadcast(self, &"_stop_time", [false])  # someone joined a paused game
-	if Net.my_role() != _shown_role:
+	if prepared and Net.my_role() != _shown_role:
 		_shown_role = Net.my_role()
 		_show_station.call_deferred()
 

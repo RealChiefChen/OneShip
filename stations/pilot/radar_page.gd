@@ -1,4 +1,4 @@
-extends Control
+extends CockpitPage
 ## The left-hand screen in the cockpit: everything the sensors pick up, seen from
 ## above with the ship in the middle and its nose up. Lines up or down from a
 ## contact show that it is above or below the ship.
@@ -11,32 +11,50 @@ const COURSE := Color(0.40, 0.95, 0.95)
 const SUPPLY := Color(1.0, 0.83, 0.40)
 
 
-func _process(_delta: float) -> void:
-	queue_redraw()
+func _ready() -> void:
+	super()
+	Layer.add_to(self, _draw_grid, true)
+
+
+func _process(delta: float) -> void:
+	if is_due(delta):
+		queue_redraw()
+
+
+func _middle() -> Vector2:
+	return Vector2(size.x / 2.0, size.y * 0.54)
+
+
+## Everything that stays where it is.
+func _draw_grid(layer: Layer) -> void:
+	var font := get_theme_default_font()
+	var middle := _middle()
+	var radius := size.y * 0.40
+	var ink := Ink.new()
+	ink.rect(Rect2(Vector2.ZERO, size), Color(0.004, 0.014, 0.012))
+	for i in range(1, 3):
+		ink.arc(middle, radius * i / 2.0, 0.0, TAU, 72, Color(INK, 0.55 if i == 2 else 0.32), 2.0)
+	for i in 12:
+		var out := Vector2.from_angle(i * PI / 6.0 - PI / 2.0)
+		ink.line(middle + out * radius * (0.92 if i % 3 else 0.86), middle + out * radius, Color(INK, 0.6), 2.0)
+	# What the windshield shows.
+	var half := deg_to_rad(52.0)
+	for side: float in [-1.0, 1.0]:
+		ink.line(middle, middle + Vector2.from_angle(-PI / 2.0 + side * half) * radius, Color(INK, 0.22), 2.0)
+	ink.path(PackedVector2Array([middle + Vector2(0, -15), middle + Vector2(10, 11), middle + Vector2(0, 5), middle + Vector2(-10, 11), middle + Vector2(0, -15)]), INK, 2.5)
+	ink.put_on(layer)
+	layer.draw_string(font, Vector2(12, 30), "RADAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
+	layer.draw_string(font, Vector2(0, 30), "1 KM", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 24, INK)
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.004, 0.014, 0.012))
 	var game := Game.current
 	if game == null:
 		return
 	var ship := game.ship
 	var font := get_theme_default_font()
-	var middle := Vector2(size.x / 2.0, size.y * 0.54)
+	var middle := _middle()
 	var radius := size.y * 0.40
-	for i in range(1, 3):
-		draw_arc(middle, radius * i / 2.0, 0.0, TAU, 72, Color(INK, 0.55 if i == 2 else 0.32), 2.0, true)
-	for i in 12:
-		var out := Vector2.from_angle(i * PI / 6.0 - PI / 2.0)
-		draw_line(middle + out * radius * (0.92 if i % 3 else 0.86), middle + out * radius, Color(INK, 0.6), 2.0, true)
-	# What the windshield shows.
-	var half := deg_to_rad(52.0)
-	for side: float in [-1.0, 1.0]:
-		draw_line(middle, middle + Vector2.from_angle(-PI / 2.0 + side * half) * radius, Color(INK, 0.22), 2.0, true)
-	draw_polyline(PackedVector2Array([middle + Vector2(0, -15), middle + Vector2(10, 11), middle + Vector2(0, 5), middle + Vector2(-10, 11), middle + Vector2(0, -15)]), INK, 2.5, true)
-
-	draw_string(font, Vector2(12, 30), "RADAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
-	draw_string(font, Vector2(0, 30), "1 KM", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 24, INK)
 	if not ship.sensors.has_power():
 		draw_string(font, Vector2(0, middle.y + 60), "NO SENSORS", HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, HOSTILE)
 		return
@@ -63,7 +81,7 @@ func _draw() -> void:
 		draw_line(spot, spot - Vector2(0, clampf(local.y, -0.3, 0.3) * radius), Color(tint, 0.7), 2.0, true)
 		if known and contact.kind == Contact.Kind.HOSTILE:
 			hostiles += 1
-			draw_colored_polygon(PackedVector2Array([spot + Vector2(0, -9), spot + Vector2(8, 6), spot + Vector2(-8, 6)]), tint)
+			Console.triangle(self, spot + Vector2(0, -9), spot + Vector2(8, 6), spot + Vector2(-8, 6), tint)
 		else:
 			draw_rect(Rect2(spot - Vector2(5, 5), Vector2(10, 10)), tint, false, 2.5)
 	if hostiles > 0:

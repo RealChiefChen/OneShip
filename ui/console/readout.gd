@@ -18,6 +18,8 @@ extends Control
 			color = new_color
 			queue_redraw()
 
+var _ink := Ink.new()
+
 
 func _get_minimum_size() -> Vector2:
 	return Vector2(80, 27)
@@ -25,7 +27,9 @@ func _get_minimum_size() -> Vector2:
 
 func _draw() -> void:
 	var font := get_theme_default_font()
-	Console.glass(self, Rect2(Vector2.ZERO, size).grow(-2.0))
+	if _ink.is_outdated([size]):
+		Console.glass(_ink, Rect2(Vector2.ZERO, size).grow(-2.0))
+	_ink.put_on(self)
 	var baseline := size.y / 2.0 + 5.0
 	draw_string(font, Vector2(9, baseline), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Console.FAINT)
 	draw_string(font, Vector2(9, baseline), text, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 19, 15, color)

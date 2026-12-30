@@ -15,7 +15,9 @@ starboard. Most things are placed by the pixel they cover on a 1280 x 720 screen
 which Frame.spot() turns into a place on a surface.
 
 What ends up in the model:
-  Shell, Metal, Mirrors everything solid, painted by vertex color
+  Cabin, Details        everything solid, painted by vertex color and drawn by
+                        cockpit_solid.gdshader, which also adds two small lamps.
+                        Details are the parts that are too small to cast a shadow
   Lamps, Halos          lights and the glow around them; cockpit_lamps.gdshader
                         and cockpit_halos.gdshader make them blink
   Glass                 the head-up display's glass and reflections in the canopy
@@ -779,24 +781,63 @@ def hand_controls():
 
 # ----------------------------------------------------------------------- writing
 
-# Each part of the model, and either its shader or how metallic and rough it is.
-SOLID = {"Shell": "Paint", "Metal": "Metal", "Mirrors": "Mirror", "ThrottleLever": "Paint", "Stick": "Paint"}
-FINISHES = {"Paint": (0.08, 0.68), "Metal": (0.55, 0.42), "Mirror": (1.0, 0.06)}
+# How metallic and how rough each solid part is, and the shaders of all the others.
+FINISHES = {"Shell": (0.08, 0.68), "Metal": (0.55, 0.42), "Mirrors": (1.0, 0.06), "ThrottleLever": (0.08, 0.68), "Stick": (0.08, 0.68)}
 DRAWN = {"Lamps": "cockpit_lamps", "Halos": "cockpit_halos", "Dials": "cockpit_dials", "Screens": "cockpit_screens", "Glass": "cockpit_glass", "Plates": "cockpit_plates", "Ball": "attitude_ball"}
 
 
+# Anything smaller than this is too small for the shadow map, so it casts no shadow.
+SHADOW_SIZE = 0.05
 # Glows and glass are drawn after everything else in the cabin.
 PRIORITIES = {"Halos": 1, "Glass": 2}
 # The screens that show a drawing: a viewport for each, with its script.
 PAGES = {"RadarPage": ("radar_page", 384, 336), "SystemsPage": ("systems_page", 384, 336), "CrewPage": ("crew_page", 1360, 160)}
 
 
+def solids(mesh):
+    """The corners of each solid in a mesh. Triangles that share a corner belong together."""
+    leader = {}
+
+    def leader_of(corner):
+        while leader[corner] != corner:
+            leader[corner] = leader[leader[corner]]
+            corner = leader[corner]
+        return corner
+
+    corners = [tuple(point) for point in np.round(mesh.points, 5).tolist()]
+    for corner in corners:
+        leader[corner] = corner
+    for i in range(0, len(corners), 3):
+        for other in corners[i + 1:i + 3]:
+            leader[leader_of(other)] = leader_of(corners[i])
+    found = {}
+    for i in range(0, len(corners), 3):
+        found.setdefault(leader_of(corners[i]), []).extend(range(i, i + 3))
+    return found.values()
+
+
+def joined(name, meshes, fits=lambda size: True):
+    """One mesh out of several, so that they are drawn in one go. `fits` can leave out
+    some of the solids by their size in meters."""
+    whole = Mesh(name)
+    for mesh in meshes:
+        points = np.array(mesh.points)
+        for solid in solids(mesh):
+            if fits(np.linalg.norm(np.ptp(points[solid], axis=0))):
+                whole.points += [mesh.points[i] for i in solid]
+                whole.normals += [mesh.normals[i] for i in solid]
+                whole.colors += [mesh.colors[i] for i in solid]
+                whole.uv += [FINISHES[mesh.name]] * len(solid)
+                whole.uv2 += [mesh.uv2[i] for i in solid]
+    whole.origin = meshes[0].origin
+    return whole
+
+
 def write_model(path, meshes):
     """Writes a binary glTF file with one node for each mesh."""
     blob = bytearray()
     doc = {"asset": {"version": "2.0", "generator": "tools/build_cockpit.py"}, "scene": 0, "scenes": [{"name": "Cockpit", "nodes": list(range(len(meshes)))}],
-           "nodes": [], "meshes": [], "accessors": [], "bufferViews": [],
-           "materials": [{"name": name, "pbrMetallicRoughness": {"metallicFactor": m, "roughnessFactor": r}} for name, (m, r) in FINISHES.items()]}
+           "nodes": [], "meshes": [], "accessors": [], "bufferViews": []}
 
     def store(array, kind, number, target):
         while len(blob) % 4:
@@ -816,12 +857,12 @@ def write_model(path, meshes):
         rows = np.hstack([np.round(np.array(a, np.float32), digits) for a, digits in
                           ((mesh.points, 5), (mesh.normals, 3), (mesh.colors, 4), (mesh.uv, 4), (mesh.uv2, 4))])
         table, order = np.unique(rows, axis=0, return_inverse=True)
-        columns = [("POSITION", 0, 3), ("NORMAL", 3, 6), ("COLOR_0", 6, 10)]
+        columns = [("POSITION", 0, 3), ("NORMAL", 3, 6), ("COLOR_0", 6, 10), ("TEXCOORD_0", 10, 12)]
         if mesh.name in DRAWN:
-            columns += [("TEXCOORD_0", 10, 12), ("TEXCOORD_1", 12, 14)]
+            columns.append(("TEXCOORD_1", 12, 14))
         attributes = {name: store(table[:, a:b].copy(), "VEC%d" % (b - a), 5126, 34962) for name, a, b in columns}
         indices = store(order.reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963)
-        doc["meshes"].append({"name": mesh.name, "primitives": [{"attributes": attributes, "indices": indices, "material": list(FINISHES).index(SOLID.get(mesh.name, "Paint"))}]})
+        doc["meshes"].append({"name": mesh.name, "primitives": [{"attributes": attributes, "indices": indices}]})
         node = {"name": mesh.name, "mesh": len(doc["meshes"]) - 1}
         if np.any(mesh.origin):
             node["translation"] = mesh.origin.tolist()
@@ -837,7 +878,7 @@ def write_model(path, meshes):
         file.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(text) + 8 + len(blob)))
         file.write(struct.pack("<II", len(text), 0x4E4F534A) + text)
         file.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
-    print(f"{path.name}: {total} triangles, {len(dial_names)} dials")
+    print(f"{path.name}: {total} triangles, {len(details.points) // 3} of them without a shadow, {len(dial_names)} dials")
 
 
 def write_scene(path, meshes):
@@ -851,18 +892,15 @@ def write_scene(path, meshes):
            '[ext_resource type="FontFile" path="res://assets/fonts/ChakraPetch-SemiBold.ttf" id="font"]',
            '[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]']
     out += [f'[ext_resource type="Script" path="res://stations/pilot/{file}.gd" id="{file}"]' for file, _, _ in PAGES.values()]
-    out += [f'[ext_resource type="Shader" path="res://assets/shaders/{file}.gdshader" id="{file}"]' for file in DRAWN.values()]
-    for name, (metallic, roughness) in FINISHES.items():
-        # The vertex colors are screen colors. Forward+ has to be told so.
-        out += ["", f'[sub_resource type="StandardMaterial3D" id="{name}"]', "vertex_color_use_as_albedo = true", "vertex_color_is_srgb = true",
-                f"metallic = {metallic}", f"roughness = {roughness}"]
-    for name, file in DRAWN.items():
+    shaders = {"Solid": "cockpit_solid", **DRAWN}
+    out += [f'[ext_resource type="Shader" path="res://assets/shaders/{file}.gdshader" id="{file}"]' for file in shaders.values()]
+    for name, file in shaders.items():
         out += ["", f'[sub_resource type="ShaderMaterial" id="{name}"]', f"render_priority = {PRIORITIES.get(name, 0)}", f'shader = ExtResource("{file}")']
 
     out += ["", '[node name="Cockpit" type="Node3D"]', 'script = ExtResource("script")', "", '[node name="Model" parent="." instance=ExtResource("model")]']
     for index, mesh in enumerate(meshes):
-        out += ["", f'[node name="{mesh.name}" parent="Model" index="{index}"]', f'material_override = SubResource("{SOLID.get(mesh.name, mesh.name)}")']
-        if mesh.name in DRAWN:
+        out += ["", f'[node name="{mesh.name}" parent="Model" index="{index}"]', f'material_override = SubResource("{mesh.name if mesh.name in DRAWN else "Solid"}")']
+        if mesh.name in DRAWN or mesh.name == "Details":
             out.append("cast_shadow = 0")
     out += ["", '[node name="Labels" type="Node3D" parent="."]']
     for name, frame, at, text, size, color in labels:
@@ -871,7 +909,7 @@ def write_scene(path, meshes):
                 f"pixel_size = {numbers([size / 40.0])}", "double_sided = false", "render_priority = 2", f"modulate = Color({numbers(color)}, 1)",
                 f'text = "{text}"', 'font = ExtResource("font")', "font_size = 40", "outline_size = 0"]
     for name, (file, width, height) in PAGES.items():
-        out += ["", f'[node name="{name}" type="SubViewport" parent="."]', "disable_3d = true", "gui_disable_input = true", f"size = Vector2i({width}, {height})", "render_target_update_mode = 4",
+        out += ["", f'[node name="{name}" type="SubViewport" parent="."]', "disable_3d = true", "gui_disable_input = true", f"size = Vector2i({width}, {height})", "render_target_update_mode = 1",
                 "", f'[node name="Page" type="Control" parent="{name}"]', 'theme = ExtResource("theme")', "layout_mode = 3", "anchors_preset = 15", "anchor_right = 1.0",
                 "anchor_bottom = 1.0", "grow_horizontal = 2", "grow_vertical = 2", f'script = ExtResource("{file}")']
     out += ["", '[editable path="Model"]', ""]
@@ -887,7 +925,9 @@ for half in (-1, 1):
     canopy(half)
     side_wall(half)
 overhead_panel()
-everything = [shell, metal, mirrors, lamps, halos, dials, screens, plates, ball, glass] + hand_controls()
+cabin = joined("Cabin", [shell, metal, mirrors], lambda size: size > SHADOW_SIZE)
+details = joined("Details", [shell, metal, mirrors], lambda size: size <= SHADOW_SIZE)
+everything = [cabin, details, lamps, halos, dials, screens, plates, ball, glass] + [joined(part.name, [part]) for part in hand_controls()]
 
 write_model(MODEL, everything)
 write_scene(SCENE, everything)

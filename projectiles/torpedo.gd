@@ -27,6 +27,8 @@ const SEEKER_DEGREES := 32.0
 const FEELER_LENGTH := 110.0
 
 var _target: Contact
+var _path := PhysicsRayQueryParameters3D.new()
+var _feeler := PhysicsRayQueryParameters3D.new()
 
 @onready var contact: Contact = $Contact
 
@@ -34,6 +36,10 @@ var _target: Contact
 func _ready() -> void:
 	set_physics_process(multiplayer.is_server())
 	velocity = -global_basis.z * speed * 0.5
+	_path.collision_mask = (SHIP if hostile else HOSTILES) | ASTEROIDS
+	_path.exclude = [get_rid()]
+	_path.hit_from_inside = true
+	_feeler.collision_mask = ASTEROIDS
 	if not hostile:
 		_target = Game.current.contact(contact.setup.get("target", 0))
 		velocity += Game.current.ship.velocity
@@ -55,10 +61,9 @@ func _physics_process(delta: float) -> void:
 	velocity = velocity.lerp(-global_basis.z * pace, 1.0 - exp(-3.0 * delta))
 
 	var next := global_position + velocity * delta
-	var mask := (SHIP if hostile else HOSTILES) | ASTEROIDS
-	var query := PhysicsRayQueryParameters3D.create(global_position, next - global_basis.z * 2.0, mask, [get_rid()])
-	query.hit_from_inside = true
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	_path.from = global_position
+	_path.to = next - global_basis.z * 2.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(_path)
 	global_position = next
 	var struck: Object = hit.get("collider")
 	if struck is Torpedo and not (is_instance_valid(_target) and _target.body == struck):
@@ -89,8 +94,9 @@ func _choose_heading() -> Vector3:
 
 func _around_asteroids(heading: Vector3, distance: float) -> Vector3:
 	var reach := minf(FEELER_LENGTH, distance)
-	var query := PhysicsRayQueryParameters3D.create(global_position, global_position + heading * reach, ASTEROIDS)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
+	_feeler.from = global_position
+	_feeler.to = global_position + heading * reach
+	var hit := get_world_3d().direct_space_state.intersect_ray(_feeler)
 	if hit.is_empty():
 		return heading
 	# Slide past on the side that is closest.

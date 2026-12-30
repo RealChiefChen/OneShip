@@ -10,6 +10,8 @@ const MESHES: Array[Mesh] = [
 	preload("res://assets/models/asteroid_4.obj"),
 	preload("res://assets/models/asteroid_5.obj"),
 ]
+## How far the highest bump of all of them sticks out, for a radius of one.
+const BUMP := 1.46
 
 ## Rocks bigger than this shrug off gunfire.
 const BREAKABLE_RADIUS := 11.0
@@ -19,10 +21,6 @@ var cell := Vector3i.ZERO
 var number := 0
 var radius := 10.0
 var health := 0.0
-var spin_axis := Vector3.UP
-var spin_speed := 0.0
-
-@onready var _mesh: MeshInstance3D = $Mesh
 
 
 ## `look` is a random number that decides its shape and how it turns.
@@ -33,18 +31,17 @@ func setup(new_cell: Vector3i, new_number: int, new_radius: float, look: int) ->
 	health = radius * 6.0
 	var dice := RandomNumberGenerator.new()
 	dice.seed = look
-	spin_axis = Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized()
-	spin_speed = dice.randf_range(0.02, 0.35) * 10.0 / maxf(radius, 6.0)
+	var axis := Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized()
+	var speed := dice.randf_range(0.02, 0.35) * 10.0 / maxf(radius, 6.0)
+	# The shader's clock starts over every hour. Whole turns in that time hide it.
+	speed = maxf(roundf(speed * 3600.0 / TAU), 1.0) * TAU / 3600.0
+	$Mesh.set_instance_shader_parameter(&"spin", Vector4(axis.x, axis.y, axis.z, speed))
 	$Mesh.mesh = MESHES[dice.randi() % MESHES.size()]
 	$Mesh.scale = Vector3.ONE * radius
 	$Mesh.rotation = Vector3(dice.randf() * TAU, dice.randf() * TAU, dice.randf() * TAU)
 	var shape := SphereShape3D.new()
 	shape.radius = radius * 1.06
 	$Shape.shape = shape
-
-
-func _process(delta: float) -> void:
-	_mesh.global_rotate(spin_axis, spin_speed * delta)
 
 
 ## Host only.

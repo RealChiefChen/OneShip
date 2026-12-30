@@ -4,7 +4,7 @@ extends Node3D
 
 const DURATION := 1.1
 ## Replaces the fireball in the Gunner's window, where everything is a drawing.
-const DRAWN := preload("res://assets/shaders/drawn_explosion.gdshader")
+const DRAWN := "res://assets/shaders/drawn_explosion.gdshader"
 
 var size := 6.0
 var tint := Color(1.0, 0.62, 0.28)
@@ -19,10 +19,12 @@ var _age := 0.0
 func _ready() -> void:
 	if OutlineView.camera:
 		var drawing := ShaderMaterial.new()
-		drawing.shader = DRAWN
+		drawing.shader = load(DRAWN)
 		_fireball.material_override = drawing
+	_light.visible = Settings.effects == Settings.HIGH
 	_light.light_color = tint
 	_light.omni_range = size * 9.0
+	_debris.amount = [1, 8, 16, 26][Settings.effects]
 	_debris.color = tint
 	_debris.initial_velocity_min = size * 0.9
 	_debris.initial_velocity_max = size * 3.2

@@ -21,36 +21,38 @@ uniform float ridges : hint_range(0.0, 1.0) = 0.12;
 
 uniform sampler2D depth_texture : hint_depth_texture, repeat_disable, filter_nearest;
 
-void vertex() {
-	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
-}
+// One divided by the distance, for the lowest and the highest value in the depth texture.
+varying flat vec2 nearness;
 
-// One divided by the distance. Across a flat surface this changes evenly, so it
-// only bends at an edge. Godot 4.4 can only read the depth texture inside
-// fragment(), so the value is passed in.
-float nearness(vec2 uv, float depth, mat4 unproject) {
+// Across a flat surface this changes evenly, so it only bends at an edge. For the same
+// reason everything in between can be blended from the two ends.
+float nearness_at(float depth, mat4 unproject) {
 #if CURRENT_RENDERER == RENDERER_COMPATIBILITY
-	vec3 ndc = vec3(uv, depth) * 2.0 - 1.0;
-#else
-	vec3 ndc = vec3(uv * 2.0 - 1.0, depth);
+	depth = depth * 2.0 - 1.0;
 #endif
-	vec4 view = unproject * vec4(ndc, 1.0);
+	vec4 view = unproject * vec4(0.0, 0.0, depth, 1.0);
 	return -view.w / view.z;
 }
 
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+	nearness = vec2(nearness_at(0.0, INV_PROJECTION_MATRIX), nearness_at(1.0, INV_PROJECTION_MATRIX));
+}
+
 void fragment() {
-	float here = nearness(SCREEN_UV, texture(depth_texture, SCREEN_UV).x, INV_PROJECTION_MATRIX);
+	float here = mix(nearness.x, nearness.y, texture(depth_texture, SCREEN_UV).x);
 	vec2 reach = vec2(VIEWPORT_SIZE.y / VIEWPORT_SIZE.x, 1.0) * line_width;
-	float bend = 0.0;
-	for (int i = 0; i < 4; i++) {
-		float angle = float(i) * 0.7853982;
-		vec2 aside = vec2(cos(angle), sin(angle)) * reach;
-		vec2 one = SCREEN_UV + aside;
-		vec2 other = SCREEN_UV - aside;
-		float sides = nearness(one, texture(depth_texture, one).x, INV_PROJECTION_MATRIX) + nearness(other, texture(depth_texture, other).x, INV_PROJECTION_MATRIX);
-		// Only positive on the near side of an edge, so lines stay inside the object.
-		bend = max(bend, 2.0 - sides / here);
-	}
+	vec2 slant = reach * 0.70710678;
+	// Something is an edge if both sides of it are further away than they should be. The
+	// sides are added up first, which works because the depth changes evenly as well.
+	vec4 sides = vec4(
+		texture(depth_texture, SCREEN_UV + vec2(reach.x, 0.0)).x + texture(depth_texture, SCREEN_UV - vec2(reach.x, 0.0)).x,
+		texture(depth_texture, SCREEN_UV + slant).x + texture(depth_texture, SCREEN_UV - slant).x,
+		texture(depth_texture, SCREEN_UV + vec2(0.0, reach.y)).x + texture(depth_texture, SCREEN_UV - vec2(0.0, reach.y)).x,
+		texture(depth_texture, SCREEN_UV + vec2(-slant.x, slant.y)).x + texture(depth_texture, SCREEN_UV - vec2(-slant.x, slant.y)).x);
+	vec4 bends = 2.0 - (2.0 * nearness.x + sides * (nearness.y - nearness.x)) / here;
+	// Only positive on the near side of an edge, so lines stay inside the object.
+	float bend = max(0.0, max(max(bends.x, bends.y), max(bends.z, bends.w)));
 	float line = smoothstep(threshold * 0.6, threshold * 1.6, bend);
 	line = max(line, ridges * smoothstep(threshold * 0.12, threshold * 0.35, bend));
 	line *= fog_clear(1.0 / here);

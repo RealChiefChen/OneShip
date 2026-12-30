@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://ui/hud.tscn" id="8"]
 [ext_resource type="Environment" path="res://world/mission_environment.tres" id="9"]
 [ext_resource type="Shader" path="res://assets/shaders/space_dust.gdshader" id="10"]
+[ext_resource type="Script" path="res://world/sun.gd" id="11"]
 
 [sub_resource type="ShaderMaterial" id="DustMaterial"]
 shader = ExtResource("10")
@@ -50,16 +51,18 @@ script = ExtResource("2")
 environment = ExtResource("9")
 
 [node name="Sun" type="DirectionalLight3D" parent="Universe"]
+layers = 2
 physics_interpolation_mode = 2
 transform = Transform3D(0.707107, -0.353553, 0.612372, 0, 0.866025, 0.5, -0.707107, -0.353553, 0.612372, 0, 0, 0)
 light_energy = 1.45
 light_angular_distance = 0.6
 shadow_enabled = true
 shadow_bias = 0.25
-shadow_normal_bias = 5.0
+shadow_normal_bias = 3.5
 shadow_blur = 0.6
 directional_shadow_mode = 1
 directional_shadow_max_distance = 260.0
+script = ExtResource("11")
 
 [node name="SpaceDust" type="MultiMeshInstance3D" parent="."]
 layers = 2

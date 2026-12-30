@@ -18,6 +18,7 @@ config/features=PackedStringArray("4.7", "GL Compatibility")
 boot_splash/bg_color=Color(0.015, 0.025, 0.05, 1)
 boot_splash/show_image=false
 config/icon="res://icon.svg"
+config/project_settings_override="user://renderer.cfg"
 
 [autoload]
 
@@ -340,17 +341,20 @@ code_right={
 
 3d_render/layer_1="World"
 3d_render/layer_2="Hidden from the turret window"
+3d_render/layer_3="Has the light of its lamps in its paint"
 3d_physics/layer_1="Ship"
 3d_physics/layer_2="Hostiles"
 3d_physics/layer_3="Asteroids and space stations"
 
 [physics]
 
-3d/physics_engine="Jolt Physics"
+3d/physics_engine="GodotPhysics3D"
 common/physics_interpolation=true
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+gl_compatibility/item_buffer_size=2048
+lights_and_shadows/directional_shadow/size=2048
 anti_aliasing/quality/msaa_3d=2

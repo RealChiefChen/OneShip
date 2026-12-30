@@ -8,7 +8,7 @@ extends MeshInstance3D
 ## ship, dust and flames. The camera's cull mask takes care of that. The ship is
 ## then added again as a plain white shape, see ship_shape.gd.
 
-const FILL := preload("res://assets/shaders/scanned_fill.gdshader")
+const FILL := "res://assets/shaders/scanned_fill.gdshader"
 const HOSTILE := Color(1.0, 0.30, 0.22)
 const HARMLESS := Color(0.30, 0.92, 0.55)
 const HIDDEN_LAYER := 2
@@ -32,7 +32,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	for tint: Color in [HOSTILE, HARMLESS]:
 		var material := ShaderMaterial.new()
-		material.shader = FILL
+		material.shader = load(FILL)
 		material.set_shader_parameter(&"tint", tint)
 		_materials[tint] = material
 

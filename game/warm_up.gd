@@ -1,0 +1,99 @@
+class_name WarmUp
+extends Node3D
+## Draws one of everything that only turns up later, while the screen is still covered.
+## See Game._prepare().
+##
+## The graphics driver gets a shader ready when something is drawn with it for the first
+## time, and the game has to wait for that. Without this it would hang for a moment in the
+## middle of a fight, when the first shield is hit or the first ship explodes.
+##
+## The first time on a computer this takes a few seconds in all. Then the driver keeps what
+## it has made on the disk, so later on it is quick. A shader that is ready also takes a lot
+## of memory, about as much as all the sounds together, so only those that the player needs
+## are kept.
+
+## Shaders of things in space, for the two stations that can see them. If you make
+## something new with a shader of its own, add that here.
+const SHADERS := {
+	Roles.PILOT: [
+		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "paint", "paint_with_lamps",
+		"shield_bubble",
+	],
+	Roles.GUNNER: ["asteroid", "drawn_explosion", "paint", "paint_with_lamps", "scanned_fill"],
+}
+const FOLDER := "res://assets/shaders/%s.gdshader"
+## Where the samples are, seen from the ship: in front of everybody who looks ahead.
+const AHEAD := Vector3(0, 0, -60)
+## Remembers what the driver has already made everything for.
+const DONE_PATH := "user://shaders_ready.txt"
+
+
+## Whether every station has already been drawn once on this computer, the way that things
+## are set up now.
+static func is_done() -> bool:
+	return FileAccess.file_exists(DONE_PATH) and FileAccess.get_file_as_string(DONE_PATH) == _set_up()
+
+
+static func remember() -> void:
+	var file := FileAccess.open(DONE_PATH, FileAccess.WRITE)
+	if file:
+		file.store_string(_set_up())
+
+
+## If any of this changes, the driver has to start over.
+static func _set_up() -> String:
+	var all := [
+		Engine.get_version_info().string, ProjectSettings.get_setting("application/config/version"),
+		RenderingServer.get_video_adapter_name(), RenderingServer.get_video_adapter_api_version(),
+		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(),
+	]
+	for setting: StringName in Settings.QUALITIES[Settings.HIGH]:
+		all.append(Settings.get(setting))
+	return "\n".join(all)
+
+
+func _ready() -> void:
+	position = AHEAD
+
+
+## Draws the station that is open, with samples in front of it if it can see them.
+func draw_for(role: int) -> void:
+	var tree := get_tree()
+	for sample in get_children():
+		sample.queue_free()
+	if SHADERS.has(role):
+		for shader: String in SHADERS[role]:
+			var material := ShaderMaterial.new()
+			material.shader = load(FOLDER % shader)
+			_add(QuadMesh.new(), material)
+		_add(Game.current.ship.visuals.muzzle_flash.mesh)
+		_add_many(Game.current.bolts.multimesh.mesh)
+		var spark: CPUParticles3D = Effects.SPARK.instantiate()
+		_add_many(spark.mesh)
+		spark.free()
+		# Every shader comes in two versions, with and without a lamp or an explosion nearby.
+		var lamp := OmniLight3D.new()
+		lamp.omni_range = AHEAD.length() * 2.0
+		add_child(lamp)
+		await tree.process_frame
+		lamp.hide()
+	await tree.process_frame
+
+
+func _add(mesh: Mesh, material: Material = null) -> void:
+	var sample := MeshInstance3D.new()
+	sample.mesh = mesh
+	sample.material_override = material
+	add_child(sample)
+
+
+## For things that are drawn many at a time, which takes another version of the shader.
+func _add_many(mesh: Mesh) -> void:
+	var sample := MultiMeshInstance3D.new()
+	sample.multimesh = MultiMesh.new()
+	sample.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	sample.multimesh.use_colors = true
+	sample.multimesh.mesh = mesh
+	sample.multimesh.instance_count = 1
+	sample.multimesh.set_instance_transform(0, Transform3D.IDENTITY)
+	add_child(sample)

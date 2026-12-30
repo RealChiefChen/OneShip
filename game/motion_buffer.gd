@@ -5,7 +5,7 @@ extends RefCounted
 
 const KEEP := 8
 ## How long to keep an object moving when updates stop arriving, in seconds.
-const MAX_GUESS := 0.15
+const MAX_GUESS := 0.4
 
 var _times: Array[float] = []
 var _positions: Array[Vector3] = []

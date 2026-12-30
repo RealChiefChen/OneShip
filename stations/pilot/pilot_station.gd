@@ -4,13 +4,16 @@ extends Station
 ## The stick stays where the mouse leaves it, and the ship keeps turning until
 ## the stick is back in the middle.
 
-const SEND_INTERVAL := 1.0 / 30.0
 const THROTTLE_SPEED := 0.75
 ## How far the stick moves for each pixel of mouse movement.
 const STICK_SPEED := 0.0022
 ## The part around the middle where the stick does nothing.
 const DEAD_ZONE := 0.07
 const CHASE_POSITION := Vector3(0, 9.0, 33.0)
+## How far shadows are sharp, in meters: in the cockpit and on the gun in front of it, and on
+## the whole ship when it is seen from outside.
+const COCKPIT_SHADOWS := 6.0
+const OUTSIDE_SHADOWS := 60.0
 ## How far the view leans into a full turn, in radians. Only for show.
 const LEAN := 0.15
 
@@ -25,7 +28,7 @@ var boosting := false
 var braking := false
 var firing := false
 
-var _send_timer := 0.0
+var _controls := ControlSender.new()
 var _outside := false
 var _stop_at_zero := false
 var _chase_basis := Basis.IDENTITY
@@ -34,7 +37,21 @@ var _lean := 0.0
 
 func setup() -> void:
 	throttle = ship.helm.throttle
+	Settings.changed.connect(_follow_settings)
+	_follow_settings()
+	_show_outside(false)
+
+
+func _follow_settings() -> void:
+	camera.fov = Settings.fov
+
+
+func _show_outside(outside: bool) -> void:
+	_outside = outside
 	_chase_basis = ship.global_basis
+	$Camera/Cockpit.set_shown(not outside)
+	%Systems.visible = outside
+	Game.current.universe.sun.sharp_until = OUTSIDE_SHADOWS if outside else COCKPIT_SHADOWS
 
 
 func keys() -> Array:
@@ -50,8 +67,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"center_stick"):
 		stick = Vector2.ZERO
 	elif event.is_action_pressed(&"camera_toggle"):
-		_outside = not _outside
-		_chase_basis = ship.global_basis
+		_show_outside(not _outside)
 
 
 func update(delta: float, active: bool) -> void:
@@ -64,15 +80,15 @@ func update(delta: float, active: bool) -> void:
 		boosting = false
 		braking = false
 		firing = false
-	_send_timer -= delta
-	if _send_timer <= 0.0:
-		_send_timer = SEND_INTERVAL
+	if _controls.is_due([turn, throttle, boosting, braking, firing], delta):
 		ship.helm.steer(turn, throttle, boosting, braking)
 		ship.minigun.hold_trigger(firing)
 	if ship.minigun.firing:
 		_shake = maxf(_shake, 0.1)
 	_place_camera(delta)
-	_update_panel()
+	var cockpit: Cockpit = $Camera/Cockpit
+	cockpit.turn = turn
+	cockpit.throttle = throttle
 
 
 func _read_controls(delta: float) -> void:
@@ -115,11 +131,9 @@ func _place_camera(delta: float) -> void:
 
 
 ## The cockpit has dials for all of this, so the plain panel is only for the outside view.
-func _update_panel() -> void:
-	$Camera/Cockpit.visible = not _outside
-	$Camera/Cockpit.turn = turn
-	$Camera/Cockpit.throttle = throttle
-	%Systems.visible = _outside
+func read_instruments() -> void:
+	if not _outside:
+		return
 	%HelmPower.value = ship.power.level(Roles.PILOT) * 100.0
 	for i in 2:
 		var meter: Meter = [%PortHeat, %StarboardHeat][i]

@@ -12,8 +12,30 @@ const GRID := Color(1.0, 0.55, 0.47)
 @export var camera: Camera3D
 
 
+func _ready() -> void:
+	Layer.add_to(self, _draw_grid, true)
+
+
 func _process(_delta: float) -> void:
 	queue_redraw()
+
+
+## Everything that stays where it is.
+func _draw_grid(layer: Layer) -> void:
+	var middle := size / 2.0
+	var radius := minf(size.x, size.y) / 2.0 - 13.0
+	var font := get_theme_default_font()
+	var ink := Ink.new()
+	for i in range(1, 5):
+		ink.arc(middle, radius * i / 4.0, 0.0, TAU, 64, Color(GRID, 0.45 if i == 4 else 0.16))
+	for i in 12:
+		var out := Vector2.from_angle(i * PI / 6.0)
+		ink.line(middle + out * radius * (0.94 if i % 3 else 0.12), middle + out * radius, Color(GRID, 0.30 if i % 3 else 0.16))
+	ink.shape(PackedVector2Array([middle + Vector2(0, -9), middle + Vector2(6, 7), middle + Vector2(-6, 7)]), Color(0.92, 0.97, 1.0))
+	ink.put_on(layer)
+	layer.draw_string(font, middle + Vector2(5, 13 - radius), "Ahead", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(GRID, 0.8))
+	layer.draw_string(font, Vector2(4, size.y - 5), "Edge: 1 km", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Console.FAINT)
+	layer.draw_string(font, Vector2(0, size.y - 5), "Scanned only", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 4, 12, Console.FAINT)
 
 
 func _draw() -> void:
@@ -23,16 +45,6 @@ func _draw() -> void:
 	var ship := game.ship
 	var middle := size / 2.0
 	var radius := minf(size.x, size.y) / 2.0 - 13.0
-	var font := get_theme_default_font()
-
-	for i in range(1, 5):
-		draw_arc(middle, radius * i / 4.0, 0.0, TAU, 64, Color(GRID, 0.45 if i == 4 else 0.16), 1.0, true)
-	for i in 12:
-		var out := Vector2.from_angle(i * PI / 6.0)
-		draw_line(middle + out * radius * (0.94 if i % 3 else 0.12), middle + out * radius, Color(GRID, 0.30 if i % 3 else 0.16), 1.0, true)
-	draw_string(font, middle + Vector2(5, 13 - radius), "Ahead", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(GRID, 0.8))
-	draw_string(font, Vector2(4, size.y - 5), "Edge: 1 km", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Console.FAINT)
-	draw_string(font, Vector2(0, size.y - 5), "Scanned only", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 4, 12, Console.FAINT)
 
 	var into_ship := ship.global_transform.affine_inverse()
 	var aim := ship.global_basis.inverse() * ship.weapons.aim
@@ -43,7 +55,6 @@ func _draw() -> void:
 		wedge.append(middle + Vector2.from_angle(facing - half + half * 2.0 * i / 8.0) * radius)
 	draw_colored_polygon(wedge, Color(0.95, 0.98, 1.0, 0.13))
 	draw_line(middle, middle + Vector2.from_angle(facing) * radius, Color(0.95, 0.98, 1.0, 0.65), 1.0, true)
-	draw_colored_polygon(PackedVector2Array([middle + Vector2(0, -9), middle + Vector2(6, 7), middle + Vector2(-6, 7)]), Color(0.92, 0.97, 1.0))
 
 	for contact in game.hostiles():
 		if not ship.sensors.on_tracker(contact):
@@ -55,6 +66,6 @@ func _draw() -> void:
 		var foot := middle + flat.limit_length(1.0) * radius
 		var tip := foot - Vector2(0, clampf(local.y, -0.35, 0.35) * radius)
 		draw_line(foot, tip, Color(tint, 0.7), 1.0, true)
-		draw_circle(foot, 2.5 if beyond else 4.0, Color(tint, 0.5 if beyond else 1.0), true, -1.0, true)
+		Console.dot(self, foot, 2.5 if beyond else 4.0, Color(tint, 0.5 if beyond else 1.0))
 		if ship.sensors.fire_targets.has(contact.id):
 			draw_arc(foot, 9.0, 0.0, TAU, 24, tint, 1.5, true)

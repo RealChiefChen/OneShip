@@ -19,6 +19,8 @@ extends Node3D
 const ASTEROID := preload("res://world/asteroid.tscn")
 ## The fog drawn over everything far away. See space_fog.gdshader.
 const FOG: ShaderMaterial = preload("res://world/space_fog_material.tres")
+const BLURRY_FOG := "res://assets/shaders/space_fog.gdshader"
+const SIMPLE_FOG := "res://assets/shaders/space_fog_simple.gdshader"
 
 ## Fog and sunlight colors. They blend into each other on the way through space.
 const PALETTES: Array[Dictionary] = [
@@ -45,6 +47,9 @@ const STATION_CHANCE := 0.7
 const PODS := 4
 const POD_FIELD := 4
 
+## Nothing that is farther away than this can be seen through the fog, not even the far end
+## of a space station, which is 500 m long. So nobody has to move it.
+const SIGHT := 2550.0
 ## Asteroids are built when they are this close to the ship, in meters, and taken
 ## down again when they are this far. The fog hides everything from 2000 m on.
 const BUILD_WITHIN := 2100.0
@@ -73,13 +78,16 @@ var origin := Place.new()
 ## for players who join late.
 var broken := {}
 
-## Asteroids that are built: cell -> a node with all of them, or null if it is empty.
+## Asteroids that are built: cell -> a Block with all of them, or null if it is empty.
 var _blocks := {}
+var _rock_balls := PackedVector4Array()
 var _to_build: Array[Vector3i] = []
 var _looked_from: Place
-## Gates and stations that have been worked out: region -> sites.
+## Gates, stations and supply pods that have been worked out: region or field -> sites.
 var _regions := {}
+var _fields := {}
 var _painted_at: Place
+var _clouds_at: Place
 ## The colors that the background has now. See _paint().
 var _background: Array[Color] = []
 
@@ -91,7 +99,7 @@ var _taken := {}
 var _site_timer := 0.0
 
 @onready var _environment: WorldEnvironment = $WorldEnvironment
-@onready var _sun: DirectionalLight3D = $Sun
+@onready var sun: Sun = $Sun
 
 
 ## Something that stands at a fixed place in the world.
@@ -106,11 +114,27 @@ class Site:
 	var extra := {}
 
 
+## The asteroids of a cubic kilometer.
+class Block:
+	extends Node3D
+	## A ball around each loose rock and each cluster: its middle in here -> its radius.
+	var balls := {}
+
+
 func _ready() -> void:
+	Settings.changed.connect(_follow_settings)
+	_follow_settings()
+
+
+func _follow_settings() -> void:
+	var blur := Settings.fog > Settings.LOW
+	var fog := FOG
+	fog.shader = load(BLURRY_FOG if blur else SIMPLE_FOG)
+	fog.set_shader_parameter(&"points", 36 if Settings.fog == Settings.HIGH else 18)
 	# Godot 4.4's Compatibility renderer cannot do glow and the fog's blur at once.
-	var old := Engine.get_version_info().hex as int < 0x040500
-	if old and RenderingServer.get_current_rendering_method() == "gl_compatibility":
-		_environment.environment.glow_enabled = false
+	var old := Engine.get_version_info().hex as int < 0x040500 and Settings.is_compatibility()
+	_environment.environment.glow_enabled = Settings.glow and not (old and blur)
+	_environment.environment.tonemap_exposure = Settings.brightness
 
 
 func _process(_delta: float) -> void:
@@ -124,7 +148,8 @@ func _process(_delta: float) -> void:
 		_build(_to_build.pop_back())
 	if _painted_at.to(here).length() > 400.0:
 		_paint(here)
-	_move_clouds(here)
+	if _clouds_at.to(here).length() > 3.0:  # less than that is impossible to see
+		_move_clouds(here)
 
 
 # ------------------------------------------------------------ finding the way
@@ -152,6 +177,7 @@ func recenter(around: Vector3) -> Vector3:
 		return Vector3.ZERO
 	var by := (around / STEP).round() * STEP
 	origin = origin.moved(by)
+	_rock_balls.clear()
 	for cell: Vector3i in _blocks:
 		if _blocks[cell]:
 			_blocks[cell].position = to_scene(Place.new(cell))
@@ -251,6 +277,8 @@ func gate_beyond(region: Vector3i) -> Site:
 
 
 func _pods_of(field: Vector3i) -> Array:
+	if _fields.has(field):
+		return _fields[field]
 	var pods := []
 	var dice := _dice(POD, field)
 	for i in PODS:
@@ -260,6 +288,9 @@ func _pods_of(field: Vector3i) -> Array:
 		pod.place = Place.new(field * POD_FIELD, Vector3(dice.randf(), dice.randf(), dice.randf()) * POD_FIELD * Place.KILOMETER)
 		pod.extra = {"contents": dice.randi_range(0, 2)}
 		pods.append(pod)
+	if _fields.size() > 100:
+		_fields.clear()
+	_fields[field] = pods
 	return pods
 
 
@@ -365,8 +396,8 @@ func take(contact: Contact) -> void:
 # ------------------------------------------------------------------- asteroids
 
 ## Everything about the asteroids of one cubic kilometer, as [number, position in it,
-## radius, a number for how it looks]. The ones that would be in the way of a gate or
-## a station are left out.
+## radius, a number for how it looks, the middle of its cluster]. The ones that would be in
+## the way of a gate or a station are left out.
 func rocks_in(cell: Vector3i) -> Array:
 	var middle := Place.new(cell, Vector3.ONE * 500.0)
 	var crowded := smoothstep(0.35, 0.75, _drift(CROWDED, middle, 7))
@@ -374,12 +405,12 @@ func rocks_in(cell: Vector3i) -> Array:
 	var rocks := []
 	for i in dice.randi_range(0, roundi(lerpf(LOOSE_ROCKS.x, LOOSE_ROCKS.y, crowded))):
 		var at := Vector3(dice.randf(), dice.randf(), dice.randf()) * Place.KILOMETER
-		rocks.append([rocks.size(), at, pow(dice.randf(), 1.6) * 60.0 + 8.0, dice.randi()])
+		rocks.append([rocks.size(), at, pow(dice.randf(), 1.6) * 60.0 + 8.0, dice.randi(), at])
 	if dice.randf() < lerpf(CLUSTER_CHANCE.x, CLUSTER_CHANCE.y, crowded):
 		var center := Vector3(dice.randf(), dice.randf(), dice.randf()) * Place.KILOMETER
 		for i in dice.randi_range(CLUSTER_ROCKS.x, CLUSTER_ROCKS.y):
 			var direction := Vector3(dice.randfn(), dice.randfn() * 0.55, dice.randfn()).normalized()
-			rocks.append([rocks.size(), center + direction * dice.randf() * CLUSTER_SIZE, pow(dice.randf(), 2.2) * 34.0 + 5.0, dice.randi()])
+			rocks.append([rocks.size(), center + direction * dice.randf() * CLUSTER_SIZE, pow(dice.randf(), 2.2) * 34.0 + 5.0, dice.randi(), center])
 	if rocks.is_empty():
 		return rocks
 	var near := _sites_around(middle, 2).filter(func(site: Site) -> bool: return middle.to(site.place).length() < 2600.0)
@@ -442,6 +473,7 @@ func go_to(place: Place) -> void:
 		if block:
 			block.queue_free()
 	_blocks.clear()
+	_rock_balls.clear()
 	_standing.clear()
 	_site_timer = 0.0
 	origin = Place.new(place.cell, (place.inside / STEP).round() * STEP)
@@ -460,6 +492,7 @@ func _look_around(here: Place) -> void:
 			if _blocks[cell]:
 				_blocks[cell].queue_free()
 			_blocks.erase(cell)
+			_rock_balls.clear()
 	_to_build.clear()
 	var found := []
 	var reach := ceili(BUILD_WITHIN / Place.KILOMETER)
@@ -485,21 +518,36 @@ func _gap(corner: Vector3) -> float:
 
 func _build(cell: Vector3i) -> void:
 	var gone: PackedInt32Array = broken.get(cell, PackedInt32Array())
-	var block: Node3D = null
+	var block: Block = null
 	for rock: Array in rocks_in(cell):
 		if gone.has(rock[0]):
 			continue
 		if block == null:
-			block = Node3D.new()
+			block = Block.new()
 			block.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 			block.position = to_scene(Place.new(cell))
 		var asteroid: Asteroid = ASTEROID.instantiate()
 		asteroid.setup(cell, rock[0], rock[2], rock[3])
 		asteroid.position = rock[1]
 		block.add_child(asteroid)
+		var reach: float = rock[1].distance_to(rock[4]) + rock[2] * Asteroid.BUMP
+		block.balls[rock[4]] = maxf(block.balls.get(rock[4], 0.0), reach)
 	if block:
 		add_child(block)
+		_rock_balls.clear()
 	_blocks[cell] = block
+
+
+## A ball around each rock that is built, as its middle and its radius. All the rocks of
+## a cluster have one together. The fog needs this, see SpaceFog.
+func rock_balls() -> PackedVector4Array:
+	if _rock_balls.is_empty():
+		for block: Block in _blocks.values():
+			if block:
+				for middle: Vector3 in block.balls:
+					var at := block.position + middle
+					_rock_balls.append(Vector4(at.x, at.y, at.z, block.balls[middle]))
+	return _rock_balls.duplicate()
 
 
 # --------------------------------------------------------------- fog and light
@@ -516,8 +564,8 @@ func _paint(here: Place) -> void:
 	to_sun.y = lerpf(0.35, 0.65, _drift(SUN_HEIGHT, here, 6000))
 	to_sun = to_sun.normalized()
 	var sunlight: Color = one.sun.lerp(other.sun, share)
-	_sun.basis = Basis.looking_at(-to_sun)
-	_sun.light_color = sunlight
+	sun.basis = Basis.looking_at(-to_sun)
+	sun.light_color = sunlight
 
 	var colors: Array[Color] = [one.near.lerp(other.near, share), one.far.lerp(other.far, share), sunlight]
 	_mix(FOG, colors, to_sun)
@@ -543,5 +591,6 @@ func _mix(material: ShaderMaterial, colors: Array[Color], to_sun: Vector3) -> vo
 ## The clouds change slowly on the way. Their pattern starts over every 512 steps of
 ## 24 kilometers.
 func _move_clouds(here: Place) -> void:
+	_clouds_at = here
 	var steps := Vector3(posmod(here.cell.x, 512 * 24), posmod(here.cell.y, 512 * 24), posmod(here.cell.z, 512 * 24)) + here.inside / Place.KILOMETER
 	FOG.set_shader_parameter(&"offset", steps / 24.0)

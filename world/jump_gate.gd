@@ -9,8 +9,12 @@ const RADIUS := 62.0
 ## Where a ship comes out, this far in front of the ring.
 const EXIT := 160.0
 
+## The same for every gate, so it is only made once.
+static var _paint: ShaderMaterial
+
 @onready var contact: Contact = $Contact
 @onready var _vortex: MeshInstance3D = $Vortex
+@onready var _model: Node3D = $Model
 
 
 func _ready() -> void:
@@ -19,10 +23,17 @@ func _ready() -> void:
 	var kilometers := universe.place_of(global_position).to(other.place).length() / Place.KILOMETER
 	contact.display_name = "Jump gate %s" % contact.setup.name
 	contact.description = "Fly into the ring to come out of gate %s, %d km away." % [other.extra.name, roundi(kilometers)]
+	for part: MeshInstance3D in $Model.find_children("*", "MeshInstance3D"):
+		if not _paint:
+			_paint = Paint.with_lamps(part.mesh.surface_get_material(0), [$Light])
+		part.material_override = _paint
+		part.layers = Paint.LAMPS_LAYER
 
 
 func _process(delta: float) -> void:
-	$Model.rotate_z(delta * 0.05)
+	if contact.distance_to_ship() > Universe.SIGHT:
+		return
+	_model.rotate_z(delta * 0.05)
 	var mission := Game.current.mission
 	var charge := mission.charge if mission.gate_id == contact.id else 0.0
 	_vortex.set_instance_shader_parameter(&"power", 0.25 + 0.75 * charge)

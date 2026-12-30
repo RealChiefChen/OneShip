@@ -26,6 +26,8 @@ enum Tactic {
 
 const BOLT_SPEED := 260.0
 const FEELER_LENGTH := 80.0
+## They look for asteroids this often, in physics steps, and not all at once.
+const FEEL_EVERY := 4
 const ASTEROIDS := 4  # physics layer 3
 
 var health := 0.0
@@ -36,12 +38,16 @@ var _orbit_axis := Vector3.UP
 var _shots_left := 0
 var _shot_timer := 0.0
 var _torpedo_timer := 0.0
+var _feeler := PhysicsRayQueryParameters3D.new()
+## Points away from the asteroid ahead. Zero if there is none.
+var _away := Vector3.ZERO
 
 @onready var contact: Contact = $Contact
 
 
 func _ready() -> void:
 	health = max_health
+	_feeler.collision_mask = ASTEROIDS
 	set_physics_process(multiplayer.is_server())
 	_shot_timer = randf_range(0.5, reload_time)
 	_torpedo_timer = randf_range(2.0, 5.0)
@@ -99,12 +105,12 @@ func _choose_heading(to_ship: Vector3) -> Vector3:
 
 
 func _avoid_asteroids(heading: Vector3) -> Vector3:
-	var query := PhysicsRayQueryParameters3D.create(global_position, global_position - global_basis.z * FEELER_LENGTH, ASTEROIDS)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit.is_empty():
-		return heading
-	var normal: Vector3 = hit.normal
-	return (heading + normal * 2.0).normalized()
+	if (Engine.get_physics_frames() + contact.id) % FEEL_EVERY == 0:
+		_feeler.from = global_position
+		_feeler.to = global_position - global_basis.z * FEELER_LENGTH
+		var hit := get_world_3d().direct_space_state.intersect_ray(_feeler)
+		_away = hit.get("normal", Vector3.ZERO)
+	return heading if _away == Vector3.ZERO else (heading + _away * 2.0).normalized()
 
 
 func _turn_towards(heading: Vector3, delta: float) -> void:

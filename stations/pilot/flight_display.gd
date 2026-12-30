@@ -15,14 +15,21 @@ const STICK_RADIUS := 46.0
 const LEFT := -134.0
 const RIGHT := 134.0
 const TOP := -118.0
+## Pixels from the middle for something 45 degrees off, with a field of view of 72 degrees.
+const FOCAL := 495.5
 
 ## How hard the engines press the pilot into the seat, in g.
 var _load := 0.0
 var _last_velocity := Vector3.ZERO
-## Pixels from the middle for something 45 degrees off.
-var _focal := 495.0
+## What has been written this time, by font size.
+var _letters := {}
 
 @onready var _station: Control = owner
+@onready var _frame := Layer.add_to(self, _draw_frame, true)
+
+
+func _ready() -> void:
+	Settings.changed.connect(_frame.queue_redraw)
 
 
 func _process(delta: float) -> void:
@@ -31,15 +38,36 @@ func _process(delta: float) -> void:
 		var pull := velocity.distance_to(_last_velocity) / delta / 9.81
 		_load = lerpf(_load, minf(pull, 12.0), 1.0 - exp(-4.0 * delta))
 	_last_velocity = velocity
+	_frame.visible = _is_on()
 	queue_redraw()
 
 
+func _is_on() -> bool:
+	return Game.current != null and not Game.current.ship.destroyed and _station.has_power()
+
+
+## With a wider field of view the glass looks smaller, and so does everything on it.
+func _scale() -> Vector2:
+	return Vector2.ONE * size.y / 2.0 / tan(deg_to_rad(_station.camera.fov) / 2.0) / FOCAL
+
+
+## The parts that never move.
+func _draw_frame(layer: Layer) -> void:
+	var ink := Ink.new()
+	ink.arc(Vector2.ZERO, STICK_RADIUS, 0.0, TAU, 64, Color(INK, 0.24))
+	ink.path(PackedVector2Array([Vector2(-5, TOP + 29), Vector2(0, TOP + 22), Vector2(5, TOP + 29)]), INK, 1.5)
+	for x: float in [LEFT, RIGHT - 38.0]:
+		ink.rect(Rect2(x, -11, 38, 22), Color(0.0, 0.05, 0.03, 0.45))
+		ink.frame(Rect2(x, -11, 38, 22), INK, 1.5)
+	layer.draw_set_transform(size / 2.0, 0.0, _scale())
+	ink.put_on(layer)
+
+
 func _draw() -> void:
-	if Game.current == null or Game.current.ship.destroyed or not _station.has_power():
+	if not _is_on():
 		return
 	var ship := Game.current.ship
-	draw_set_transform(size / 2.0, 0.0, Vector2.ONE * size.y / 720.0)
-	_focal = 360.0 / tan(deg_to_rad(_station.camera.fov) / 2.0)
+	draw_set_transform(size / 2.0, 0.0, _scale())
 	var view: Basis = _station.camera.global_basis.orthonormalized()
 
 	_draw_ladder(view)
@@ -50,6 +78,12 @@ func _draw() -> void:
 	_draw_gun(ship)
 	_draw_notes(ship)
 	_draw_charge()
+	# The letters come last, sorted by size, because that is a lot less work for the
+	# graphics card than going back and forth between lines and letters.
+	for font_size: int in _letters:
+		for letter: Array in _letters[font_size]:
+			draw_string(get_theme_default_font(), letter[0], letter[1], letter[2], 160.0, font_size, letter[3])
+	_letters.clear()
 
 
 # ------------------------------------------------------------------- parts
@@ -64,7 +98,7 @@ func _draw_ladder(view: Basis) -> void:
 	var pitch := rad_to_deg(asin(clampf(-view.z.y, -1.0, 1.0)))
 	for step in range(ceili((pitch - 14.0) / 10.0), floori((pitch + 14.0) / 10.0) + 1):
 		var degrees := step * 10
-		var offset := tan(deg_to_rad(degrees - pitch)) * _focal
+		var offset := tan(deg_to_rad(degrees - pitch)) * FOCAL
 		var ink := 0.62 * clampf((86.0 - absf(offset)) / 20.0, 0.0, 1.0)
 		if absi(degrees) > 80 or ink <= 0.0:
 			continue
@@ -92,7 +126,6 @@ func _draw_compass(ship: PlayerShip, view: Basis) -> void:
 		draw_line(Vector2(x, TOP + 20), Vector2(x, TOP + (12 if tall else 16)), Color(INK, ink), 1.5)
 		if tall:
 			_write("%02d" % roundi(posmod(step * 5, 360) / 10.0), Vector2(x, TOP + 9), 12, HORIZONTAL_ALIGNMENT_CENTER, ink)
-	draw_polyline(PackedVector2Array([Vector2(-5, TOP + 29), Vector2(0, TOP + 22), Vector2(5, TOP + 29)]), INK, 1.5, true)
 	for id in ship.sensors.nav_targets:
 		var target := Game.current.contact(id)
 		if target == null:
@@ -100,7 +133,8 @@ func _draw_compass(ship: PlayerShip, view: Basis) -> void:
 		var way := ship.global_position.direction_to(target.screen_position())
 		var aside := wrapf(rad_to_deg(atan2(way.x, -way.z)) - heading, -180.0, 180.0)
 		var x := clampf(aside * spacing, -98.0, 98.0)
-		draw_colored_polygon(PackedVector2Array([Vector2(x, TOP + 21), Vector2(x + 5, TOP + 14), Vector2(x, TOP + 7), Vector2(x - 5, TOP + 14)]), TargetMarkers.NAV)
+		Console.triangle(self, Vector2(x, TOP + 21), Vector2(x + 5, TOP + 14), Vector2(x - 5, TOP + 14), TargetMarkers.NAV)
+		Console.triangle(self, Vector2(x, TOP + 7), Vector2(x + 5, TOP + 14), Vector2(x - 5, TOP + 14), TargetMarkers.NAV)
 
 
 ## A scale that slides past a box with the exact number in it.
@@ -115,25 +149,22 @@ func _draw_tape(x: float, value: float, spacing: float, every: int, unit: String
 		draw_line(Vector2(x - side * 30.0, y), Vector2(x - side * 23.0, y), Color(INK, ink), 1.5)
 		_write(str(step * every), Vector2(x - side * 20.0, y + 4), 11, HORIZONTAL_ALIGNMENT_LEFT if side > 0 else HORIZONTAL_ALIGNMENT_RIGHT, ink)
 	var from := x if side < 0 else x - 38.0
-	draw_rect(Rect2(from, -11, 38, 22), Color(0.0, 0.05, 0.03, 0.45))
-	draw_rect(Rect2(from, -11, 38, 22), INK, false, 1.5)
 	_write(str(roundi(value)), Vector2(from + 19.0, 6), 17, HORIZONTAL_ALIGNMENT_CENTER)
 	_write(unit, Vector2(from + 19.0, TOP + 52), 11, HORIZONTAL_ALIGNMENT_CENTER, 0.75)
 
 
 func _draw_stick() -> void:
-	draw_arc(Vector2.ZERO, STICK_RADIUS, 0.0, TAU, 64, Color(INK, 0.24), 1.0, true)
 	var hand: Vector2 = _station.hand * STICK_RADIUS
 	if hand.length() > STICK_RADIUS * 0.03:
 		var out := hand.normalized()
 		if hand.length() > 14.0:
 			draw_line(out * 12.0, hand - out * 4.0, Color(INK, 0.55), 1.5, true)
-		draw_circle(hand, 4.0, INK, false, 2.0, true)
+		draw_arc(hand, 4.0, 0.0, TAU, 17, INK, 2.0, true)
 
 
 func _draw_gun(ship: PlayerShip) -> void:
 	var ink := 1.0 if not ship.minigun.firing or fmod(Time.get_ticks_msec() / 1000.0, 0.16) < 0.08 else 0.45
-	draw_circle(Vector2.ZERO, 1.4, Color(INK, ink))
+	Console.dot(self, Vector2.ZERO, 1.2, Color(INK, ink))
 	for way: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		draw_line(way * 5.0, way * 11.0, Color(INK, ink), 1.5)
 	if ship.minigun.on_target():
@@ -171,4 +202,6 @@ func _write(text: String, at: Vector2, font_size: int, side: HorizontalAlignment
 		from.x -= 80.0
 	elif side == HORIZONTAL_ALIGNMENT_RIGHT:
 		from.x -= 160.0
-	draw_string(get_theme_default_font(), from, text, side, 160.0, font_size, Color(tint, ink))
+	if not _letters.has(font_size):
+		_letters[font_size] = []
+	_letters[font_size].append([from, text, side, Color(tint, ink)])

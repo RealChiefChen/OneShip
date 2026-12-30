@@ -30,6 +30,12 @@ func on_arrival() -> void:
 	pass
 
 
+## Host only: a space station has the ship. It repairs everything and nothing has to cool
+## down or load any more.
+func on_docked() -> void:
+	pass
+
+
 ## True if the RPC being handled came from the player who holds this station, and
 ## the station is not switched off.
 func from_station(role: int) -> bool:

@@ -94,7 +94,9 @@ still. There is no top speed, so start braking early. Shots keep the ship's spee
 through the barrier, at any speed, and the station takes over and brings the ship in.
 Everyone sees the station from outside until somebody in the crew presses a key. Then it
 lets the ship go again. Nothing can hurt the ship in there, and enemies that wait outside
-give up after a while.
+give up after a while. The station repairs everything: hull, engines, shields, breakers and
+the reactor. Nothing has to cool down or load any more either. Torpedoes still come from
+supply pods, and the hyperdrive keeps the charge that it has.
 
 **Jump gates:** fly into the ring and you come out of another gate, hundreds or thousands
 of kilometers away. That one always leads back.

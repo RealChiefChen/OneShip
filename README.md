@@ -320,8 +320,10 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   each instrument is drawn in one go, and `ui/console/solid.gd` does the same for what is solid,
   so that each plate is. What never changes goes on a layer of its own, see
   `ui/console/layer.gd`.
-- **A cluster of asteroids is a lot of work to build.** So it is spread over many frames while
-  the cluster is still hidden in the fog, see `build()` in `world/asteroid_cluster.gd`.
+- **A cluster of asteroids is a lot of work to build.** So it is spread over several frames while
+  the cluster is still hidden in the fog, see `build()` in `world/asteroid_cluster.gd`. Large
+  asteroids are as solid as they look, bump by bump. There are only five models, and all that
+  have the same one share that shape.
 - **Nobody can read a number 144 times a second.** What a station shows on its
   instruments belongs in `read_instruments()`, which runs as often as the settings say.
   Only what has to move smoothly belongs in `update()`.

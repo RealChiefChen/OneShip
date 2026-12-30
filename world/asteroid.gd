@@ -24,8 +24,9 @@ const BREAKABLE_RADIUS := 11.0
 ## number, because it does not turn these: they have to be where the shape is.
 const EXACT_RADIUS := 25.0
 
-## The corners of each of the MESHES. Reading them takes a moment, so that is only done once.
-static var _corners := {}
+## The exact shape of each of the MESHES. Making one takes a moment, so all asteroids that look the
+## same share it.
+static var _shapes := {}
 
 ## The cubic kilometer it belongs to, and its number there. The same for every player.
 var cell := Vector3i.ZERO
@@ -57,9 +58,8 @@ func setup(new_cell: Vector3i, new_number: int, new_radius: float, look: int, so
 		$Shape.free()
 		process_mode = Node.PROCESS_MODE_DISABLED
 	elif is_large():
-		var shape := ConcavePolygonShape3D.new()
-		shape.set_faces(mesh.transform * _corners_of(mesh.mesh))
-		$Shape.shape = shape
+		$Shape.shape = _shape_of(mesh.mesh)
+		$Shape.transform = mesh.transform
 	else:
 		var shape := SphereShape3D.new()
 		shape.radius = radius * 1.06
@@ -70,10 +70,10 @@ func is_large() -> bool:
 	return radius > EXACT_RADIUS
 
 
-static func _corners_of(mesh: Mesh) -> PackedVector3Array:
-	if not _corners.has(mesh):
-		_corners[mesh] = mesh.get_faces()
-	return _corners[mesh]
+static func _shape_of(mesh: Mesh) -> ConcavePolygonShape3D:
+	if not _shapes.has(mesh):
+		_shapes[mesh] = mesh.create_trimesh_shape()
+	return _shapes[mesh]
 
 
 ## Everyone: turns a large one to where it is at this time of the mission. Those in a cluster turn

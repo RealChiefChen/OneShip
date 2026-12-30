@@ -214,16 +214,6 @@ func on_arrival() -> void:
 	heat = minf(heat, 40.0)
 
 
-func on_docked() -> void:
-	heat = 0.0
-	if scrammed:
-		scrammed = false
-		output = 100
-	restart_code = ""
-	strain.fill(0.0)
-	codes.fill("")
-
-
 func _new_code(length: int) -> String:
 	var code := ""
 	for i in length:

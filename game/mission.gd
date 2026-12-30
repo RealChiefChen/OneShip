@@ -223,7 +223,6 @@ func _look_for_stations(delta: float) -> void:
 			dock_id = contact.id
 			visits += 1
 			ship.helm.hand_over()
-			ship.service()
 			_go_on_to(Phase.DOCKING)
 			return
 
@@ -255,7 +254,6 @@ func _stay_in_station(delta: float) -> void:
 ## Somebody in the crew pressed a key.
 func undock() -> void:
 	if phase == Phase.DOCKED and clock >= SHORTEST_STAY:
-		Game.current.ship.service()  # the reactor may have become hot in the meantime
 		_go_on_to(Phase.LEAVING)
 
 

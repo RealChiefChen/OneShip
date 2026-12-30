@@ -132,13 +132,6 @@ func on_arrival() -> void:
 		online[engine] = 1
 
 
-func on_docked() -> void:
-	heat.fill(0.0)
-	condition.fill(100.0)
-	online.fill(1)
-	coolant = 100.0
-
-
 func _flame_out(engine: int) -> void:
 	online[engine] = 0
 	condition[engine] = maxf(0.0, condition[engine] - 12.0)

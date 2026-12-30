@@ -67,10 +67,6 @@ func on_vacated(role: int) -> void:
 		firing = false
 
 
-func on_docked() -> void:
-	_cooldown = 0.0
-
-
 # ------------------------------------------------------------- simulation
 
 func simulate(delta: float) -> void:

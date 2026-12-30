@@ -67,7 +67,7 @@ driver or other graphics settings.
 
 | | Job | Controls |
 |---|---|---|
-| **Pilot** (F1) | Steer, dodge, dock at stations, fly into jump gates, fire the mini gun | Mouse or arrows steer, W/S throttle, A/D roll, left click or F mini gun, Shift boost, Space brake, C outside view |
+| **Pilot** (F1) | Steer, dodge, dock at stations, fly into jump gates, fire the mini gun | Mouse or arrows steer, X or middle click centers the stick, W/S throttle, A/D roll, left click or F mini gun, Shift boost, Space brake, C outside view |
 | **Gunner** (F2) | Aim the turrets and torpedoes, manage the shields | Mouse aims, left click fires, right click or F torpedo, Q switches between the top and bottom turret, Shift zoom, W/A/S/D strengthen one shield, X balance, R raise or lower, Tab frees the cursor for the buttons |
 | **Engineer** (F3) | Weld the hull, cool and restart the engines, charge the hyperdrive | W/S or 1-6 choose, Space weld, hold Q/E to vent an engine, R restart, J hyperdrive, drag the hologram to turn it |
 | **Comms** (F4) | Find stations and gates, scan contacts, mark targets | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner |
@@ -81,8 +81,8 @@ The plate along the top of a station shows who is where and how much power they 
 Click a station there, or press its key, to move to it. The Pilot has the same on a panel
 in the cockpit, overhead, and moves with the keys.
 
-**Steering:** the nose of the ship follows the mouse and stops when the mouse stops. If you
-move the mouse faster than the ship can turn, it catches up as fast as it can.
+**Steering:** the stick stays where you leave it, and the ship keeps turning until
+you move the mouse back or center the stick.
 
 **Flying:** there is no friction in space. The engines push the ship the way its nose
 points, and it keeps going at the same speed, in the same direction, until they push
@@ -94,9 +94,7 @@ still. There is no top speed, so start braking early. Shots keep the ship's spee
 through the barrier, at any speed, and the station takes over and brings the ship in.
 Everyone sees the station from outside until somebody in the crew presses a key. Then it
 lets the ship go again. Nothing can hurt the ship in there, and enemies that wait outside
-give up after a while. The station repairs everything: hull, engines, shields, breakers and
-the reactor. Nothing has to cool down or load any more either. Torpedoes still come from
-supply pods, and the hyperdrive keeps the charge that it has.
+give up after a while.
 
 **Jump gates:** fly into the ring and you come out of another gate, hundreds or thousands
 of kilometers away. That one always leads back.

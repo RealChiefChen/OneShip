@@ -98,10 +98,6 @@ func on_arrival() -> void:
 	_fill(CAPACITY * 0.5)
 
 
-func on_docked() -> void:
-	_fill(CAPACITY)
-
-
 ## Strength above a side's limit flows to the sides that have room.
 func _move_excess() -> void:
 	var excess := 0.0

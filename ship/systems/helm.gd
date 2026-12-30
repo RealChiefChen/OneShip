@@ -4,7 +4,7 @@ extends ShipSystem
 ##
 ## There is no friction in space. The engines push the ship the way its nose points,
 ## and it keeps whatever speed and course it has until they push again. Nothing
-## limits how fast it can get. The ship turns for as long as the stick is held over.
+## limits how fast it can get. The ship turns for as long as the pilot asks for it.
 ## With the helm switched off it drifts, and keeps spinning if it was turning.
 
 ## Meters per second gained each second at full throttle.
@@ -14,7 +14,7 @@ const REVERSE_FACTOR := 0.35
 ## Fastest pitch, yaw and roll, in radians per second.
 const TURN_SPEED := Vector3(0.95, 0.85, 1.4)
 ## Higher is snappier.
-const TURN_RESPONSE := 2.8
+const TURN_RESPONSE := 8.0
 ## Where the pilot's eyes are, seen from the middle of the ship.
 const EYES := Vector3(0, 2.95, -7.7)
 ## Damage per meter-per-second when hitting an asteroid.
@@ -25,7 +25,7 @@ var throttle := 0.0
 var boosting := false
 ## Firing the engines against the way the ship is moving, to stop it.
 var braking := false
-## Stick position: x pitches up, y yaws to port, z rolls to port. Each -1 to 1.
+## How hard to turn: x pitches up, y yaws to port, z rolls to port. Each -1 to 1.
 var turn := Vector3.ZERO
 
 var _boost_wanted := false
@@ -57,6 +57,11 @@ func effort() -> float:
 func acceleration() -> float:
 	var most := ACCELERATION * lerpf(0.35, 1.0, ship.power.level(Roles.PILOT)) * ship.engines.thrust()
 	return most * BOOST_FACTOR if boosting else most
+
+
+## How fast the ship can pitch, yaw and roll right now, in radians per second.
+func turn_speed() -> Vector3:
+	return TURN_SPEED * lerpf(0.45, 1.0, ship.power.level(Roles.PILOT))
 
 
 ## Sends the pilot's controls. Called up to 30 times a second.
@@ -102,6 +107,10 @@ func simulate(delta: float) -> void:
 		_crash(collision)
 
 
+func on_docked() -> void:
+	_crash_cooldown = 0.0
+
+
 ## Host only: nobody is steering any more. Without this the ship would speed up forever.
 func let_go() -> void:
 	turn = Vector3.ZERO
@@ -121,8 +130,7 @@ func hand_over() -> void:
 func _turn_nose(delta: float) -> void:
 	# Stopping a turn takes thrusters as well, so without power it goes on.
 	if has_power():
-		var agility := lerpf(0.45, 1.0, ship.power.level(Roles.PILOT))
-		var wanted_spin := turn * TURN_SPEED * agility
+		var wanted_spin := turn * turn_speed()
 		# With one engine weaker than the other, the ship pulls towards the weak side.
 		wanted_spin.y += ship.engines.imbalance() * 0.12 * effort()
 		_spin = _spin.lerp(wanted_spin, 1.0 - exp(-TURN_RESPONSE * delta))

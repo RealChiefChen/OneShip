@@ -1,14 +1,19 @@
 extends Station
-## The Pilot's screen: the cockpit, with a virtual stick moved by the mouse.
+## The Pilot's screen: the cockpit. The nose of the ship follows the mouse.
 ##
-## The stick stays where the mouse leaves it, and the ship keeps turning until
-## the stick is back in the middle.
+## Every movement of the mouse is an angle that the ship has to turn by. It turns as fast
+## as it can until it has done that, and stops when the mouse stops.
 
 const THROTTLE_SPEED := 0.75
-## How far the stick moves for each pixel of mouse movement.
-const STICK_SPEED := 0.0022
-## The part around the middle where the stick does nothing.
-const DEAD_ZONE := 0.07
+## How far the nose turns for each pixel of mouse movement, in radians.
+const MOUSE_SPEED := 0.0022
+## How quickly the ship catches up with the mouse. Higher is snappier.
+const FOLLOW := 12.0
+## The most that the ship may be behind the mouse, in radians. Without this it would go on
+## turning for a long time after a wild movement.
+const MOST_BEHIND := 0.6
+## How often the turn is worked out, in seconds. The same as the controls are sent.
+const STEP := 1.0 / 30.0
 const CHASE_POSITION := Vector3(0, 9.0, 33.0)
 ## How far shadows are sharp, in meters: in the cockpit and on the gun in front of it, and on
 ## the whole ship when it is seen from outside.
@@ -22,10 +27,6 @@ const OUTSIDE_NEAR := 5.0
 ## How far the view leans into a full turn, in radians. Only for show.
 const LEAN := 0.15
 
-## Where the mouse has pushed the stick. x is right, y is down, each -1 to 1.
-var stick := Vector2.ZERO
-## The same with the arrow keys added, for the head-up display.
-var hand := Vector2.ZERO
 var throttle := 0.0
 ## What is being sent to the ship: pitch up, yaw to port, roll to port.
 var turn := Vector3.ZERO
@@ -34,6 +35,12 @@ var braking := false
 var firing := false
 
 var _controls := ControlSender.new()
+## How far the ship still has to turn to be where the mouse wants it, in radians: x is up,
+## y is to port.
+var _behind := Vector2.ZERO
+## The turn that comes from the mouse, each -1 to 1.
+var _mouse_turn := Vector2.ZERO
+var _since_step := 0.0
 var _outside := false
 var _stop_at_zero := false
 var _chase_basis := Basis.IDENTITY
@@ -55,17 +62,16 @@ func _show_outside(outside: bool) -> void:
 
 
 func keys() -> Array:
-	return [["Mouse / Arrows", "Steer"], ["X", "Center the stick"], ["W S", "Throttle"], ["A D", "Roll"], ["Left click", "Mini gun"], ["Shift", "Boost"], ["Space", "Brake"], ["C", "Outside view"]]
+	return [["Mouse / Arrows", "Steer"], ["W S", "Throttle"], ["A D", "Roll"], ["Left click", "Mini gun"], ["Shift", "Boost"], ["Space", "Brake"], ["C", "Outside view"]]
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_active():
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		stick += event.screen_relative * STICK_SPEED * Settings.mouse_sensitivity
-		stick = stick.limit_length(1.0)
-	elif event.is_action_pressed(&"center_stick"):
-		stick = Vector2.ZERO
+		var moved: Vector2 = -event.screen_relative * MOUSE_SPEED * Settings.mouse_sensitivity
+		_behind += Vector2(-moved.y if Settings.invert_pitch else moved.y, moved.x)
+		_behind = _behind.limit_length(MOST_BEHIND)
 	elif event.is_action_pressed(&"camera_toggle"):
 		_show_outside(not _outside)
 
@@ -75,8 +81,8 @@ func update(delta: float, active: bool) -> void:
 		_read_controls(delta)
 	else:
 		turn = Vector3.ZERO
-		stick = Vector2.ZERO
-		hand = Vector2.ZERO
+		_behind = Vector2.ZERO
+		_mouse_turn = Vector2.ZERO
 		boosting = false
 		braking = false
 		firing = false
@@ -92,16 +98,12 @@ func update(delta: float, active: bool) -> void:
 
 
 func _read_controls(delta: float) -> void:
-	# Gentle near the middle, for fine corrections.
-	var push_out := clampf((stick.length() - DEAD_ZONE) / (1.0 - DEAD_ZONE), 0.0, 1.0)
-	var eased := stick.normalized() * pow(push_out, 1.35)
-	var arrows := Vector2(Input.get_axis(&"yaw_left", &"yaw_right"), Input.get_axis(&"pitch_up", &"pitch_down"))
-	hand = (stick + arrows).limit_length(1.0)
-	var pitch := -eased.y - arrows.y
-	var yaw := -eased.x - arrows.x
+	_follow_mouse(delta)
+	var pitch := Input.get_axis(&"pitch_down", &"pitch_up")
 	if Settings.invert_pitch:
 		pitch = -pitch
-	turn = Vector3(clampf(pitch, -1.0, 1.0), clampf(yaw, -1.0, 1.0), Input.get_axis(&"roll_right", &"roll_left"))
+	var yaw := Input.get_axis(&"yaw_right", &"yaw_left")
+	turn = Vector3(clampf(_mouse_turn.x + pitch, -1.0, 1.0), clampf(_mouse_turn.y + yaw, -1.0, 1.0), Input.get_axis(&"roll_right", &"roll_left"))
 
 	# The throttle catches at zero until the key is pressed again.
 	var push := Input.get_axis(&"throttle_down", &"throttle_up")
@@ -118,6 +120,25 @@ func _read_controls(delta: float) -> void:
 		throttle = 0.0
 	boosting = Input.is_action_pressed(&"boost")
 	firing = Input.is_action_pressed(&"pilot_fire")
+
+
+## Works out how hard to turn, and takes off how far the ship gets with that.
+func _follow_mouse(delta: float) -> void:
+	_since_step += delta
+	if _since_step < STEP:
+		return
+	var fastest := ship.helm.turn_speed()
+	if ship.helm.has_power():
+		var most := Vector2(fastest.x, fastest.y) * _since_step
+		var part := (_behind * (1.0 - exp(-FOLLOW * _since_step))).clamp(-most, most)
+		_mouse_turn = part / most
+		_behind -= part
+		if _behind.length() < 0.0003:
+			_behind = Vector2.ZERO
+	else:
+		_behind = Vector2.ZERO
+		_mouse_turn = Vector2.ZERO
+	_since_step = 0.0
 
 
 func _place_camera(delta: float) -> void:

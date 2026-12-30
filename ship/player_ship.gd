@@ -45,6 +45,12 @@ func simulate(delta: float) -> void:
 				system.simulate(delta)
 
 
+## Host only: a space station repairs everything.
+func service() -> void:
+	for system in systems:
+		system.on_docked()
+
+
 # ------------------------------------------------------------------ damage
 
 ## Which side of the ship a point in space is on.

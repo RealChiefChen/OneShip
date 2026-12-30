@@ -330,7 +330,9 @@ func _way_out() -> Vector3:
 
 ## Turns it so that its mouth points in a direction, and its back is up, more or less.
 func _turn_mouth_to(way: Vector3, speed: float, delta: float) -> void:
-	var up := Vector3.UP if absf(way.y) < 0.95 else global_basis.y
+	var up := Vector3.UP
+	if absf(way.y) > 0.95:  # straight up or down, so go by how it is lying in space right now
+		up = global_basis.y if absf(global_basis.y.dot(way)) < 0.9 else global_basis.z
 	var wanted := Basis.looking_at(way, up).get_rotation_quaternion()
 	var now := global_basis.get_rotation_quaternion()
 	var angle := now.angle_to(wanted)

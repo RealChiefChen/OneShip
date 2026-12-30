@@ -7,8 +7,12 @@ changes to the cockpit here rather than in those two files. Godot picks up the
 result the next time its window gets focus.
 
 It is a fighter jet's cabin: a head-up display on top of the dashboard, a
-multi-function screen on each side, round dials, a keypad, a panel with the crew's
+multi-function screen on each side, three round dials, a keypad, a panel with the crew's
 stations overhead, and a slim canopy that comes to a point like an arrowhead.
+
+Everything in it is about flying. How the shields, the engines and the reactor are doing is
+for the rest of the crew to call out, so there is nothing about that in here. There is no
+horizon either, because there is no up in space.
 
 The pilot's eyes are at the origin, looking along -Z, with +Y up and +X to
 starboard. Most things are placed by the pixel they cover on a 1280 x 720 screen,
@@ -22,7 +26,7 @@ What ends up in the model:
                         and cockpit_halos.gdshader make them blink
   Glass                 the head-up display's glass and reflections in the canopy
   Dials, Screens,       drawn by the shaders of the same name, with readings from
-  Plates, Ball          stations/pilot/cockpit.gd
+  Plates                stations/pilot/cockpit.gd
   ThrottleLever, Stick  moved by cockpit.gd
 """
 import json
@@ -82,7 +86,7 @@ def foot(side):
 
 
 # The warning plates. cockpit.gd lights them in this order.
-WARNINGS = ["SHIELDS", "LOW PWR", "L ENG", "R ENG", "REACTOR", "TORPEDO", "BOOST", "COURSE"]
+WARNINGS = ["LOW PWR", "PING", "TORPEDO", "BOOST", "COURSE"]
 
 
 # ------------------------------------------------------------------------ colors
@@ -162,7 +166,7 @@ class Mesh:
 
 
 shell, metal, mirrors, lamps, halos = Mesh("Shell"), Mesh("Metal"), Mesh("Mirrors"), Mesh("Lamps"), Mesh("Halos")
-dials, screens, plates, ball, glass = Mesh("Dials"), Mesh("Screens"), Mesh("Plates"), Mesh("Ball"), Mesh("Glass")
+dials, screens, plates, glass = Mesh("Dials"), Mesh("Screens"), Mesh("Plates"), Mesh("Glass")
 
 
 # Size of one pixel of a 1280 x 720 screen, for something one meter away.
@@ -440,12 +444,22 @@ def dial(frame, px, radius, name, text, numeric=False):
 
 
 # What a screen shows. See cockpit_screens.gdshader.
-VIBRATION, HEAT, RADAR, SYSTEMS, CREW = 0, 1, 2, 3, 4
+RADAR, NAV, CREW = 0, 1, 2
 
 
-def small_screen(frame, px, width, height, shows):
-    prism(shell, frame, oblong(0, 0, (width + 10) * px, (height + 10) * px, 4 * px), 0, 4 * px, paint(BLACK), 1.5 * px)
-    screens.face([frame.at(*p, 4.3 * px) for p in oblong(0, 0, width * px, height * px)], frame.out, (1, 1, 1, 1), [(0, 1), (1, 1), (1, 0), (0, 0)], (shows, width / height))
+def vent(frame, px, width, height):
+    """A grille that warm air comes out of, with slats that lean down."""
+    prism(shell, frame, oblong(0, 0, (width + 10) * px, (height + 10) * px, 5 * px), 0, 4 * px, paint(RAISED), 1.5 * px)
+    block(shell, frame, 0, 0, width * px, height * px, 4 * px, 4.2 * px, paint(DEEP, 0.4))
+    slats = max(3, round(height / 8))
+    for i in range(slats):
+        y = ((i + 0.5) / slats - 0.5) * height * px
+        lean = 0.6
+        slat = Frame(frame.at(0, y, 4 * px), frame.right, frame.up * math.cos(lean) - frame.out * math.sin(lean))
+        block(shell, slat, 0, 0, (width - 3) * px, 5.6 * px, 1.2 * px, 2.6 * px, paint((0.30, 0.32, 0.34), 1.05), 0.5 * px)
+    for x in (-1, 1):
+        for y in (-1, 1):
+            screw(frame.moved(0, 0, 4 * px), x * (width / 2 + 1.5) * px, y * (height / 2 + 1.5) * px, 1.7 * px)
 
 
 def multi_function_screen(frame, px, shows):
@@ -541,31 +555,27 @@ def keypad():
 
 def middle_of_dashboard():
     keypad()
-    # The attitude ball between keys and the shield dial.
+    # The speed is right in front of the pilot, between two blocks of keys.
     frame, px = at(1, 0, 654)
     top = screwed_plate(frame, oblong(0, 0, 334 * px, 104 * px, 8 * px))
-    radius = 40 * px
-    bezel(top, 0, 0, radius, 48, 1.2)
-    ball.face([top.at(c * radius, s * radius, 0.004) for c, s in circle(48)], top.out, (1, 1, 1, 1), [(c, -s) for c, s in circle(48)])
+    dial(top.moved(0, 16 * px), px, 29, "Speed", "SPEED", True)
     for side in (-1, 1):
-        if side > 0:
-            frame, px = at(side, 88, 643)
-            dial(frame.moved(0, 0, 0.005), px, 24, "Shields", "SHIELD")
-        for row in range(6):  # two columns of keys beyond the dial, five where there is none
-            for column in range(-3 if side < 0 else 0, 2):
+        for row in range(6):
+            for column in range(-2, 2):
                 frame, px = at(side, 130 + column * 21, 612 + row * 14.5)
                 key(frame.moved(0, 0, 0.005), 0, 0, 17 * px, 10.5 * px, blinks=side < 0 and row == 2 and column == 0)
         # Torpedo warning and master caution to port, boost and course to starboard.
         frame, px = at(side, 134, 516)
-        warning(5 if side < 0 else 6, frame, px, 60)
+        warning(2 if side < 0 else 3, frame, px, 60)
         frame, px = at(side, 134, 541)
         if side < 0:
             block(shell, frame, 0, 0, 64 * px, 25 * px, 0, 2 * px, paint(DEEP))
             lit_key(frame, 0, 0, 58 * px, 20 * px, AMBER, ALARM, 1.0, 2 * px)
         else:
-            warning(7, frame, px, 60)
-        frame, px = at(side, 134, 573)
-        small_screen(frame, px, 56, 22, VIBRATION if side < 0 else HEAT)
+            warning(4, frame, px, 60)
+        for i in range(3):
+            frame, px = at(side, 113 + i * 21, 573)
+            key(frame, 0, 0, 17 * px, 20 * px)
     for i in range(17):  # one long row along the bottom
         frame, px = at(1, (i - 8) * 19, 716)
         key(frame, 0, 0, 15 * px, 10 * px)
@@ -573,35 +583,33 @@ def middle_of_dashboard():
 
 def wing(side):
     """The part of the dashboard on one side, turned a little towards the pilot."""
-    # Warning plates under the hood, following its edge: two to port, three to starboard.
+    # A warning plate under the hood, over the middle of a large screen.
     panel = WINGS[side]
-    order = [1, 0] if side < 0 else [2, 3, 4]
-    for i in range(len(order)):
-        across = 197 + i * 62
-        x, _ = panel.spot(640 + side * across, 520)
-        frame = panel.moved(x, -0.056)
-        warning(order[i], frame, -frame.origin[2] * PIXEL, 56, 16)
-    frame, px = at(side, 254, 621)
-    multi_function_screen(frame, 0.90 * px, RADAR if side < 0 else SYSTEMS)
+    x, _ = panel.spot(640 + side * 268, 520)
+    frame = panel.moved(x, -0.056)
+    warning(0 if side < 0 else 1, frame, -frame.origin[2] * PIXEL, 74, 16)
+    frame, px = at(side, 268, 624)
+    multi_function_screen(frame, 1.05 * px, RADAR if side < 0 else NAV)
 
-    # Four dials, with lights between them.
-    names = [("Speed", "SPEED"), ("Throttle", "THROTTLE"), ("HelmPower", "HELM PWR"), ("Coolant", "COOLANT")] if side < 0 else \
-            [("PortHeat", "L HEAT"), ("StarboardHeat", "R HEAT"), ("Thrust", "THRUST"), ("ReactorHeat", "CORE")]
-    for i, (name, text) in enumerate(names):
-        frame, px = at(side, 378 + i % 2 * 73, (567 if i < 2 else 641) + i % 2 * 8)
-        dial(frame, px, 24, name, text, True)
+    # A dial with a grille below it, and lights beside them.
+    frame, px = at(side, 430, 588)
+    dial(frame, px, 31, "Throttle" if side < 0 else "HelmPower", "THROTTLE" if side < 0 else "HELM PWR", True)
+    frame, px = at(side, 430, 668)
+    vent(frame, px, 74, 40)
     for row in range(5):
-        frame, px = at(side, 415, 534 + row * 11)
-        light(frame, 0, 0, 2.4 * px, [GREEN, GREEN, GREEN, WHITE, AMBER][row], FLASH if row == 4 else STEADY, QUICK, halo=4.0)
+        frame, px = at(side, 377, 545 + row * 11)
+        light(frame, 0, 0, 2.3 * px, [GREEN, GREEN, GREEN, WHITE, AMBER][row], FLASH if row == 4 else STEADY, QUICK, halo=4.0)
     for row in range(4):
-        frame, px = at(side, 340, 545 + row * 11)
+        frame, px = at(side, 377, 624 + row * 11)
         light(frame, 0, 0, 2.2 * px, [WHITE, GREEN, GREEN, AMBER][row], halo=4.0)
 
-    # The far end: a small dial, a handle, switches and keys.
-    frame, px = at(side, 516, 583)
-    dial(frame, px, 17, "PortEngine" if side < 0 else "StarboardEngine", "L ENG" if side < 0 else "R ENG")
+    # The far end: a handle, switches and keys.
     frame, px = at(side, 506, 553)
     striped_handle(frame, px, STRIPE if side < 0 else RED)
+    for row in range(2):
+        for column in range(3):
+            frame, px = at(side, 497 + column * 19, 578 + column + row * 17)
+            key(frame, 0, 0, 15 * px, 12 * px)
     for row in range(3):
         for column in range(4):
             frame, px = at(side, 550 + column * 20, 574 + column * 2 + row * 16)
@@ -610,7 +618,7 @@ def wing(side):
         frame, px = at(side, 498 + i * 19, 626 + i)
         toggle(frame, 0, 0, 6.5 * px, i == 0)
     for row in range(2):  # the upper row is dark, because the HUD writes over it
-        for i in range(17):
+        for i in range(9, 17):  # only beyond the screen
             frame, px = at(side, 184 + i * 21, 699 + row * 15 + i * 0.9)
             key(frame, 0, 0, 16.5 * px, 11 * px, glowing=GLOWING_KEYS * row)
 
@@ -783,7 +791,7 @@ def hand_controls():
 
 # How metallic and how rough each solid part is, and the shaders of all the others.
 FINISHES = {"Shell": (0.08, 0.68), "Metal": (0.55, 0.42), "Mirrors": (1.0, 0.06), "ThrottleLever": (0.08, 0.68), "Stick": (0.08, 0.68)}
-DRAWN = {"Lamps": "cockpit_lamps", "Halos": "cockpit_halos", "Dials": "cockpit_dials", "Screens": "cockpit_screens", "Glass": "cockpit_glass", "Plates": "cockpit_plates", "Ball": "attitude_ball"}
+DRAWN = {"Lamps": "cockpit_lamps", "Halos": "cockpit_halos", "Dials": "cockpit_dials", "Screens": "cockpit_screens", "Glass": "cockpit_glass", "Plates": "cockpit_plates"}
 
 
 # Anything smaller than this is too small for the shadow map, so it casts no shadow.
@@ -791,7 +799,7 @@ SHADOW_SIZE = 0.05
 # Glows and glass are drawn after everything else in the cabin.
 PRIORITIES = {"Halos": 1, "Glass": 2}
 # The screens that show a drawing: a viewport for each, with its script.
-PAGES = {"RadarPage": ("radar_page", 384, 336), "SystemsPage": ("systems_page", 384, 336), "CrewPage": ("crew_page", 1360, 160)}
+PAGES = {"RadarPage": ("radar_page", 384, 336), "NavPage": ("nav_page", 384, 336), "CrewPage": ("crew_page", 1360, 160)}
 
 
 def solids(mesh):
@@ -927,7 +935,7 @@ for half in (-1, 1):
 overhead_panel()
 cabin = joined("Cabin", [shell, metal, mirrors], lambda size: size > SHADOW_SIZE)
 details = joined("Details", [shell, metal, mirrors], lambda size: size <= SHADOW_SIZE)
-everything = [cabin, details, lamps, halos, dials, screens, plates, ball, glass] + [joined(part.name, [part]) for part in hand_controls()]
+everything = [cabin, details, lamps, halos, dials, screens, plates, glass] + [joined(part.name, [part]) for part in hand_controls()]
 
 write_model(MODEL, everything)
 write_scene(SCENE, everything)

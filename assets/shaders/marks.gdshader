@@ -12,6 +12,7 @@ const int RING = 4;
 const int FALLING_LINE = 5;
 const int RISING_LINE = 6;
 const int ARROW = 7;  // points to the right
+const int PING = 8;
 // The same as in TargetMarkers.
 const float STEP = 4096.0;
 const float MARGIN = 6.0;
@@ -70,6 +71,11 @@ void fragment() {
 		}
 	} else if (mark == RING) {
 		cover = clamp(1.25 - abs(length(at) - reach.x) / 1.2, 0.0, 1.0);
+	} else if (mark == PING) {
+		// Two arcs like those of a signal, above and below a dot.
+		float away = length(at);
+		float upright = step(abs(at.x), abs(at.y) * 0.95);
+		cover = max(clamp(3.4 - away, 0.0, 1.0), upright * max(clamp(1.3 - abs(away - reach.x), 0.0, 1.0), clamp(1.3 - abs(away - reach.x * 0.58), 0.0, 1.0)));
 	} else if (mark == ARROW) {
 		float side = dot(vec2(at.x - reach.x, abs(at.y)), vec2(0.4243, 0.9055));
 		cover = clamp(0.5 - max(side, -0.6 * reach.x - at.x), 0.0, 1.0);

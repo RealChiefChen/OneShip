@@ -38,10 +38,13 @@ var _outside := false
 var _stop_at_zero := false
 var _chase_basis := Basis.IDENTITY
 var _lean := 0.0
+## When the newest ping was sent that the Pilot has heard.
+var _heard_ping := -1.0
 
 
 func setup() -> void:
 	throttle = ship.helm.throttle
+	_heard_ping = game.now()
 	_show_outside(false)
 
 
@@ -130,12 +133,8 @@ func _place_camera(delta: float) -> void:
 		camera.global_transform = body * Transform3D(Basis(Vector3.BACK, _lean), Helm.EYES)
 
 
-## The cockpit has dials for all of this, so the plain panel is only for the outside view.
 func read_instruments() -> void:
-	if not _outside:
-		return
-	%HelmPower.value = ship.power.level(Roles.PILOT) * 100.0
-	for i in 2:
-		var meter: Meter = [%PortHeat, %StarboardHeat][i]
-		meter.value = ship.engines.heat[i]
-		meter.override_text = "" if ship.engines.online[i] else "OUT"
+	for ping: Array in ship.sensors.pings.values():
+		if ping[2] > _heard_ping:
+			_heard_ping = ping[2]
+			Sfx.play("attention", -7.0, 1.35)

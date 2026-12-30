@@ -8,7 +8,7 @@
 // it for all shaders at once.
 global uniform float visibility;
 
-#define FOG_START (700.0 * visibility)   // meters from the ship: clear up to here
+#define FOG_START (800.0 * visibility)   // meters from the ship: clear up to here
 #define FOG_END (2000.0 * visibility)    // nothing is visible from here on
 #define BLUR_END (1900.0 * visibility)   // as blurry as it gets
 // To see farther than this, also raise two limits that save the graphics card work:

@@ -81,25 +81,3 @@ script = ExtResource("5")
 label = "Helm power"
 max_value = 151.0
 danger_below = 40.0
-
-[node name="PortHeat" type="Control" parent="Systems/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-script = ExtResource("5")
-label = "Port heat"
-suffix = ""
-color = Color(1, 0.74, 0.32, 1)
-danger_above = 85.0
-
-[node name="StarboardHeat" type="Control" parent="Systems/Row"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_filter = 2
-script = ExtResource("5")
-label = "Starb. heat"
-suffix = ""
-color = Color(1, 0.74, 0.32, 1)
-danger_above = 85.0

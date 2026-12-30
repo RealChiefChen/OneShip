@@ -3,8 +3,7 @@ extends Control
 ##
 ##   top       compass, with a mark for each course
 ##   left      speed, right throttle
-##   middle    where the mini gun points, a ladder that shows which way is up,
-##             and the stick
+##   middle    where the mini gun points, and the stick
 ##   bottom    how hard the ship accelerates, the boost, and the distance to go
 ##
 ## Sizes are for a screen 720 pixels high; everything is scaled from the middle,
@@ -70,7 +69,6 @@ func _draw() -> void:
 	draw_set_transform(size / 2.0, 0.0, _scale())
 	var view: Basis = _station.camera.global_basis.orthonormalized()
 
-	_draw_ladder(view)
 	_draw_compass(ship, view)
 	_draw_tape(LEFT, ship.velocity.length(), 1.1, 10, "M/S", 0.0, INF)
 	_draw_tape(RIGHT, _station.throttle * 100.0, 0.75, 20, "THR %", -100.0, 100.0)
@@ -88,34 +86,8 @@ func _draw() -> void:
 
 # ------------------------------------------------------------------- parts
 
-## Lines every ten degrees above and below the level of the compass.
-func _draw_ladder(view: Basis) -> void:
-	var up := view.inverse() * Vector3.UP
-	if Vector2(up.x, up.y).length() < 0.05:
-		return  # looking straight up or down
-	var rise := Vector2(up.x, -up.y).normalized()
-	var along := rise.orthogonal()
-	var pitch := rad_to_deg(asin(clampf(-view.z.y, -1.0, 1.0)))
-	for step in range(ceili((pitch - 14.0) / 10.0), floori((pitch + 14.0) / 10.0) + 1):
-		var degrees := step * 10
-		var offset := tan(deg_to_rad(degrees - pitch)) * FOCAL
-		var ink := 0.62 * clampf((86.0 - absf(offset)) / 20.0, 0.0, 1.0)
-		if absi(degrees) > 80 or ink <= 0.0:
-			continue
-		var middle := rise * offset
-		var length := 40.0 if degrees == 0 else 20.0
-		for side: float in [-1.0, 1.0]:
-			var near := middle + along * side * 50.0
-			var far := near + along * side * length
-			if degrees < 0:
-				draw_dashed_line(near, far, Color(INK, ink), 1.5, 6.0)
-			else:
-				draw_line(near, far, Color(INK, ink), 1.5, true)
-			if degrees != 0:
-				draw_line(far, far - rise * signf(degrees) * 6.0, Color(INK, ink), 1.5, true)
-				_write(str(absi(degrees)), far + along * side * 12.0 + Vector2(0, 4), 11, HORIZONTAL_ALIGNMENT_CENTER, ink)
-
-
+## The heading is the same as on the world map of Comms, where 000 is up. What Comms has sent
+## has a mark on it.
 func _draw_compass(ship: PlayerShip, view: Basis) -> void:
 	var heading := rad_to_deg(atan2(-view.z.x, view.z.z))
 	var spacing := 3.6
@@ -128,13 +100,18 @@ func _draw_compass(ship: PlayerShip, view: Basis) -> void:
 			_write("%02d" % roundi(posmod(step * 5, 360) / 10.0), Vector2(x, TOP + 9), 12, HORIZONTAL_ALIGNMENT_CENTER, ink)
 	for id in ship.sensors.nav_targets:
 		var target := Game.current.contact(id)
-		if target == null:
-			continue
-		var way := ship.global_position.direction_to(target.screen_position())
-		var aside := wrapf(rad_to_deg(atan2(way.x, -way.z)) - heading, -180.0, 180.0)
-		var x := clampf(aside * spacing, -98.0, 98.0)
-		Console.triangle(self, Vector2(x, TOP + 21), Vector2(x + 5, TOP + 14), Vector2(x - 5, TOP + 14), TargetMarkers.NAV)
-		Console.triangle(self, Vector2(x, TOP + 7), Vector2(x + 5, TOP + 14), Vector2(x - 5, TOP + 14), TargetMarkers.NAV)
+		if target:
+			_mark_compass(ship.global_position.direction_to(target.screen_position()), heading, spacing, TargetMarkers.NAV)
+	for number: int in ship.sensors.pings:
+		var place := Game.current.universe.to_scene(ship.sensors.ping_place(number))
+		_mark_compass(ship.global_position.direction_to(place), heading, spacing, TargetMarkers.PING)
+
+
+func _mark_compass(way: Vector3, heading: float, spacing: float, tint: Color) -> void:
+	var aside := wrapf(rad_to_deg(atan2(way.x, -way.z)) - heading, -180.0, 180.0)
+	var x := clampf(aside * spacing, -98.0, 98.0)
+	Console.triangle(self, Vector2(x, TOP + 21), Vector2(x + 5, TOP + 14), Vector2(x - 5, TOP + 14), tint)
+	Console.triangle(self, Vector2(x, TOP + 7), Vector2(x + 5, TOP + 14), Vector2(x - 5, TOP + 14), tint)
 
 
 ## A scale that slides past a box with the exact number in it.

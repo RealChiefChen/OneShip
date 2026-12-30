@@ -40,7 +40,9 @@ float spots(vec2 at, float missing) {
 
 void fragment() {
 	float large = noise(spot * 0.030) * 0.6 + noise(spot * 0.095 + 7.0) * 0.4;
-	float small = noise(spot * 0.38 + 3.0);
+	// From far away its pores are smaller than a pixel, and would only flicker.
+	float pores = smoothstep(0.50, 0.14, length(fwidth(spot)) * 0.38);
+	float small = mix(0.5, noise(spot * 0.38 + 3.0), pores);
 	float burnt = large * 0.7 + small * 0.3 - decay * 1.15 + 0.05;
 	if (decay > 0.0 && burnt < 0.0) {
 		discard;
@@ -80,6 +82,6 @@ void fragment() {
 
 	ALBEDO = to_albedo(skin);
 	ROUGHNESS = 0.40 + 0.35 * small;
-	SPECULAR = 0.08;
+	SPECULAR = 0.02;  // with more than that it looks like concrete when the sun is low
 	EMISSION = to_albedo(light);
 }

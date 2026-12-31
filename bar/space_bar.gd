@@ -9,7 +9,7 @@ extends Control
 ##
 ## Everything is in a world of its own, in `View`, because the one outside goes on in the meantime.
 
-enum Mode { WALK, MENU, BOARD }
+enum Mode { WALK, MENU, BOARD, GAME }
 
 ## The music, in beats per minute. See tools/build_bar_sounds.py.
 const TEMPO := 120.0
@@ -141,6 +141,7 @@ func _ready() -> void:
 	var index := maxi(0, game.shore_leave.guests.find(Net.my_id()))
 	walker.position = BarPlan.spot(BarPlan.PLAN.data.door) + Vector3([0.0, -0.6, 0.6, -0.3, 0.3][index % 5], 0.0, 1.9 + 0.3 * (index % 2))
 	bartender.served.connect(_on_served)
+	%Game.finished.connect(func(score: int) -> void: game.shore_leave.report_score(score))
 	game.shore_leave.moved.connect(_on_moved)
 	game.shore_leave.ordered.connect(_on_ordered)
 	_process(0.0)
@@ -165,7 +166,7 @@ func _follow_settings() -> void:
 	Settings.set_up(view)
 	view.scaling_3d_scale = Settings.resolution
 	_environment.glow_enabled = Settings.glow
-	var paint: ShaderMaterial = _room.get_child(0).material_override
+	var paint: ShaderMaterial = _room.get_node("Room").material_override
 	paint.set_shader_parameter(&"most_reflections", {Settings.LOW: 8, Settings.MEDIUM: 18}.get(Settings.detail, 32))
 	%Dust.emitting = Settings.effects > Settings.LOW
 	%Dust.visible = Settings.effects > Settings.LOW
@@ -183,6 +184,10 @@ func _build_room() -> void:
 	BarPlan.light(paint)
 	for part: MeshInstance3D in _room.get_children():
 		part.material_override = paint
+	var tank := ShaderMaterial.new()
+	tank.shader = preload("res://assets/shaders/bar_tank.gdshader")
+	BarPlan.light(tank)
+	(_room.get_node("Tank") as MeshInstance3D).material_override = tank
 	for solid in BarPlan.solids():
 		_add_solid(solid[0], solid[1])
 
@@ -259,7 +264,7 @@ func _build_room() -> void:
 	_add_spot(Vector3(10.6, 1.4, -8.1), "Look into the tank", _say_that.bind("A piece of a kraken. The sign says: please do not tap on the glass. It taps back."), 2.6)
 	_add_spot(Vector3(9.4, 1.4, 8.9), "Try the door", _say_that.bind("There are fourteen symbols on this door. None of them looks like you."), 2.2)
 	for x: float in [-1.7, -0.6, 0.5]:
-		_add_spot(Vector3(x, 1.3, 8.4), "Look at the game", _say_that.bind("Best score: MYCO, 999,990. Second: MYCO. Third: also MYCO."), 1.9)
+		_add_spot(Vector3(x, 1.3, 8.4), "Play Tentacles", _open_game.bind(true), 1.9)
 	_add_spot(Vector3(0.6, 1.6, -9.6), "Look out of the window", _say_that.bind("Our ship. It looks small from here."), 2.6)
 	# The door from inside, and the far wall of the lock behind it.
 	for z: float in [0.0, 2.7]:
@@ -334,7 +339,7 @@ func _invite_guests() -> void:
 				guest.folk.attach(Folk.make_thing("Stick", ["d8b080", "d8b080", "888888", "888888", "ff5a9a"]), hand, Vector3(0, -0.05, 0), Vector3(-PI / 2.0 + 0.25, 0, 0))
 		elif part[1] == Folk.Doing.HORN:
 			var mouth: float = MOUTHS.get(guest.folk.species, -0.14)
-			guest.folk.attach(Folk.make_thing("Horn", ["d8a040", "d8a040", "888888", "888888", "ffb84a"]), Folk.HEAD, Vector3(-0.14, -0.01, mouth - 0.15))
+			guest.folk.attach(Folk.make_thing("Horn", ["d8a040", "d8a040", "888888", "888888", "ffb84a", "e0a03c"]), Folk.HEAD, Vector3(-0.14, -0.01, mouth - 0.15))
 		guest.lines.assign(["Not now. We are in the middle of a song.", "We play this one until somebody stops us."])
 	for seat: Array in seats.dance:
 		_seat(_draw_from(deck, ["Jelly", "Furry", "Mushroom", "Toad", "Crystal", "Grey"]), BarPlan.spot(seat), seat[3], Folk.Doing.DANCE, dice, stories).lines.assign(["Can't talk! Dancing!", "Move your legs! Or whatever you have!"])
@@ -433,12 +438,16 @@ func _process(delta: float) -> void:
 	_drink_up(delta)
 	_send(delta)
 	board.update()
+	if _mode == Mode.GAME:
+		%Game.best = game.shore_leave.best_score
+		%Game.best_name = game.shore_leave.best_player
+		%Game.play(delta, Input.get_axis(&"walk_left", &"walk_right") if is_free else 0.0, is_free and Input.is_action_pressed(&"hop"))
 	var away := Vector2(walker.position.x + 8.6, walker.position.z + 5.6).length()
 	Sfx.loop("bar_music", true, -9.0 - away * 0.42 - 16.0 * (1.0 - _door) * float(walker.position.z > 9.0), 1.0, time)
 	Sfx.loop("bar_crowd", true, -19.0 - 16.0 * (1.0 - _door) * float(walker.position.z > 9.0))
 	_title_time += delta
 	%Titles.modulate.a = smoothstep(0.6, 1.6, _title_time) * (1.0 - smoothstep(5.0, 6.5, _title_time)) * (1.0 - _reading)
-	%Keys.modulate.a = 1.0 - _reading
+	%Keys.modulate.a = 1.0 - _reading if _mode != Mode.GAME else 0.0
 
 
 ## The camera is in our head, or in front of the board while we read it.
@@ -618,6 +627,12 @@ func _unhandled_input(event: InputEvent) -> void:
 				_waving = 1.6
 			elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 				_sip()
+		Mode.GAME:
+			if event.is_action_pressed(&"use"):
+				_close()
+			elif event.is_action_pressed(&"hop") and %Game.can_start():
+				Sfx.play("perfect", -14.0, 1.4)
+				%Game.start()
 		Mode.MENU:
 			if event.is_action_pressed(&"use"):
 				_close()
@@ -637,6 +652,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _close() -> void:
 	_open_menu(false)
 	_open_board(false)
+	_open_game(false)
+
+
+## One of the machines at the south wall. The picture of its screen fills ours.
+func _open_game(on: bool) -> void:
+	%Machine.visible = on
+	if on:
+		_mode = Mode.GAME
+		_words = ""
+		%Game.state = Arcade.State.READY
+	elif _mode == Mode.GAME:
+		_mode = Mode.WALK
 
 
 func _open_menu(on: bool) -> void:
@@ -788,6 +815,10 @@ func _take(drink: int) -> void:
 func _sip() -> void:
 	if _drink >= 0 and _sipping <= 0.0:
 		_sipping = 1.5
+		# Cheers!
+		for mate: Mate in _mates.values():
+			if mate.doing & SIPS and mate.folk.position.distance_to(walker.position) < 2.4:
+				Sfx.play("glass", -7.0, 1.2)
 
 
 func _drink_up(delta: float) -> void:
@@ -858,6 +889,8 @@ func _on_moved(id: int, place: Vector3, turn: Vector2, doing: int) -> void:
 	if (doing & 15) != (mate.doing & 15):
 		var drink := (doing & 15) - 1
 		mate.folk.hold(_glass(DRINKS[drink]) if drink >= 0 and drink < DRINKS.size() else null)
+	if doing & SIPS and not mate.doing & SIPS and _sipping > 0.0 and mate.folk.position.distance_to(walker.position) < 2.4:
+		Sfx.play("glass", -7.0, 1.2)
 	mate.place = place
 	mate.turn = turn
 	mate.doing = doing

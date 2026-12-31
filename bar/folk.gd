@@ -84,7 +84,8 @@ static func make(new_species: String, look := 0) -> Folk:
 	return folk
 
 
-## One of the smaller things in the model, like a glass, with colors of its own.
+## One of the smaller things in the model, like a glass, with colors of its own: the same five as in LOOKS,
+## and maybe one for its metal.
 static func make_thing(name_: String, tints: Array) -> MeshInstance3D:
 	var thing := model_of(name_).duplicate() as MeshInstance3D
 	thing.transform = Transform3D.IDENTITY
@@ -115,7 +116,7 @@ static func painted(tints: Array) -> ShaderMaterial:
 	var list := PackedVector4Array()
 	# How much each of them shines: skin, second skin, cloth, second cloth, leather, metal, eyes, light, face.
 	var shine: Array[float] = [0.25, 0.25, 0.0, 0.0, 0.35, 0.75, 1.0, 0.0, 0.0]
-	var all: Array = [tints[0], tints[1], tints[2], tints[3], LEATHER, METAL, "050507", tints[4], tints[4]]
+	var all: Array = [tints[0], tints[1], tints[2], tints[3], LEATHER, tints[5] if tints.size() > 5 else METAL, "050507", tints[4], tints[4]]
 	for i in all.size():
 		var color := Color(all[i] as String).srgb_to_linear()
 		list.append(Vector4(color.r, color.g, color.b, shine[i]))

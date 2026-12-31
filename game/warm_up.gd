@@ -29,6 +29,9 @@ const MAP_SHADERS := {
 	Roles.PILOT: ["map_ball", "map_echo", "map_line", "map_model"],
 	Roles.COMMS: ["map_ball", "map_echo", "map_haze", "map_ions", "map_line", "map_model", "map_storm"],
 }
+## And for the space bar. Those are only drawn once on every computer, so that the driver has them on the
+## disk when somebody goes there.
+const BAR_SHADERS: Array[String] = ["bar_beam", "bar_board", "bar_folk", "bar_room", "bar_tank"]
 ## The ones among them that are also used for things that are drawn many at a time.
 const FOR_MANY: Array[String] = ["storm_arcs", "storm_motes", "titan_hull"]
 const FOLDER := "res://assets/shaders/%s.gdshader"
@@ -92,14 +95,25 @@ func draw_for(role: int) -> void:
 		await tree.process_frame
 		lamp.hide()
 	if MAP_SHADERS.has(role):
-		var map := SpaceMap.new()
-		map.size = Vector2(16, 16)
-		add_child(map)
-		for shader: String in MAP_SHADERS[role]:
-			var material := ShaderMaterial.new()
-			material.shader = load(FOLDER % shader)
-			map.stage.add_child(SpaceMap.new_shape(QuadMesh.new(), material))
+		_add_small_view(MAP_SHADERS[role])
 	await tree.process_frame
+
+
+## The same for the space bar.
+func draw_bar() -> void:
+	_add_small_view(BAR_SHADERS)
+	await get_tree().process_frame
+
+
+## Not everything is in the same space as the ship.
+func _add_small_view(shaders: Array) -> void:
+	var map := SpaceMap.new()
+	map.size = Vector2(16, 16)
+	add_child(map)
+	for shader: String in shaders:
+		var material := ShaderMaterial.new()
+		material.shader = load(FOLDER % shader)
+		map.stage.add_child(SpaceMap.new_shape(QuadMesh.new(), material))
 
 
 func _add(mesh: Mesh, material: Material = null) -> void:

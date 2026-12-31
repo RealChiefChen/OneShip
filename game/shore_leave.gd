@@ -17,10 +17,13 @@ const DRINKS := 6
 
 ## Everybody who is in the bar.
 var guests := PackedInt32Array()
+## The best score that somebody from our crew has got on the machines there, and who that was. See Arcade.
+var best_score := 0
+var best_player := ""
 
 
 func synced() -> Array[StringName]:
-	return [&"guests"]
+	return [&"guests", &"best_score", &"best_player"]
 
 
 func _ready() -> void:
@@ -125,6 +128,20 @@ func _request_drink(drink: int) -> void:
 @rpc("authority", "reliable")
 func _serve(id: int, drink: int) -> void:
 	ordered.emit(id, drink)
+
+
+## Somebody has finished a game on one of the machines.
+func report_score(score: int) -> void:
+	_request_score.rpc_id(1, score)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_score(score: int) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if guests.has(id) and score > best_score:
+		best_score = score
+		best_player = Net.name_of(id)
+		Game.current.systems_changed = true
 
 
 ## Captain only: takes a job from the board, by its id. Nothing gives back the one that the ship has.

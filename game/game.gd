@@ -156,6 +156,9 @@ func _prepare() -> void:
 		if not is_inside_tree():
 			return  # we have left in the meantime
 		if is_new:
+			await samples.draw_bar()
+			if not is_inside_tree():
+				return
 			WarmUp.remember()
 		samples.queue_free()
 	ship.weapons.firing_arc(Weapons.TOP)  # or this is worked out in the middle of a fight

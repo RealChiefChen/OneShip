@@ -20,9 +20,9 @@ const LINES: Array[String] = [
 	"Welcome! Everything on the shelf is legal in at least one system.",
 	"I have four hands and no patience for bad music. Lucky for them, they are good.",
 	"The mustache is standard equipment. The charm costs extra.",
-	"If a kraken asks: I have not seen it.",
+	"No tabs. The last one that I kept was older than the language that it was written in.",
 	"Your captain can look for work over there, on the board. I only pour.",
-	"The last crew that sat here left without paying. The titan outside is still looking for them.",
+	"The last crew that sat here left without paying. I still have their pilot's hat.",
 	"I was a mining robot once. Same work, really. People come with a hole, and I fill it.",
 	"Please do not feed the mushroom. It is not a decoration.",
 ]

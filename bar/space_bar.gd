@@ -3,7 +3,7 @@ extends Control
 ## The space bar in every station and titan, through the eyes of somebody from the crew who walks around in it.
 ## Game shows this instead of the view from outside while ShoreLeave says that we are in here.
 ##
-## The room is the same everywhere, see BarPlan. Its name, its guests and their stories come from the
+## The room is the same everywhere, see BarPlan. Its name, its guests and what they say come from the
 ## dock, so every bar has regulars of its own, and they are the same for all players. How they move only
 ## depends on the time. So all that has to be sent is where the crew walks, and what they order.
 ##
@@ -335,13 +335,12 @@ func _invite_guests() -> void:
 		var card := deck[i]
 		deck[i] = deck[other]
 		deck[other] = card
-	var stories := SmallTalk.rumors(game.universe.place_of(dock.global_position))
 	var seats: Dictionary = BarPlan.PLAN.data.seats
 
 	# The band first, because not everybody can play everything.
 	for part: Array in [["drums", Folk.Doing.DRUMS, ["Squid", "Brute", "Mantis", "Grey"]], ["keys", Folk.Doing.KEYS, ["Grey", "Mantis", "Squid", "Crystal"]], ["horn", Folk.Doing.HORN, ["Toad", "Furry", "Squid", "Grey", "Brute"]]]:
 		var seat: Array = seats[part[0]]
-		var guest := _seat(_draw_from(deck, part[2]), BarPlan.spot(seat), PI + float(seat[3]), part[1], dice, stories)
+		var guest := _seat(_draw_from(deck, part[2]), BarPlan.spot(seat), PI + float(seat[3]), part[1], dice)
 		if part[1] == Folk.Doing.DRUMS:
 			guest.folk.seat = 0.50
 			for hand: int in [Folk.HAND_L, Folk.HAND_R]:
@@ -351,21 +350,21 @@ func _invite_guests() -> void:
 			guest.folk.attach(Folk.make_thing("Horn", ["d8a040", "d8a040", "888888", "888888", "ffb84a", "e0a03c"]), Folk.HEAD, Vector3(-0.14, -0.01, mouth - 0.15))
 		guest.lines.assign(["Not now. We are in the middle of a song.", "We play this one until somebody stops us."])
 	for seat: Array in seats.dance:
-		_seat(_draw_from(deck, ["Jelly", "Furry", "Mushroom", "Toad", "Crystal", "Grey"]), BarPlan.spot(seat), seat[3], Folk.Doing.DANCE, dice, stories).lines.assign(["Can't talk! Dancing!", "Move your legs! Or whatever you have!"])
+		_seat(_draw_from(deck, ["Jelly", "Furry", "Mushroom", "Toad", "Crystal", "Grey"]), BarPlan.spot(seat), seat[3], Folk.Doing.DANCE, dice).lines.assign(["Can't talk! Dancing!", "Move your legs! Or whatever you have!"])
 	for seat: Array in seats.game:
-		var guest := _seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STOOL, dice, stories)
+		var guest := _seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STOOL, dice)
 		guest.folk.seat = 0.52
 		guest.table = 10
 		guest.lines.push_front("Shh. I am three moves away from losing.")
 	for seat: Array in _some_of(seats.stools, 5, dice):
-		_seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STOOL, dice, stories).folk.seat = 0.80
+		_seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STOOL, dice).folk.seat = 0.80
 	for k in 3:
 		for seat: Array in _some_of((seats.booths as Array).filter(func(s: Array) -> bool: return int(s[4]) == k), 2 + dice.randi() % 2, dice):
-			var guest := _seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.BOOTH, dice, stories)
+			var guest := _seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.BOOTH, dice)
 			guest.folk.seat = 0.47
 			guest.table = k
 	for seat: Array in _some_of(seats.window, 2, dice):
-		_seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STAND, dice, stories)
+		_seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STAND, dice)
 
 
 ## The next card with one of these species on it, or the next one of all.
@@ -384,7 +383,7 @@ static func _some_of(all: Array, count: int, dice: RandomNumberGenerator) -> Arr
 	return picked
 
 
-func _seat(card: Array, at: Vector3, turn: float, doing: Folk.Doing, dice: RandomNumberGenerator, stories: Array[String]) -> Guest:
+func _seat(card: Array, at: Vector3, turn: float, doing: Folk.Doing, dice: RandomNumberGenerator) -> Guest:
 	var guest := Guest.new()
 	guest.folk = Folk.make(card[0], card[1])
 	guest.folk.number = _guests.size() * 3 + dice.randi() % 3
@@ -400,8 +399,6 @@ func _seat(card: Array, at: Vector3, turn: float, doing: Folk.Doing, dice: Rando
 		lines[i] = lines[other]
 		lines[other] = line
 	guest.lines.assign(lines)
-	if not stories.is_empty() and dice.randf() < 0.6:
-		guest.lines.insert(dice.randi() % 2, "%s %s" % [SmallTalk.OPENERS[dice.randi() % SmallTalk.OPENERS.size()], stories[_guests.size() % stories.size()]])
 	if doing in [Folk.Doing.STAND, Folk.Doing.STOOL, Folk.Doing.BOOTH] and card[0] != "Jelly":
 		var drink := DRINKS[dice.randi() % DRINKS.size()]
 		guest.folk.hold(_glass(drink))

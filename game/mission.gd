@@ -10,7 +10,7 @@ enum Phase {
 	CHARGE,   ## Inside a jump gate, charging the jump drive. Skipped if CHARGE_TIME is 0.
 	JUMP,     ## On the way somewhere else. Nothing can hurt the ship.
 	DOCKING,  ## A station or a titan has the ship and brings it in.
-	DOCKED,   ## Inside, until somebody in the crew presses a key.
+	DOCKED,   ## Inside, until somebody in the crew presses Space.
 	LEAVING,  ## On the way out again.
 	LOST,
 }
@@ -28,7 +28,7 @@ const MAX_HOSTILES := 100
 ## hidden, so they give up sooner.
 const LOST_TRACK := 4000.0
 const LOST_TRACK_DOCKED := 1200.0
-## How long the crew has to enjoy the view before a key press sends them off again.
+## How long the crew has to enjoy the view before Space sends them off again.
 const SHORTEST_STAY := 1.0
 
 ## Who attacks, harder after every jump up to the last line: [regular waves, ambush at
@@ -260,7 +260,7 @@ func _stay_docked(delta: float) -> void:
 		_go_on_to(Phase.FLY)
 
 
-## Somebody in the crew pressed a key.
+## Somebody in the crew pressed Space.
 func undock() -> void:
 	if phase == Phase.DOCKED and clock >= SHORTEST_STAY:
 		Game.current.ship.service()  # the reactor may have become hot in the meantime

@@ -1,7 +1,7 @@
 class_name DockingView
 extends Node3D
 ## What everyone sees while a space station or a titan has the ship: first how it goes in,
-## then the whole thing from outside until somebody presses a key, then how it comes out
+## then the whole thing from outside until somebody presses Space, then how it comes out
 ## again. Game shows this instead of the crew's own stations.
 ##
 ## Camera positions are measured from the dock: the opening is at the origin and +Z points

@@ -15,8 +15,12 @@ for the rest of the crew to call out, so there is nothing about that in here. Th
 horizon either, because there is no up in space.
 
 The pilot's eyes are at the origin, looking along -Z, with +Y up and +X to
-starboard. Most things are placed by the pixel they cover on a 1280 x 720 screen,
-which Frame.spot() turns into a place on a surface.
+starboard. The dashboard has three surfaces, a middle and two wings, and everything on them
+is placed in meters by on_middle() and on_wing(). Most other things are placed by the pixel
+they cover on a 1280 x 720 screen, which Frame.spot() turns into a place on a surface.
+
+In the end it prints whether anything on the dashboard covers something else, as seen from
+where the pilot sits. So move things around until it says that nothing does.
 
 What ends up in the model:
   Cabin, Details        everything solid, painted by vertex color and drawn by
@@ -46,7 +50,7 @@ SCRIPT = ROOT / "stations/pilot/cockpit.gd"
 rng = np.random.default_rng(7)
 # The share of the keys that are lit, from 0 to 1. They stay lit. The only lights
 # that blink are the ones that ask for it, which are easy to find: search for
-# BLINK and FLASH below.
+# blinks and FLASH below.
 GLOWING_KEYS = 0.22
 # How fast those blink, in blinks per second.
 CALM, QUICK = 0.7, 1.8
@@ -204,6 +208,84 @@ class Frame:
         return self.moved(x, y), -self.at(x, y)[2] * PIXEL
 
 
+# ----------------------------------------------------------- nothing covers anything
+# Everything on the dashboard remembers which part of the screen it takes up from where the
+# pilot looks, with its height. In the end check_overlaps() looks for things that cover each other.
+
+fittings = []
+
+
+def named(kind):
+    """A name for the next one of its kind."""
+    return f"{kind} {sum(1 for name, _, _ in fittings if name.rsplit(' ', 1)[0] == kind) + 1}"
+
+
+def seen(point):
+    """The pixel of a 1280 x 720 screen that a point in space is behind."""
+    return 640.0 - point[0] / point[2] / PIXEL, 360.0 + point[1] / point[2] / PIXEL
+
+
+def around(points):
+    """The convex outline of some pixels, clockwise."""
+    points = sorted(set((round(x, 4), round(y, 4)) for x, y in points))
+    halves = []
+    for way in (points, points[::-1]):
+        half = []
+        for p in way:
+            while len(half) > 1 and (half[-1][0] - half[-2][0]) * (p[1] - half[-2][1]) - (half[-1][1] - half[-2][1]) * (p[0] - half[-2][0]) <= 0:
+                half.pop()
+            half.append(p)
+        halves += half[:-1]
+    return halves
+
+
+def fitting(name, points, on=None):
+    """Remembers something by some points around it. `on` is the name of the plate that it belongs to."""
+    fittings.append((name, on, around([seen(p) for p in points])))
+    return name
+
+
+def solid(frame, outline, high, low=0.0):
+    """The corners of something that stands on a surface."""
+    return [frame.at(x, y, z) for x, y in outline for z in (low, high)]
+
+
+def overlap(a, b):
+    """How many pixels one outline reaches into the other. Below zero they are that far apart."""
+    least = math.inf
+    for one, other in ((a, b), (b, a)):
+        for i, start in enumerate(one):
+            along = np.subtract(one[(i + 1) % len(one)], start)
+            across = np.array([along[1], -along[0]]) / max(np.linalg.norm(along), 1e-9)
+            least = min(least, np.max(np.dot(one, across)) - np.min(np.dot(other, across)))
+    return least
+
+
+def is_free(points):
+    outline = around([seen(p) for p in points])
+    return all(overlap(outline, other) < 0 for _, _, other in fittings)
+
+
+def check_overlaps(slack=0.3):
+    found = []
+    plates = {name: on for name, on, _ in fittings}
+
+    def everything_below(name):
+        return set() if name is None else {name} | everything_below(plates.get(name))
+
+    for i, (name, on, outline) in enumerate(fittings):
+        for other, other_on, other_outline in fittings[:i]:
+            if name in everything_below(other_on) or other in everything_below(on) or on == other_on and on in ("hood", "in front"):
+                continue
+            reach = overlap(outline, other_outline)
+            if reach > slack:
+                found.append(f"{name} and {other} by {reach:.1f} pixels")
+        plate = next((shape for other, _, shape in fittings if other == on), None)
+        if plate and max(max(np.dot(outline, a) - np.max(np.dot(plate, a))) for a in (np.array([math.cos(t), math.sin(t)]) for t in np.linspace(0, math.tau, 16))) > slack:
+            found.append(f"{name} reaches over the edge of {on}")
+    print(f"{len(fittings)} fittings, " + ("nothing covers anything else" if not found else f"{len(found)} overlaps:\n  " + "\n  ".join(found)))
+
+
 # ------------------------------------------------------------------------ shapes
 
 def circle(steps):
@@ -311,8 +393,9 @@ def pick(choices):
     return choices[rng.integers(len(choices))]
 
 
-def light(frame, x, y, radius, color, kind=STEADY, speed=1.0, halo=4.2):
+def light(frame, x, y, radius, color, kind=STEADY, speed=1.0, halo=4.2, on=None):
     """A small round light."""
+    fitting(named("light"), solid(frame, oblong(x, y, radius * 2.9, radius * 2.9, radius * 0.85), radius * 0.8), on)
     pattern = (rng.uniform(0, 1), speed)
     tint = deepen(color) + (kind,)
     turned(metal, frame, x, y, [(radius * 1.45, 0), (radius * 1.40, radius * 0.3), (radius, radius * 0.3)], 10, paint(DARK_STEEL, 0.8))
@@ -351,8 +434,9 @@ def plain_key(frame, x, y, width, height, z=0.0):
         block(shell, frame, x + rng.uniform(-0.1, 0.1) * width, y + height * 0.12, width * rng.uniform(0.35, 0.6), height * 0.12, z + 0.008, z + 0.0083, paint(PRINT, 1.2))
 
 
-def key(frame, x, y, width, height, z=0.0, glowing=GLOWING_KEYS, blinks=False):
+def key(frame, x, y, width, height, z=0.0, glowing=GLOWING_KEYS, blinks=False, on=None):
     """A push button: a plain one, one that is lit, or one of the few that blink."""
+    fitting(named("key"), solid(frame, oblong(x, y, width * 1.16, height * 1.18), z + 0.008, z), on)
     block(shell, frame, x, y, width * 1.16, height * 1.18, z, z + 0.0015, paint(DEEP))
     if blinks or rng.random() < glowing:
         color = pick([AMBER, GREEN, GREEN, WHITE, WHITE, BLUE])
@@ -361,8 +445,11 @@ def key(frame, x, y, width, height, z=0.0, glowing=GLOWING_KEYS, blinks=False):
         plain_key(frame, x, y, width, height, z)
 
 
-def toggle(frame, x, y, size, guard=False):
+def toggle(frame, x, y, size, guard=False, on=None):
     """A flick switch, up or down, sometimes under a red guard."""
+    wide = size * (2.1 if guard else 1.24)
+    fitting(named("switch"), solid(frame, oblong(x, y, wide, size * (2.4 if guard else 1.24)), size * (1.1 if guard else 0.5))
+            + solid(frame, oblong(x, y, size * 0.6, size * 2.9), size * 1.8), on)
     turned(metal, frame, x, y, [(size * 0.62, 0), (size * 0.62, 0.002), (size * 0.42, 0.005), (0, 0.005)], 8, paint(DARK_STEEL, 1.3))
     lean = 0.62 if rng.random() < 0.6 else -0.62
     lever = Frame(frame.at(x, y, 0.004), frame.right, frame.up * math.cos(lean) - frame.out * math.sin(lean))
@@ -372,7 +459,8 @@ def toggle(frame, x, y, size, guard=False):
             block(shell, frame, x + side * size * 0.95, y, size * 0.2, size * 2.4, 0, size * 1.1, paint((0.72, 0.16, 0.12)))
 
 
-def knob(frame, x, y, radius):
+def knob(frame, x, y, radius, on=None):
+    fitting(named("knob"), solid(frame, oblong(x, y, radius * 2.24, radius * 2.24, radius * 0.65), radius), on)
     turned(metal, frame, x, y, [(radius * 1.12, 0), (radius * 1.12, 0.002), (radius, 0.004), (radius * 0.9, radius * 0.85), (radius * 0.78, radius), (0, radius)], 14, paint(BLACK, 1.5))
     block(shell, frame.moved(x, y, radius, rng.uniform(-2.2, 2.2)), 0, radius * 0.45, radius * 0.16, radius * 0.62, 0.0, 0.0008, paint((0.92, 0.95, 0.98)))
 
@@ -387,22 +475,41 @@ def digit(frame, x, y, height, number):
         block(shell, frame, x + sx, y + sy, sw, sh, 0, 0.0003, paint(PRINT, 1.25))
 
 
-def screw(frame, x, y, radius):
+def screw(frame, x, y, radius, on=None):
+    if on:
+        fitting(named("screw"), solid(frame, oblong(x, y, radius * 2, radius * 2, radius * 0.58), radius * 0.6), on)
     turned(metal, frame, x, y, [(radius, 0), (radius, radius * 0.25), (radius * 0.7, radius * 0.45), (0, radius * 0.45)], 8, paint(STEEL, 0.62))
     block(shell, frame.moved(x, y, 0, rng.uniform(0, math.pi)), 0, 0, radius * 1.5, radius * 0.34, radius * 0.45, radius * 0.6, paint(DEEP))
 
 
-def screwed_plate(frame, outline, color=RAISED):
-    """A raised plate with a screw in each corner. Returns a Frame on top of it."""
+def screwed_plate(frame, width, height, color=RAISED, kind="plate"):
+    """A raised plate with a screw in each corner. Returns a Frame on top of it and its name."""
+    outline = oblong(0, 0, width, height, 0.009)
     prism(shell, frame, outline, 0, 0.005, paint(color), 0.003)
+    name = fitting(named(kind), solid(frame, outline, 0.005))
     top = frame.moved(0, 0, 0.005)
-    for x, y in inset(outline, 0.011):
-        screw(top, x, y, 0.0042)
-    return top
+    for x in (-1, 1):
+        for y in (-1, 1):
+            screw(top, x * (width / 2 - 0.0070), y * (height / 2 - 0.0070), 0.0028, name)
+    return top, name
+
+
+def key_block(frame, columns, rows, across, down, width, height, on=None, glowing=GLOWING_KEYS, blinks=None):
+    """Keys in rows and columns, `across` and `down` apart. No two that are next to each other are
+    lit, or their light would run together. `blinks` is the (column, row) of one that does."""
+    lit = set()
+    for row in range(rows):
+        for column in range(columns):
+            alone = not any((column + a, row + b) in lit for a in (-1, 0, 1) for b in (-1, 0, 1))
+            shines = (column, row) == blinks or (alone and rng.random() < glowing * 1.7)
+            if shines:
+                lit.add((column, row))
+            key(frame, (column - (columns - 1) / 2) * across, ((rows - 1) / 2 - row) * down, width, height, 0.0, 1.0 if shines else 0.0, (column, row) == blinks, on)
 
 
 def striped_handle(frame, px, color):
     """A pull handle in warning stripes, on two posts."""
+    fitting(named("handle"), solid(frame, oblong(1.5 * px, 0, 50 * px, 9 * px), 18 * px, 11 * px))
     for side in (-1, 1):
         block(shell, frame, side * 15 * px, 0, 5 * px, 7 * px, 0, 12 * px, paint(DARK_STEEL))
     bar = frame.moved(0, 0, 11 * px)
@@ -417,8 +524,9 @@ def striped_handle(frame, px, color):
 dial_names, labels = [], []
 
 
-def label(name, frame, x, y, text, size, color=(0.78, 0.84, 0.88), z=0.003):
-    """Real text, added to the scene as a Label3D."""
+def label(name, frame, x, y, text, size, color=(0.78, 0.84, 0.88), z=0.003, on=None, longest=None):
+    """Real text, added to the scene as a Label3D. `longest` is what it can say later on."""
+    fitting(f"text {longest or text}", solid(frame, oblong(x, y, size * 0.65 * len(longest or text), size * 0.74), z), on)
     labels.append((name, frame, frame.at(x, y, z), text, size, color))
 
 
@@ -427,64 +535,63 @@ def bezel(frame, x, y, radius, steps, scale=1.0):
     turned(metal, frame, x, y, [(radius * r, z * scale) for r, z in profile], steps, [paint(BLACK), paint(DARK_STEEL, 1.1), paint(BLACK, 1.5), paint(DEEP)])
 
 
-def dial(frame, px, radius, name, text, numeric=False):
-    """A working dial in the middle of a frame, `radius` in pixels. Its name must
-    also be in DIALS in cockpit.gd."""
-    reach = radius * px
-    bezel(frame, 0, 0, reach, 36)
-    for i in range(4):
-        angle = math.radians(45 + 90 * i)
-        screw(frame, math.cos(angle) * reach * 1.36, math.sin(angle) * reach * 1.36, 1.7 * px)
-    dials.face([frame.at(c * reach, s * reach, 0.004) for c, s in circle(36)], frame.out, (1, 1, 1, 1), [(c, -s) for c, s in circle(36)],
-               (len(dial_names), 30 if radius > 23 else 20))
+def dial(frame, radius, name, text, on=None):
+    """A working dial in the middle of a frame, with its name below it. The name must also be in DIALS
+    in cockpit.gd."""
+    bezel(frame, 0, 0, radius, 36)
+    whole = fitting(f"dial {name}", solid(frame, [(radius * 1.24 * c, radius * 1.24 * s) for c, s in circle(16)], 0.012), on)
+    dials.face([frame.at(c * radius, s * radius, 0.004) for c, s in circle(36)], frame.out, (1, 1, 1, 1), [(c, -s) for c, s in circle(36)],
+               (len(dial_names), 30))
     dial_names.append(name)
-    label(name + "Label", frame, 0, -reach * 1.24 - 7.5 * px, text, 12 * px)
-    if numeric:
-        label(name + "Value", frame, 0, -reach * 0.62, "0", reach * 0.42, (0.95, 0.98, 1.0), 0.006)
+    label(name + "Label", frame, 0, -radius * 1.24 - 0.0125, text, 0.0185, on=on)
+    label(name + "Value", frame, 0, -radius * 0.62, "0", radius * 0.42, (0.95, 0.98, 1.0), 0.006, whole, "-100")
 
 
 # What a screen shows. See cockpit_screens.gdshader.
 RADAR, NAV, CREW = 0, 1, 2
 
 
-def vent(frame, px, width, height):
-    """A grille that warm air comes out of, with slats that lean down."""
-    prism(shell, frame, oblong(0, 0, (width + 10) * px, (height + 10) * px, 5 * px), 0, 4 * px, paint(RAISED), 1.5 * px)
-    block(shell, frame, 0, 0, width * px, height * px, 4 * px, 4.2 * px, paint(DEEP, 0.4))
-    slats = max(3, round(height / 8))
-    for i in range(slats):
-        y = ((i + 0.5) / slats - 0.5) * height * px
-        lean = 0.6
-        slat = Frame(frame.at(0, y, 4 * px), frame.right, frame.up * math.cos(lean) - frame.out * math.sin(lean))
-        block(shell, slat, 0, 0, (width - 3) * px, 5.6 * px, 1.2 * px, 2.6 * px, paint((0.30, 0.32, 0.34), 1.05), 0.5 * px)
-    for x in (-1, 1):
-        for y in (-1, 1):
-            screw(frame.moved(0, 0, 4 * px), x * (width / 2 + 1.5) * px, y * (height / 2 + 1.5) * px, 1.7 * px)
+def lamp_panel(frame, colors, across, down, blinks):
+    """Small lights in rows on a dark plate. `colors` has a list for each row, and `blinks` is the
+    (column, row) of the one that flashes."""
+    columns, rows = len(colors[0]), len(colors)
+    top, name = screwed_plate(frame, columns * across + 0.016, rows * down + 0.012, BLACK, "lamp panel")
+    for row in range(rows):
+        for column in range(columns):
+            flashes = (column, row) == blinks
+            light(top, (column - (columns - 1) / 2) * across, ((rows - 1) / 2 - row) * down, 0.0036, colors[row][column], FLASH if flashes else STEADY, QUICK if flashes else 1.0, 3.2, name)
 
 
-def multi_function_screen(frame, px, shows):
-    """A display with five keys along every side."""
-    width, height = 128 * px, 112 * px
-    prism(shell, frame, oblong(0, 0, 172 * px, 154 * px, 10 * px), 0, 9 * px, paint(BLACK, 1.1), 3 * px)
-    top = frame.moved(0, 0, 9 * px)
-    prism(shell, top, oblong(0, 0, width + 7 * px, height + 7 * px, 4 * px), 0, 1.6 * px, paint(DEEP), 1.0 * px)
-    screens.face([top.at(*p, 1.8 * px) for p in oblong(0, 0, width, height)], top.out, (1, 1, 1, 1), [(0, 1), (1, 1), (1, 0), (0, 0)], (shows, width / height))
+def multi_function_screen(frame, width, shows):
+    """A display with five keys on either side. `width` is that of the picture on it."""
+    u = width / 128
+    height = 112 * u
+    outline = oblong(0, 0, 172 * u, 130 * u, 9 * u)
+    prism(shell, frame, outline, 0, 9 * u, paint(BLACK, 1.1), 3 * u)
+    name = fitting(named("screen"), solid(frame, outline, 9 * u))
+    top = frame.moved(0, 0, 9 * u)
+    prism(shell, top, oblong(0, 0, width + 7 * u, height + 7 * u, 4 * u), 0, 1.6 * u, paint(DEEP), 1.0 * u)
+    picture = oblong(0, 0, width, height)
+    screens.face([top.at(*p, 1.8 * u) for p in picture], top.out, (1, 1, 1, 1), [(0, 1), (1, 1), (1, 0), (0, 0)], (shows, width / height))
+    fitting(named("picture"), solid(top, picture, 1.8 * u), name)
     for i in range(5):
         for side in (-1, 1):
-            for x, y, w, h in (((i - 2) * 23 * px, side * (height / 2 + 12.5 * px), 14 * px, 9 * px), (side * (width / 2 + 13 * px), (i - 2) * 20 * px, 9.5 * px, 13 * px)):
-                block(shell, top, x, y, w * 1.16, h * 1.16, 0, 0.5 * px, paint(DEEP, 0.6))
-                block(shell, top, x, y, w, h, 0.4 * px, 4.2 * px, paint((0.30, 0.32, 0.34)), 1.3 * px)
-                block(shell, top, x, y, w * 0.45, 1.3 * px, 4.2 * px, 4.4 * px, paint(PRINT))
+            x, y, w, h = side * (width / 2 + 12.5 * u), (i - 2) * 20 * u, 9.5 * u, 13 * u
+            fitting(named("screen key"), solid(top, oblong(x, y, w * 1.16, h * 1.16), 4.4 * u), name)
+            block(shell, top, x, y, w * 1.16, h * 1.16, 0, 0.5 * u, paint(DEEP, 0.6))
+            block(shell, top, x, y, w, h, 0.4 * u, 4.2 * u, paint((0.30, 0.32, 0.34)), 1.3 * u)
+            block(shell, top, x, y, w * 0.45, 1.3 * u, 4.2 * u, 4.4 * u, paint(PRINT))
     for x in (-1, 1):
         for y in (-1, 1):
-            screw(top, x * 78 * px, y * 69 * px, 2.6 * px)
+            screw(top, x * 78 * u, y * 57 * u, 2.6 * u, name)
 
 
-def warning(i, frame, px, width, height=17):
-    """One of the warning plates that cockpit.gd lights up."""
-    block(shell, frame, 0, 0, (width + 4) * px, (height + 4) * px, 0, 2 * px, paint(DEEP))
-    plates.face([frame.at(*p, 3 * px) for p in oblong(0, 0, width * px, height * px)], frame.out, (1, 1, 1, 1), [(-1, 1), (1, 1), (1, -1), (-1, -1)], (i, width / height))
-    label("Warning%d" % i, frame, 0, 0, WARNINGS[i], 12 * px, (0.45, 0.50, 0.56), 4.2 * px)
+def warning(i, frame, width, height, size):
+    """One of the warning plates that cockpit.gd lights up, with letters of this size."""
+    name = fitting(named("warning plate"), solid(frame, oblong(0, 0, width + 0.006, height + 0.006), 0.006))
+    block(shell, frame, 0, 0, width + 0.006, height + 0.006, 0, 0.004, paint(DEEP))
+    plates.face([frame.at(*p, 0.006) for p in oblong(0, 0, width, height)], frame.out, (1, 1, 1, 1), [(-1, 1), (1, 1), (1, -1), (-1, -1)], (i, width / height))
+    label("Warning%d" % i, frame, 0, 0, WARNINGS[i], size, (0.45, 0.50, 0.56), 0.0085, name)
 
 
 # --------------------------------------------------------------- the dashboard
@@ -507,11 +614,21 @@ MIDDLE = facet(inner(-1), inner(1))
 WINGS = {-1: facet(outer(-1), inner(-1)), 1: facet(inner(1), outer(1))}
 
 
-def at(side, across, down):
-    """A frame on the dashboard, `across` pixels out from the middle of the screen."""
-    pixel = 640 + side * across
-    panel = MIDDLE if abs(pixel - 640) < 170 else WINGS[1 if pixel > 640 else -1]
-    return panel.on(pixel, down)
+def on_middle(x, down):
+    """A frame on the middle of the dashboard, in meters from its center line and below its top edge."""
+    return MIDDLE.moved(np.linalg.norm(inner(1) - inner(-1)) / 2 + x, -down)
+
+
+def on_wing(side, out, down):
+    """The same on a wing, in meters from where it meets the middle."""
+    return WINGS[side].moved(out if side > 0 else np.linalg.norm(outer(1) - inner(1)) - out, -down)
+
+
+# Where there is room. The hood covers the uppermost 3 cm. At the bottom of the screen is the list of
+# keys, which begins 35 cm below the edge in the middle, and higher up towards the ends of the
+# wings: 30 cm at 20 cm from the middle, 24 cm at 40 cm, and 18 cm at 60 cm. The stick and the
+# throttle are in front of the far ends, from about 9 cm down.
+KEY_LIST = [(8, 686), (1272, 686), (1272, 719), (8, 719)]
 
 
 def dashboard():
@@ -527,100 +644,69 @@ def dashboard():
 
 def keypad():
     """The keypad under the head-up display, with two readouts above it."""
-    base, px = at(1, 0, 547)
-    prism(shell, base, oblong(0, 0, 196 * px, 104 * px, 8 * px), 0, 15 * px, paint(BLACK, 1.2), 3 * px)
-    top = base.moved(0, 0, 15 * px)
-    for i in range(2):
-        x = (i - 0.5) * 92 * px
-        block(shell, top, x, 37 * px, 86 * px, 18 * px, 0, 1.2 * px, paint(DEEP, 0.5))
-        label("Readout%d" % i, top, x, 37 * px, "-", 12 * px, HUD_GREEN, 2.2 * px)
+    base = on_middle(0, 0.120)
+    outline = oblong(0, 0, 0.344, 0.168, 0.014)
+    prism(shell, base, outline, 0, 0.026, paint(BLACK, 1.2), 0.006)
+    name = fitting("keypad", solid(base, outline, 0.026))
+    top = base.moved(0, 0, 0.026)
+    for i, longest in enumerate(("NAV 10", "GUN FIRE")):
+        x = (i - 0.5) * 0.150
+        block(shell, top, x, 0.0585, 0.140, 0.030, 0, 0.0024, paint(DEEP, 0.5))
+        label("Readout%d" % i, top, x, 0.0585, "-", 0.0225, HUD_GREEN, 0.0044, name, longest)
     for row in range(3):
         for column in range(4):
-            x, y = (column - 1.5) * 25 * px, (16 - row * 21) * px
-            block(shell, top, x, y, 21 * px, 17 * px, 0, 5 * px, paint((0.30, 0.32, 0.34)), 1.6 * px)
-            number = row * 3 + column + 1
+            x, y = (column - 1.5) * 0.045, 0.022 - row * 0.037
+            fitting(named("number key"), solid(top, oblong(x, y, 0.037, 0.030), 0.009), name)
+            block(shell, top, x, y, 0.037, 0.030, 0, 0.009, paint((0.30, 0.32, 0.34)), 0.003)
             if column < 3:
-                digit(top.moved(x, y, 5 * px), 0, 0, 7 * px, number)
+                digit(top.moved(x, y, 0.009), 0, 0, 0.0125, row * 3 + column + 1)
             else:
-                block(shell, top, x, y, 11 * px, 1.6 * px, 5 * px, 5.3 * px, paint(PRINT))
+                block(shell, top, x, y, 0.020, 0.003, 0.009, 0.0096, paint(PRINT))
     for side in (-1, 1):
-        for row in range(3):
-            key(top, side * 66 * px, (16 - row * 21) * px, 19 * px, 15 * px, glowing=0.4, blinks=side > 0 and row == 0)
-        knob(top, side * 87 * px, 12 * px, 6 * px)
-        knob(top, side * 87 * px, -16 * px, 6 * px)
+        key_block(top.moved(side * 0.1145, -0.015), 1, 3, 0.04, 0.037, 0.031, 0.025, name, 0.5, (0, 0) if side > 0 else None)
+        for y in (0.013, -0.043):
+            knob(top, side * 0.1495, y, 0.0098, name)
     for x in (-1, 1):
         for y in (-1, 1):
-            screw(top, x * 90 * px, y * 45 * px, 2.4 * px)
+            screw(top, x * 0.1600, y * 0.0720, 0.0044, name)
 
 
 def middle_of_dashboard():
     keypad()
     # The speed is right in front of the pilot, between two blocks of keys.
-    frame, px = at(1, 0, 654)
-    top = screwed_plate(frame, oblong(0, 0, 334 * px, 104 * px, 8 * px))
-    dial(top.moved(0, 16 * px), px, 29, "Speed", "SPEED", True)
+    top, name = screwed_plate(on_middle(0, 0.2845), 0.620, 0.119)
+    dial(top.moved(0, 0.0105), 0.0375, "Speed", "SPEED", name)
     for side in (-1, 1):
-        for row in range(6):
-            for column in range(-2, 2):
-                frame, px = at(side, 130 + column * 21, 612 + row * 14.5)
-                key(frame.moved(0, 0, 0.005), 0, 0, 17 * px, 10.5 * px, blinks=side < 0 and row == 2 and column == 0)
+        key_block(top.moved(side * 0.176, 0), 5, 4, 0.0410, 0.0268, 0.032, 0.0195, name, blinks=(3, 1) if side < 0 else None)
         # Torpedo warning and master caution to port, boost and course to starboard.
-        frame, px = at(side, 134, 516)
-        warning(2 if side < 0 else 3, frame, px, 60)
-        frame, px = at(side, 134, 541)
+        warning(2 if side < 0 else 3, on_middle(side * 0.259, 0.056), 0.124, 0.032, 0.0225)
+        frame = on_middle(side * 0.259, 0.102)
         if side < 0:
-            block(shell, frame, 0, 0, 64 * px, 25 * px, 0, 2 * px, paint(DEEP))
-            lit_key(frame, 0, 0, 58 * px, 20 * px, AMBER, ALARM, 1.0, 2 * px)
+            fitting("master caution", solid(frame, oblong(0, 0, 0.130, 0.038), 0.011))
+            block(shell, frame, 0, 0, 0.130, 0.038, 0, 0.004, paint(DEEP))
+            lit_key(frame, 0, 0, 0.120, 0.030, AMBER, ALARM, 1.0, 0.004)
         else:
-            warning(4, frame, px, 60)
-        for i in range(3):
-            frame, px = at(side, 113 + i * 21, 573)
-            key(frame, 0, 0, 17 * px, 20 * px)
-    for i in range(17):  # one long row along the bottom
-        frame, px = at(1, (i - 8) * 19, 716)
-        key(frame, 0, 0, 15 * px, 10 * px)
+            warning(4, frame, 0.124, 0.032, 0.0225)
+        key_block(on_middle(side * 0.259, 0.149), 3, 1, 0.0455, 0.04, 0.035, 0.029, glowing=0.6)
+        for i in range(5):
+            light(on_middle(side * 0.259 + (i - 2) * 0.026, 0.190), 0, 0, 0.0040, [GREEN, GREEN, WHITE, BLUE, AMBER][i], halo=3.4)
 
 
 def wing(side):
     """The part of the dashboard on one side, turned a little towards the pilot."""
-    # A warning plate under the hood, over the middle of a large screen.
-    panel = WINGS[side]
-    x, _ = panel.spot(640 + side * 268, 520)
-    frame = panel.moved(x, -0.056)
-    warning(0 if side < 0 else 1, frame, -frame.origin[2] * PIXEL, 74, 16)
-    frame, px = at(side, 268, 624)
-    multi_function_screen(frame, 1.05 * px, RADAR if side < 0 else NAV)
+    multi_function_screen(on_wing(side, 0.1690, 0.1470), 0.2150, RADAR if side < 0 else NAV)
 
-    # A dial with a grille below it, and lights beside them.
-    frame, px = at(side, 430, 588)
-    dial(frame, px, 31, "Throttle" if side < 0 else "HelmPower", "THROTTLE" if side < 0 else "HELM PWR", True)
-    frame, px = at(side, 430, 668)
-    vent(frame, px, 74, 40)
-    for row in range(5):
-        frame, px = at(side, 377, 545 + row * 11)
-        light(frame, 0, 0, 2.3 * px, [GREEN, GREEN, GREEN, WHITE, AMBER][row], FLASH if row == 4 else STEADY, QUICK, halo=4.0)
-    for row in range(4):
-        frame, px = at(side, 377, 624 + row * 11)
-        light(frame, 0, 0, 2.2 * px, [WHITE, GREEN, GREEN, AMBER][row], halo=4.0)
+    # A dial with a warning plate above it and lights below.
+    warning(0 if side < 0 else 1, on_wing(side, 0.3805, 0.0480), 0.092, 0.022, 0.0170)
+    dial(on_wing(side, 0.3805, 0.1155), 0.0385, "Throttle" if side < 0 else "HelmPower", "THROTTLE" if side < 0 else "HELM PWR")
+    lamp_panel(on_wing(side, 0.3805, 0.2070), [[GREEN, GREEN, GREEN, WHITE], [WHITE, GREEN, BLUE, AMBER]], 0.0205, 0.0130, (3, 1))
 
-    # The far end: a handle, switches and keys.
-    frame, px = at(side, 506, 553)
-    striped_handle(frame, px, STRIPE if side < 0 else RED)
-    for row in range(2):
-        for column in range(3):
-            frame, px = at(side, 497 + column * 19, 578 + column + row * 17)
-            key(frame, 0, 0, 15 * px, 12 * px)
-    for row in range(3):
-        for column in range(4):
-            frame, px = at(side, 550 + column * 20, 574 + column * 2 + row * 16)
-            key(frame, 0, 0, 15 * px, 11 * px, blinks=row == 1 and column == 1)
+    # The far end: keys above the pilot's hand, and a handle and switches beside it.
+    top, name = screwed_plate(on_wing(side, 0.5105, 0.0628), 0.1295, 0.0595)
+    key_block(top, 4, 2, 0.0275, 0.0215, 0.0210, 0.0145, name, blinks=(2, 0))
+    striped_handle(on_wing(side, 0.4830, 0.1180), 0.00150, STRIPE if side < 0 else RED)
     for i in range(3):
-        frame, px = at(side, 498 + i * 19, 626 + i)
-        toggle(frame, 0, 0, 6.5 * px, i == 0)
-    for row in range(2):  # the upper row is dark, because the HUD writes over it
-        for i in range(9, 17):  # only beyond the screen
-            frame, px = at(side, 184 + i * 21, 699 + row * 15 + i * 0.9)
-            key(frame, 0, 0, 16.5 * px, 11 * px, glowing=GLOWING_KEYS * row)
+        toggle(on_wing(side, 0.4830 + (i - 1) * 0.0265, 0.1590), 0, 0, 0.0085, i == 1 - side)
 
 
 # --------------------------------------------------------- hood and canopy
@@ -636,7 +722,8 @@ def hood():
     line = [lip(p) for p in (outer(-1), inner(-1), inner(1), outer(1))]
     for start, end in zip(line, line[1:]):
         along = unit(end - start)
-        beam(start - along * 0.004, end + along * 0.004, 0.044, 0.05, vec(0, 0.62, 1.0), 0.015, BLACK, 0.62)
+        bar, length = beam(start - along * 0.004, end + along * 0.004, 0.044, 0.05, vec(0, 0.62, 1.0), 0.015, BLACK, 0.62)
+        fitting(named("hood"), solid(bar, [(0, -0.022), (length, -0.022), (length, 0.022), (0, 0.022)], 0.0, -0.05), "hood")
     middle = [line[1], line[2], TIP]
     shell.face(middle, vec(0, 1, 0), [paint(BLACK, 0.50), paint(BLACK, 0.50), paint(BLACK, 0.32)])
     for side in (-1, 1):
@@ -748,12 +835,14 @@ def side_wall(side):
     normal = normal if normal[0] * side < 0 else -normal
     sheet([low_far, low_near, top_near, top_far], 6, 6, GRAY, normal, lambda s, t: 0.40 + 0.35 * t)
     shell.face([outer(side), foot(side), top_near], vec(0, 1, 0), paint(BLACK, 0.5))
-    # Switches and keys on it, which only show on wide screens.
+    # Switches and keys on it, which only show on wide screens. There are none behind the pilot's hands.
     right = (top_far - top_near) * -side
     wall = Frame(top_far, right, np.cross(normal, right))
     for row in range(6):
         for i in range(12):
             x, y = side * (0.040 + i * 0.031), -0.045 - row * 0.032
+            if not is_free(solid(wall, oblong(x, y, 0.030, 0.026), 0.017)):
+                continue
             if row % 3 == 1:
                 toggle(wall, x, y, 0.0095, i % 5 == 2)
             else:
@@ -784,6 +873,8 @@ def hand_controls():
     turned(stick, head, 0.004, -0.010, [(0.0060, 0.018), (0.0060, 0.023), (0, 0.024)], 10, paint((0.40, 0.42, 0.44)))
     for side in (-1, 1):  # finger grooves
         block(stick, Frame(base.at(side * 0.018, 0.012, 0.165), (0, 0, -1), (0, 1, 0)), 0, 0, 0.004, 0.03, 0, 0.012, paint(DEEP))
+    for part in (lever, stick):
+        fitting(part.name, [p + part.origin for p in part.points if p[2] + part.origin[2] < -0.1], "in front")
     return [lever, stick]
 
 
@@ -924,9 +1015,11 @@ def write_scene(path, meshes):
     path.write_text("\n".join(out))
 
 
+fittings.append(("list of keys", "in front", KEY_LIST))
+hands = hand_controls()
 dashboard()
-middle_of_dashboard()
 hood()
+middle_of_dashboard()
 head_up_display()
 for half in (-1, 1):
     wing(half)
@@ -935,10 +1028,11 @@ for half in (-1, 1):
 overhead_panel()
 cabin = joined("Cabin", [shell, metal, mirrors], lambda size: size > SHADOW_SIZE)
 details = joined("Details", [shell, metal, mirrors], lambda size: size <= SHADOW_SIZE)
-everything = [cabin, details, lamps, halos, dials, screens, plates, glass] + [joined(part.name, [part]) for part in hand_controls()]
+everything = [cabin, details, lamps, halos, dials, screens, plates, glass] + [joined(part.name, [part]) for part in hands]
 
 write_model(MODEL, everything)
 write_scene(SCENE, everything)
+check_overlaps()
 
 # The script finds each dial by its place in the list, so the two must agree.
 listed = re.search(r"const DIALS := \{\n(.*?)\n\}", SCRIPT.read_text(), re.S)

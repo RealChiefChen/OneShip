@@ -1,9 +1,9 @@
 class_name Cockpit
 extends Node3D
-## The Pilot's cabin, built like a fighter jet's. Its dials, warning plates, screens,
-## station keys and hand controls show how the ship is flying and what Comms has sent. How the
-## other systems are doing is for the rest of the crew to call out. The small lamps and lit
-## keys are only for show, and just a few of them blink.
+## The Pilot's cabin, built like a fighter jet's. Its dials, warning plates, screens and
+## hand controls show how the ship is flying and what Comms has sent. How the other systems are
+## doing is for the rest of the crew to call out. The small lamps and lit keys are only for
+## show, and just a few of them blink.
 ##
 ## The model is made by tools/build_cockpit.py. The green lines on the glass in
 ## front are drawn by flight_display.gd.
@@ -110,8 +110,8 @@ func _write(label: String, text: String) -> void:
 		(get_node("Labels/" + label) as Label3D).text = text
 
 
-## Lights the warning plates: helm power and pings over the two screens, and torpedo, boost and
-## course by the keypad.
+## Lights the warning plates: helm power and pings over the two outer dials, and torpedo, boost
+## and course beside the keypad.
 func _update_plates(ship: PlayerShip) -> void:
 	_set_plate(Plate.LOW_POWER, ship.power.level(Roles.PILOT) < 0.5, ship.power.is_tripped(Roles.PILOT))
 	var inbound := false

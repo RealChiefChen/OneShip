@@ -129,7 +129,7 @@ mouse_filter = 2
 script = ExtResource("17")
 label = "Range"
 
-[node name="JumpPower" type="Control" parent="Panel/Margin/Columns/Left/Hyperdrive/Column/Row"]
+[node name="JumpReady" type="Control" parent="Panel/Margin/Columns/Left/Hyperdrive/Column/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -143,7 +143,7 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
 script = ExtResource("13")
-caption = "Charge the hyperdrive"
+caption = "Jump 10,000 km ahead"
 action = &"hyperjump"
 key = "J"
 tint = Color(0.62, 0.72, 1, 1)

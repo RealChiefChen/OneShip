@@ -588,7 +588,5 @@ func _update_engine_sound(delta: float) -> void:
 	var effort := ship.helm.effort() * ship.engines.thrust() * (1.5 if ship.helm.boosting else 1.0)
 	_engine_sound = move_toward(_engine_sound, effort, delta * 2.0)
 	Sfx.loop("engine", not ship.destroyed, -22.0 + 7.0 * _engine_sound, 0.75 + 0.35 * _engine_sound)
-	# The hyperdrive hums higher and higher while it charges.
-	Sfx.loop("hyperdrive", ship.hyperdrive.charging and ship.hyperdrive.has_full_power(), -19.0 + 5.0 * ship.hyperdrive.charge, 0.7 + 0.9 * ship.hyperdrive.charge)
 	Sfx.loop("vent", ship.engines.coolant > 0.0 and ship.engines.venting.has(1), -17.0)
 	Sfx.loop("alarm", _shown_role == Roles.ENGINEER and not mission.is_over() and ship.damage_control.sections[ship.damage_control.weakest()] < 25.0, -20.0)

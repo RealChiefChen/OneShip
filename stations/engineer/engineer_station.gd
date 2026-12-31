@@ -40,12 +40,12 @@ func setup() -> void:
 		_vents[engine].button_down.connect(_set_vent.bind(engine, true))
 		_vents[engine].button_up.connect(_set_vent.bind(engine, false))
 	%Restart.pressed.connect(_restart_engines)
-	%Jump.pressed.connect(_press_hyperdrive)
+	%Jump.pressed.connect(_jump)
 	%JumpRange.text = "10,000 km"
 
 
 func keys() -> Array:
-	return [["W S / 1-6", "Choose what to repair"], ["Space", "Weld"], ["Q E", "Vent an engine (hold)"], ["R", "Restart engines"], ["J", "Hyperdrive"], ["Drag", "Turn the hologram"]]
+	return [["W S / 1-6", "Choose what to repair"], ["Space", "Weld"], ["Q E", "Vent an engine (hold)"], ["R", "Restart engines"], ["J", "Jump"], ["Drag", "Turn the hologram"]]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -62,7 +62,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"restart_engines"):
 		_restart_engines()
 	elif event.is_action_pressed(&"hyperjump"):
-		_press_hyperdrive()
+		_jump()
 	elif event is InputEventKey and event.pressed and event.physical_keycode >= KEY_1 and event.physical_keycode <= KEY_6:
 		_select(event.physical_keycode - KEY_1)
 	for engine in 2:
@@ -108,21 +108,14 @@ func read_instruments() -> void:
 
 func _update_hyperdrive() -> void:
 	var drive := ship.hyperdrive
-	var full := drive.has_full_power()
+	var ready_to_jump := drive.is_ready()
+	var seconds := drive.seconds_left()
 	%JumpCharge.value = drive.charge * 100.0
-	%JumpCharge.override_text = "Ready" if drive.is_ready() else "%d s left" % ceili(drive.seconds_left()) if drive.charge > 0.0 or drive.charging else "Empty"
-	var fine := full or drive.is_ready()  # the jump itself takes no power
-	%JumpPower.on = fine or drive.charging
-	%JumpPower.label = "Ready to jump" if drive.is_ready() else "Full power" if full else "Needs 100% power"
-	%JumpPower.color = Console.GOOD if fine else Console.DANGER
-	%JumpPower.blinking = not fine
-	%Jump.lit = drive.charging or drive.is_ready()
-	if drive.is_ready():
-		%Jump.caption = "Jump 10,000 km ahead"
-	elif drive.charging:
-		%Jump.caption = "Stop charging"
-	else:
-		%Jump.caption = "Charge the hyperdrive"
+	%JumpCharge.override_text = "Ready" if ready_to_jump else "No power" if seconds == INF else "%d s left" % ceili(seconds)
+	%JumpReady.on = ready_to_jump
+	%JumpReady.label = "Ready to jump" if ready_to_jump else "Charging"
+	%Jump.disabled = not ready_to_jump
+	%Jump.lit = ready_to_jump
 
 
 func _update_engines() -> void:
@@ -167,9 +160,12 @@ func _restart_engines() -> void:
 	Sfx.play("click")
 
 
-func _press_hyperdrive() -> void:
-	ship.hyperdrive.press()
-	Sfx.play("click")
+func _jump() -> void:
+	if ship.hyperdrive.is_ready():
+		ship.hyperdrive.jump()
+		Sfx.play("click")
+	else:
+		Sfx.play("deny", -8.0)
 
 
 func _set_vent(engine: int, open: bool) -> void:

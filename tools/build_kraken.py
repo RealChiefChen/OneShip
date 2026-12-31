@@ -11,8 +11,10 @@ behind it. What ends up in the model:
            something is, from 0 to 1, because fins wave
   Eye0, 1  the large eyes. They look along their own -Z
   Eyes     the small ones
-  Maw      the throat and three rings of teeth. For teeth, UV is the angle around the mouth and
-           1, and UV2 is where their hinge is: how far from the middle, and how deep
+  Maw      the lips, the throat and the beak. UV.y is how deep in the throat something is, up to
+           0.95. The outside of the beak begins at 1 and the inside at 2, plus how close it is to
+           the cutting edge, from 0 to 0.5. UV.x is how close it is to the tip then, and UV2 is
+           where the hinge of that half is: how high, and how deep
   Arms     all ten arms. Their shape is not in here, because they move all the time: a corner
            only knows its arm (COLOR.r times 255), where on it it is (UV) and how thick the
            arm is there (its X). kraken.gd bends them and kraken.gdshaderinc puts them in place
@@ -34,8 +36,18 @@ PROFILE = [(-17, 57), (-19, 63), (-14, 72), (0, 86), (24, 102), (56, 113), (92, 
            (318, 148), (388, 137), (460, 115), (528, 87), (590, 55), (636, 27), (662, 9), (670, 0.5)]
 EYES = [((90, 31, 16), 34.0), ((-90, 31, 16), 34.0)]
 SMALL_EYES = [((58, 72, 16), 11.0), ((-58, 72, 16), 11.0), ((110, 8, 66), 9.0), ((-110, 8, 66), 9.0), ((90, -30, 14), 9.0), ((-90, -30, 14), 9.0)]
-# Rings of teeth: how many, how long, how far from the middle and how deep.
-TEETH = [(24, 27.0, 54.0, -13.0), (19, 21.0, 43.0, 5.0), (14, 16.0, 31.0, 24.0)]
+# The two halves of the beak while it is shut, from the end in the flesh to the tip: how deep and
+# how high its ridge is, the same for its cutting edge, and how wide it is there. It is that of a
+# squid, so the lower half is the larger one and its tip goes in front of the upper one. With a
+# parrot that is the other way around.
+UPPER = [(44, 33, 48, 0, 28), (24, 42, 28, -4, 34), (2, 47, 5, -5, 36), (-20, 47, -17, -1, 33), (-40, 41, -36, 3, 27), (-57, 29, -52, 2, 19),
+         (-68, 13, -65, -3, 10), (-73, -2, -72, -8, 3.6), (-73, -13, -73, -13.5, 0.15)]
+LOWER = [(46, -33, 50, 2, 34), (26, -42, 30, 5, 40), (4, -47, 8, 7, 42), (-18, -48, -14, 5, 40), (-38, -44, -34, 5, 34), (-56, -34, -51, 4, 25),
+         (-70, -19, -66, 3, 14), (-79, -3, -77, 6, 5), (-83, 12, -83, 12.5, 0.15)]
+# How thick the horn is along the ridge, and where the halves turn: how high and how deep. The
+# second one has to be the same in assets/shaders/kraken.gdshaderinc and in kraken.gd.
+HORN = 5.5
+HINGE = (26.0, 20.0)
 ARMS = 10
 LONG_ARMS = (0, 5)  # these end in a club
 
@@ -100,7 +112,9 @@ def body():
     for i, (z, r) in enumerate(curve):
         ribs = 1 + 0.018 * math.sin(z * 0.11) * (z > 160)
         points[i] = np.stack([np.cos(angle) * r * ribs, np.sin(angle) * r * ribs * FLAT, np.full(columns, z)], axis=1)
-    # Sockets for the eyes, with heavy lids above them that make it look angry.
+    # Sockets for the eyes, with heavy lids above them that make it look angry. They do not bend
+    # the edge at the front, because the lips begin there.
+    bends = np.clip(np.arange(rows) / 3.0, 0.0, 1.0)[:, None, None]
     for (x, y, z), r in EYES + SMALL_EYES:
         middle = np.array([x, y, z], float)
         away = points - middle
@@ -110,7 +124,7 @@ def body():
         rim = np.exp(-((far - r * 1.22) / (r * 0.34)) ** 2) * r * 0.42
         brow = np.exp(-((away[..., 1] - r * 0.95) / (r * 0.5)) ** 2 - (far / (r * 2.0)) ** 2) * r * 0.62
         hole = np.exp(-(far / (r * 0.75)) ** 2) * r * 0.55
-        points += out * (rim + brow - hole)[..., None]
+        points += out * (rim + brow - hole)[..., None] * bends
     mesh.grid(points, uv_grid(rows, columns), closed=True)
     # Two fins near the tip.
     for side in (1, -1):
@@ -135,8 +149,8 @@ def body():
     return mesh
 
 
-def spike(mesh, base, way, length, width, steps, uv=(0.5, 0.5), uv2=None, bend=0.0):
-    """A pointed cone. `bend` lets its tip lean towards the middle of the ship."""
+def spike(mesh, base, way, length, width, steps):
+    """A pointed cone."""
     way = np.asarray(way, float) / np.linalg.norm(way)
     right = np.cross(way, [0, 0, 1.0]) if abs(way[2]) < 0.95 else np.cross(way, [0, 1.0, 0])
     right /= np.linalg.norm(right)
@@ -145,17 +159,9 @@ def spike(mesh, base, way, length, width, steps, uv=(0.5, 0.5), uv2=None, bend=0
     for t in (0.0, 0.35, 0.7, 1.0):
         turn = np.linspace(0, math.tau, steps + 1)
         r = width * (1 - t) ** 0.85 + 0.01
-        middle = np.asarray(base) + way * length * t + (-np.asarray(base) * np.array([1, 1, 0])) * bend * t * t
-        rows.append(middle + np.outer(np.cos(turn), right) * r + np.outer(np.sin(turn), up) * r)
+        rows.append(np.asarray(base) + way * length * t + np.outer(np.cos(turn), right) * r + np.outer(np.sin(turn), up) * r)
     points = np.array(rows)
-    shape = points.shape[:2]
-    grid = np.empty((*shape, 2))
-    grid[:] = uv
-    second = None
-    if uv2 is not None:
-        second = np.empty((*shape, 2))
-        second[:] = uv2
-    mesh.grid(points, grid, second, flip=True, closed=True)
+    mesh.grid(points, np.full((*points.shape[:2], 2), 0.5), flip=True, closed=True)
 
 
 def ball(mesh, middle, radius, rows, columns):
@@ -194,21 +200,46 @@ def eyes():
 
 
 def maw():
+    """The lips roll inwards from where the body ends, in deep folds."""
     mesh = Mesh("Maw")
-    curve = smooth([(-17, 57), (-10, 55), (8, 48), (30, 37), (62, 25), (110, 14), (150, 9), (152, 0.5)], 22)
-    angle = np.linspace(0, math.tau, 37)
-    points = np.stack([np.stack([np.cos(angle) * r, np.sin(angle) * r, np.full(37, z)], axis=1) for z, r in curve])
-    uv = uv_grid(22, 37)
-    uv[..., 1] *= 0.99  # exactly 1 is for teeth
+    rows, columns, folds = 34, 145, 24
+    curve = smooth([(-17, 57), (-24, 54), (-27, 50), (-24, 46.5), (-15, 45.5), (0, 47), (16, 44), (34, 37), (62, 26), (110, 14), (150, 9), (152, 0.5)], rows)
+    angle = np.linspace(0, math.tau, columns)
+    points = np.empty((rows, columns, 3))
+    for i, (z, r) in enumerate(curve):
+        t = i / (rows - 1)
+        deep = 3.6 * min(1.0, t / 0.08) * max(0.0, 1.0 - t / 0.17)  # none where they meet the body
+        fold = deep * np.abs(np.sin(angle * folds / 2 + 0.5 * np.sin(angle * 5))) ** 0.7
+        points[i] = np.stack([np.cos(angle) * (r - fold), np.sin(angle) * (r - fold), z - fold * 0.8], axis=1)
+    uv = uv_grid(rows, columns)
+    uv[..., 1] *= 0.95
     mesh.grid(points, uv, flip=True, closed=True)
-    for count, length, radius, depth in TEETH:
-        for k in range(count):
-            a = math.tau * (k + 0.5 * (count % 2)) / count
-            out = np.array([math.cos(a), math.sin(a), 0.0])
-            size = length * (1.0 if k % 2 else 0.78)
-            # They stand wide open. The shader turns them inwards when the mouth closes.
-            spike(mesh, out * radius + np.array([0, 0, depth]), out * 0.25 + np.array([0, 0, -1.0]), size, size * 0.17, 7, (a / math.tau, 1.0), (radius, depth), 0.10)
+    half_of_beak(mesh, UPPER, 1)
+    half_of_beak(mesh, LOWER, -1)
     return mesh
+
+
+def half_of_beak(mesh, table, side):
+    """A shell of horn. Its ridge is round, and it gets thinner towards the cutting edges."""
+    rows, columns = 30, 23
+    curve = smooth(table, rows)
+    along = np.linspace(0, 1, rows)
+    across = np.linspace(-1, 1, columns)
+    turn = across * math.pi / 2
+    way = np.gradient(curve[:, :2], axis=0)
+    way /= np.linalg.norm(way, axis=1, keepdims=True)
+    inwards = np.stack([way[:, 1], -way[:, 0]], axis=1) * -side  # from the ridge, as (z, y)
+    for inside in (False, True):
+        points, uv = np.empty((rows, columns, 3)), np.empty((rows, columns, 2))
+        for i, (z, y, edge_z, edge_y, wide) in enumerate(curve):
+            if inside:
+                z, y = np.array([z, y]) + inwards[i] * HORN * (1 - along[i]) ** 0.4
+            drop = 1 - np.cos(turn)
+            points[i] = np.stack([np.sin(turn) * wide, y + (edge_y - y) * drop, z + (edge_z - z) * drop], axis=1)
+            uv[i] = np.stack([along[i] + 0.10 * across ** 2 * (1 - along[i]), (2 if inside else 1) + 0.5 * np.abs(across) ** 3], axis=1)
+        hinge = np.empty((rows, columns, 2))
+        hinge[:] = (side * HINGE[0], HINGE[1])
+        mesh.grid(points, uv, hinge, flip=(side > 0) == inside)
 
 
 def arms():

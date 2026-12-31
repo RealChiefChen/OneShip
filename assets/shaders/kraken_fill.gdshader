@@ -8,10 +8,13 @@ render_mode unshaded, fog_disabled, depth_draw_never, shadows_disabled, skip_ver
 #include "res://assets/shaders/kraken.gdshaderinc"
 
 uniform vec3 tint : source_color = vec3(1.0, 0.3, 0.2);
+uniform bool is_maw = false;
 
 void vertex() {
 	if (is_arms) {
 		bend_arm(VERTEX, NORMAL, UV, COLOR.r);
+	} else if (is_maw) {
+		move_maw(VERTEX, NORMAL, UV.y > 0.975, UV2);
 	} else {
 		move_body(VERTEX, UV2, TIME);
 	}

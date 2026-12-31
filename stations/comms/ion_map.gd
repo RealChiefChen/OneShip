@@ -1,28 +1,39 @@
 class_name IonMap
-extends Control
-## A heat map of how much space is ionized around the ship. It is thousands of kilometers wide, seen
-## from above, with the ship in the middle and its nose up. An ion storm shows as a light disc
-## with a glow around it. That glow doubles with every 1000 km towards the storm, and so does the
-## number for the place where the ship is.
+extends SpaceMap
+## A heat map of how much space is ionized around the ship. It is a ball that reaches thousands of
+## kilometers in all directions, with the ship in the middle and its nose away from the player.
 ##
-## Move the mouse over the map to read any other place. The cross ahead of the ship is where the
-## hyperdrive would take it.
+## An ion storm is a ball of clouds, and all of space around it glows. That glow doubles with every 1000 km
+## towards the storm, and so does the number for the place where the ship is. The disc is a cut through all
+## of that and shows it exactly. At first it lies at the height of the ship. The wheel or the keys move it up
+## and down.
+##
+## Drag the map to turn it. Move the mouse over the disc to read any other place. The cross ahead of the
+## ship is where the hyperdrive would take it.
 
 signal pinged(place: Place)
 signal ping_cleared(number: int)
 
-const SHADER := preload("res://assets/shaders/ion_map.gdshader")
-## How far the map reaches ahead of the ship, in kilometers. The rings are this far apart.
+const DISC := preload("res://assets/shaders/map_ions.gdshader")
+const HAZE := preload("res://assets/shaders/map_haze.gdshader")
+const STORM := preload("res://assets/shaders/map_storm.gdshader")
+## How far the map reaches, in kilometers. The rings are this far apart.
 const REACH := 12000.0
 const RINGS := 4000.0
 const INK := Color(0.80, 0.84, 0.94)
+const JUMP := Color(0.62, 0.72, 1.0)
 ## What the scale next to the map says.
 const TICKS: Array[float] = [0.01, 0.1, 0.25, 0.5, 1.0]
 const SCALE_WIDTH := 46.0
+## How far one step of the wheel moves the disc, in kilometers, and how far it goes.
+const STEP := 1000.0
+const HIGHEST := 11000.0
 
-var _paint := ShaderMaterial.new()
-var _field := ColorRect.new()
-var _marks: Layer
+## How high the disc is above the ship, in kilometers.
+var height := 0.0
+
+var _shown_height := 0.0
+var _drawn_height := INF
 var _aim := PingAim.new()
 var _mouse := Vector2.INF
 var _ping_spots := {}
@@ -30,138 +41,183 @@ var _ping_spots := {}
 var _before := 0.0
 var _trend := 0.0
 
+## All that has to know where the storms are.
+var _paints: Array[ShaderMaterial] = []
+var _disc: MeshInstance3D
+var _rings: MapLines
+var _bodies: Array[MeshInstance3D] = []
+var _arrows: Array[Node3D] = []
 
-func _ready() -> void:
-	_paint.shader = SHADER
-	_paint.set_shader_parameter(&"storm_radius", IonStorms.RADIUS)
-	_paint.set_shader_parameter(&"doubles_every", IonStorms.DOUBLES_EVERY)
-	_field.material = _paint
-	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_field, false, Node.INTERNAL_MODE_FRONT)
-	_marks = Layer.add_to(self, _draw_marks)  # on top of the colors
+
+func set_up() -> void:
 	mouse_exited.connect(func() -> void: _mouse = Vector2.INF)
+	for shader: Shader in [HAZE, DISC]:
+		var paint := ShaderMaterial.new()
+		paint.shader = shader
+		paint.set_shader_parameter(&"storm_radius", IonStorms.RADIUS / REACH)
+		paint.set_shader_parameter(&"doubles_every", IonStorms.DOUBLES_EVERY / REACH)
+		_paints.append(paint)
+	_paints[0].render_priority = -1  # behind everything else
+	var haze := new_ball(INK)
+	haze.material_override = _paints[0]
+	stage.add_child(haze)
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(2, 2)
+	_disc = new_shape(plane, _paints[1])
+	stage.add_child(_disc)
+	for i in IonStorms.MOST:
+		var body := new_ball(IonStorms.TINT)
+		var paint := ShaderMaterial.new()
+		paint.shader = STORM
+		body.material_override = paint
+		stage.add_child(body)
+		_bodies.append(body)
+		var arrow := new_arrow(new_hologram(Color.WHITE), 0.10)
+		stage.add_child(arrow)
+		_arrows.append(arrow)
+	stage.add_child(new_ball(INK, Vector2(0.20, 0.0)))
+	stage.add_child(new_ship(0.15))
+	_rings = new_lines()
 
 
-## The part of the display that is the map. The scale is to the right of it.
-func _map() -> Rect2:
-	return Rect2(0, 0, size.x - SCALE_WIDTH, size.y)
+## Moves the disc up or down by so many steps.
+func lift(steps: float) -> void:
+	height = clampf(height + steps * STEP, -HIGHEST, HIGHEST)
 
 
-func _middle() -> Vector2:
-	return Vector2(_map().size.x / 2.0, size.y * 0.56)
+func reset_view() -> void:
+	super()
+	height = 0.0
 
 
-func _km_per_pixel() -> float:
-	return REACH / (_middle().y - 12.0)
-
-
-func _process(delta: float) -> void:
-	if not is_visible_in_tree():
-		return
-	var game := Game.current
-	_field.position = _map().position
-	_field.size = _map().size
+func update(delta: float) -> void:
+	var storms := Game.current.storms
+	_shown_height = lerpf(_shown_height, height, 1.0 - exp(-14.0 * delta))
+	var ways := storms.ways()
 	var seen := PackedVector3Array()
-	for way in game.storms.ways():
-		seen.append(_as_seen(way))
-	_paint.set_shader_parameter(&"storm_count", mini(seen.size(), 3))
-	seen.resize(3)
-	_paint.set_shader_parameter(&"storms", seen)
-	_paint.set_shader_parameter(&"map_size", _map().size)
-	_paint.set_shader_parameter(&"ship", _middle())
-	_paint.set_shader_parameter(&"km_per_pixel", _km_per_pixel())
-	var now := game.storms.ionization()
+	var into_ship := Game.current.ship.global_basis.inverse()
+	for i in _bodies.size():
+		_bodies[i].visible = i < ways.size()
+		_arrows[i].visible = i < ways.size()
+		if i < ways.size():
+			var at := into_ship * ways[i] / REACH
+			seen.append(at)
+			_bodies[i].transform = Transform3D(into_ship.scaled(Vector3.ONE * IonStorms.RADIUS / REACH), at)
+			# It shows which way the storm drifts, and stays on the map even if the middle of the storm is not on it.
+			var way := (into_ship * storms.drift(i)).normalized()
+			var up := Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT
+			_arrows[i].transform = Transform3D(Basis.looking_at(way, up).scaled(Vector3.ONE * 0.30), at.limit_length(0.88))
+	for paint in _paints:
+		paint.set_shader_parameter(&"storm_count", seen.size())
+	seen.resize(IonStorms.MOST)
+	for paint in _paints:
+		paint.set_shader_parameter(&"storms", seen)
+	_disc.position.y = _shown_height / REACH
+	if absf(_shown_height - _drawn_height) > 1.0:
+		_drawn_height = _shown_height
+		_draw_rings()
+
+	var now := storms.ionization()
 	_trend = lerpf(_trend, (now - _before) / maxf(delta, 0.001), 1.0 - exp(-2.0 * delta))
 	_before = now
-	_marks.queue_redraw()
 
 
-## Turns a way in space into one on the map: to starboard, astern and up.
-func _as_seen(way: Vector3) -> Vector3:
-	var local := way * Game.current.ship.global_basis
-	return Vector3(local.x, local.z, local.y)
+## The rings are where the disc is. The way to where the hyperdrive ends always starts at the ship.
+func _draw_rings() -> void:
+	var up := Vector3.UP * _shown_height / REACH
+	_rings.clear()
+	for i in range(1, 4):
+		var radius := sqrt(maxf(0.0, pow(RINGS * i / REACH, 2.0) - up.y * up.y))
+		if radius > 0.0:
+			_rings.arc(up * 1.002, Vector3.RIGHT * radius, Vector3.BACK * radius, Color(INK, 0.42 if i == 3 else 0.20), 1.4 if i == 3 else 1.0, 0.0, TAU, 60)
+	var jump := Vector3.FORWARD * Hyperdrive.RANGE / REACH
+	_rings.line(Vector3.FORWARD * 0.10, jump, Color(JUMP, 0.55), 1.2, true)
+	for way: Vector3 in [Vector3.RIGHT, Vector3.UP, Vector3.BACK]:
+		_rings.line(jump - way * 0.035, jump + way * 0.035, JUMP, 1.8)
+	_rings.finish()
 
+
+# ------------------------------------------------------------------- the mouse
 
 func _gui_input(event: InputEvent) -> void:
+	super(event)
 	if event is InputEventMouse:
-		_mouse = event.position if _map().has_point(event.position) else Vector2.INF
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		for number: int in _ping_spots:
-			if event.position.distance_to(_ping_spots[number]) < 13.0:
-				ping_cleared.emit(number)
-				return
-	if _aim.handle(event):
-		pinged.emit(_place_at(_aim.foot, _aim.rise))
+		_mouse = event.position
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if event.pressed:
+				lift(1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0)
+			accept_event()
+		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+			for number: int in _ping_spots:
+				if event.position.distance_to(_ping_spots[number]) < 13.0:
+					ping_cleared.emit(number)
+					return
+	if _aim.handle(event, self, height / REACH):
+		pinged.emit(_place_at(_aim.point()))
 
 
-## The place in the world that is at a point of the map, so many pixels above it.
-func _place_at(spot: Vector2, rise: float) -> Place:
+## The place in the world that is at a point of the map.
+func _place_at(point: Vector3) -> Place:
 	var game := Game.current
-	var flat := (spot - _middle()) * _km_per_pixel()
-	var way := game.ship.global_basis * Vector3(flat.x, rise * _km_per_pixel(), flat.y)
 	var here := game.universe.place_of(game.ship.global_position)
-	return Place.new(here.cell + Vector3i(way.round()), here.inside)
+	return Place.new(here.cell + Vector3i((game.ship.global_basis * point * REACH).round()), here.inside)
 
 
 ## The edge of the closest storm from a point of the map, in kilometers.
-func _edge_at(spot: Vector2) -> float:
+func _edge_at(point: Vector3) -> float:
 	var closest := INF
-	var flat := (spot - _middle()) * _km_per_pixel()
 	for way in Game.current.storms.ways():
-		var storm := _as_seen(way)
-		closest = minf(closest, Vector3(flat.x - storm.x, flat.y - storm.y, storm.z).length() - IonStorms.RADIUS)
+		closest = minf(closest, (Game.current.ship.global_basis * point * REACH).distance_to(way) - IonStorms.RADIUS)
 	return closest
 
 
 # --------------------------------------------------------------------- drawing
 
+func glow() -> Color:
+	return IonStorms.TINT
+
+
+func room() -> Vector2:
+	return Vector2(size.x - 2.0 * SCALE_WIDTH, size.y)
+
+
 func _draw_marks(on: Layer) -> void:
 	var game := Game.current
 	var font := get_theme_default_font()
-	var middle := _middle()
-	var map := _map()
-	var pixel := _km_per_pixel()
-	var storms := game.storms
-	# Rings around the ship, and where a jump of the hyperdrive ends.
+	var up := _shown_height / REACH
+	draw_bearings(on, INK)
 	for i in range(1, 4):
-		var radius := RINGS * i / pixel
-		on.draw_arc(middle, radius, 0.0, TAU, 96, Color(INK, 0.16), 1.0, true)
-		_write(on, font, middle + Vector2(5, -radius + 13), "%d,000 km" % roundi(RINGS * i / 1000.0), Color(INK, 0.72))
-	var jump := middle - Vector2(0, Hyperdrive.RANGE / pixel)
-	for way: Vector2 in [Vector2(5, 5), Vector2(5, -5)]:
-		on.draw_line(jump - way, jump + way, Color(0.62, 0.72, 1.0), 1.5, true)
-	_write(on, font, jump + Vector2(11, 4), "Hyperjump", Color(0.76, 0.83, 1.0))
-	Console.triangle(on, middle + Vector2(0, -9), middle + Vector2(7, 6), middle + Vector2(-7, 6), Color.WHITE)
-
-	# An arrow on every storm shows which way it drifts.
-	for i in storms.count():
-		var storm := _as_seen(storms.ways()[i])
-		var drift := _as_seen(storms.drift(i))
-		var at := middle + Vector2(storm.x, storm.y) / pixel
-		var way := Vector2(drift.x, drift.y).normalized()
-		at = at.clamp(map.position + Vector2(24, 60), map.end - Vector2(24, 24))
-		on.draw_line(at - way * 13.0, at + way * 8.0, Color(0.05, 0.04, 0.10, 0.85), 5.0, true)
-		on.draw_line(at - way * 12.0, at + way * 7.0, Color.WHITE, 2.0, true)
-		Console.triangle(on, at + way * 14.0, at + way * 5.0 + way.orthogonal() * 5.0, at + way * 5.0 - way.orthogonal() * 5.0, Color.WHITE)
+		var radius := sqrt(maxf(0.0, pow(RINGS * i / REACH, 2.0) - up * up))
+		if radius > 0.05:
+			var at := Vector3(sin(0.42) * radius, up, -cos(0.42) * radius)
+			_write(on, font, spot_of(at) + Vector2(4, -3), "%d,000 km" % roundi(RINGS * i / 1000.0), Color(INK, (0.55 + 0.35 * closeness(at)) * tilt()))
+	_write(on, font, spot_of(Vector3.FORWARD * Hyperdrive.RANGE / REACH) + Vector2(10, 4), "Hyperjump", Color(0.76, 0.83, 1.0))
+	if absf(_shown_height) > 20.0:
+		# How far it is from the ship to the disc.
+		on.draw_dashed_line(spot_of(Vector3.ZERO), spot_of(Vector3.UP * up), Color(INK, 0.7), 1.2, 4.0)
+		_write(on, font, spot_of(Vector3.UP * up) + Vector2(7, 4), "%s%s km" % ["+" if up > 0.0 else "-", _thousands(absf(_shown_height))], Color.WHITE)
 
 	_ping_spots.clear()
 	for number: int in game.ship.sensors.pings:
-		var flat := _as_seen(game.universe.place_of(game.ship.global_position).to(game.ship.sensors.ping_place(number)) / Place.KILOMETER)
-		var spot := middle + Vector2(flat.x, flat.y) / pixel
-		if map.has_point(spot) and spot.distance_to(middle) > 12.0:  # most of them are right here
-			_ping_spots[number] = spot
-			PingAim.draw_mark(on, spot, number)
+		var way := game.universe.place_of(game.ship.global_position).to(game.ship.sensors.ping_place(number)) / Place.KILOMETER / REACH
+		var at := way * game.ship.global_basis
+		if at.length() < 1.0 and at.length() > 0.04:  # most of them are right here
+			_ping_spots[number] = spot_of(at)
+			draw_stalk(on, at, up, TargetMarkers.PING)
+			PingAim.draw_mark(on, _ping_spots[number], number)
 	_draw_reading(on, font)
 	_draw_scale(on, font)
 	if _aim.is_active:
-		_aim.draw_on(on, "%+d km" % roundi(_aim.rise * pixel) if _aim.rise else "Ping")
-	elif _mouse != Vector2.INF:
+		var away := _aim.point() * REACH
+		_aim.draw_on(on, self, height / REACH, "%s km%s" % [_thousands(away.length()), ", %s%s km" % ["+" if away.y > 0.0 else "-", _thousands(absf(away.y))] if absf(away.y) >= 50.0 else ""])
+	elif _mouse != Vector2.INF and _drag == Vector2.INF:
 		_draw_cursor(on, font)
 
 
 ## Small text that can be read on dark and on light colors.
 func _write(on: Layer, font: Font, at: Vector2, text: String, tint: Color) -> void:
-	on.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 5, Color(0.02, 0.015, 0.05, 0.75))
+	on.draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, 5, Color(0.02, 0.015, 0.05, 0.75 * tint.a))
 	on.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, tint)
 
 
@@ -204,15 +260,18 @@ func _draw_scale(on: Layer, font: Font) -> void:
 	Console.triangle(on, Vector2(bar.position.x, here), Vector2(bar.position.x - 6.0, here - 4.5), Vector2(bar.position.x - 6.0, here + 4.5), Color.WHITE)
 
 
+## What it is like at the point of the disc that is under the mouse.
 func _draw_cursor(on: Layer, font: Font) -> void:
-	var text := percent(IonStorms.ionization_at(_edge_at(_mouse)))
-	var away := "%s km" % _thousands((_mouse - _middle()).length() * _km_per_pixel())
-	on.draw_line(_mouse - Vector2(7, 0), _mouse + Vector2(7, 0), Color(1, 1, 1, 0.7), 1.0)
-	on.draw_line(_mouse - Vector2(0, 7), _mouse + Vector2(0, 7), Color(1, 1, 1, 0.7), 1.0)
-	var at := Vector2(_mouse.x + 10.0 if _mouse.x < _map().size.x - 84.0 else _mouse.x - 84.0, clampf(_mouse.y - 34.0, 4.0, size.y - 36.0))
+	var point := plane_point(_mouse, _shown_height / REACH)
+	if point.length() > 1.0 or _mouse.x > size.x - SCALE_WIDTH or absf(point.y - _shown_height / REACH) > 0.001:
+		return
+	# The cross lies on the disc.
+	for way: Vector3 in [Vector3.RIGHT * 0.05, Vector3.BACK * 0.05]:
+		on.draw_line(spot_of(point - way), spot_of(point + way), Color(1, 1, 1, 0.8), 1.2, true)
+	var at := Vector2(_mouse.x + 10.0 if _mouse.x < size.x - SCALE_WIDTH - 90.0 else _mouse.x - 84.0, clampf(_mouse.y - 38.0, 4.0, size.y - 36.0))
 	on.draw_rect(Rect2(at, Vector2(74, 32)), Color(0.008, 0.012, 0.020, 0.82))
-	on.draw_string(font, at + Vector2(6, 14), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-	on.draw_string(font, at + Vector2(6, 27), away, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.85))
+	on.draw_string(font, at + Vector2(6, 14), percent(IonStorms.ionization_at(_edge_at(point))), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	on.draw_string(font, at + Vector2(6, 27), "%s km" % _thousands(point.length() * REACH), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.85))
 
 
 ## Small amounts need more digits, because they double all the time.

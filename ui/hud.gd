@@ -36,7 +36,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif _game.input_blocked:
 		return
-	elif _game.mission.phase == Mission.Phase.DOCKED and event.is_action_pressed(&"undock"):
+	elif _game.mission.phase == Mission.Phase.DOCKED and event.is_action_pressed(&"visit_bar"):
+		_game.shore_leave.go(not _game.shore_leave.am_inside())
+	elif _game.mission.phase == Mission.Phase.DOCKED and event.is_action_pressed(&"undock") and not _game.shore_leave.am_inside():
 		_game.undock()
 	elif event.is_action_pressed(&"toggle_help"):
 		Settings.show_help = not Settings.show_help

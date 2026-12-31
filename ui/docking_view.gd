@@ -2,7 +2,8 @@ class_name DockingView
 extends Node3D
 ## What everyone sees while a space station or a titan has the ship: first how it goes in,
 ## then the whole thing from outside until somebody presses Space, then how it comes out
-## again. Game shows this instead of the crew's own stations.
+## again. Game shows this instead of the crew's own stations. Whoever presses Enter goes to the space
+## bar in the meantime, see ShoreLeave.
 ##
 ## Camera positions are measured from the dock: the opening is at the origin and +Z points
 ## out of it. Where the camera goes around it is up to the dock itself.
@@ -15,7 +16,6 @@ const AHEAD := Vector3(-52, -20, 196)
 const BACK_AWAY := 3.9
 
 @onready var _camera: Camera3D = $Camera
-@onready var _hint: Label = %Hint
 
 
 func _ready() -> void:
@@ -49,5 +49,8 @@ func _process(_delta: float) -> void:
 			look = dock.camera_target(time)
 	_camera.look_at_from_position(dock.to_global(at), dock.to_global(look))
 	%Name.text = contact.display_name
-	_hint.visible = mission.phase == Mission.Phase.DOCKED and time > Mission.SHORTEST_STAY
-	_hint.modulate.a = 0.70 + 0.30 * sin(time * 3.0)
+	%Hints.visible = mission.phase == Mission.Phase.DOCKED and time > Mission.SHORTEST_STAY
+	%Hints.modulate.a = 0.70 + 0.30 * sin(time * 3.0)
+	var away := game.shore_leave.others()
+	%Away.text = "" if away.is_empty() else "%s %s in the bar" % [" and ".join(away) if away.size() < 3 else "%d of the crew" % away.size(), "is" if away.size() == 1 else "are"]
+	%Job.text = "" if mission.job.is_empty() else "Our job: %s" % mission.job_name

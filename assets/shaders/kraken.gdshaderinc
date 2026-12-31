@@ -5,8 +5,8 @@
 // of the model only knows its arm, how far along it is and how thick the arm is there. See
 // tools/build_kraken.py.
 
-// The same as in kraken.gd.
-const int JOINTS = 12;
+// The same as in kraken_arms.gd.
+const int JOINTS = 16;
 // How far each half of the beak opens, in radians, and how deep in the mouth it is while it is
 // not needed, in meters.
 const float OPENS = 0.60;
@@ -14,8 +14,8 @@ const float DRAWN_IN = 34.0;
 
 uniform bool is_arms = false;
 // Where the joints are, one arm after the other, and which way the back of the arm is there.
-uniform vec4 joints[120];
-uniform vec4 backs[120];
+uniform vec4 joints[160];
+uniform vec4 backs[160];
 // How far the beak is shut, and how far it is out of the mouth, from 0 to 1.
 uniform float bite = 0.0;
 uniform float thrust = 1.0;

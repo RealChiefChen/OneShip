@@ -5,7 +5,8 @@ same ship, and each person runs one station: Pilot, Gunner, Engineer, Comms or P
 Go wherever you like: dock at space stations, take jump gates, or let the hyperdrive
 throw you 10,000 km away. There is no finish line. See how far you get before the ship
 is lost. On the way you may get into an ion storm, meet a warship that is three kilometers
-long, or see something very large glide past in the fog. Do not shoot at that.
+long, or see something very large glide past in the fog. Do not shoot at that. And wherever you
+dock, there is a bar.
 
 Made for **Godot 4.8**.
 
@@ -73,7 +74,7 @@ driver or other graphics settings.
 | **Pilot** (F1) | Steer, dodge, dock at stations, fly into jump gates, fire the mini gun | Mouse or arrows steer, X or middle click centers the stick, W/S throttle, A/D roll, left click or F mini gun, Shift boost, Space brake |
 | **Gunner** (F2) | Aim the turrets and torpedoes, manage the shields | Mouse aims, left click fires, right click or F torpedo, Q switches between the top and bottom turret, Shift zoom, W/A/S/D strengthen one shield, X balance, R raise or lower, Tab frees the cursor for the buttons |
 | **Engineer** (F3) | Weld the hull, cool and restart the engines, jump with the hyperdrive | W/S or 1-6 choose, Space weld, hold Q/E to vent an engine, R restart, J jump, drag the hologram to turn it |
-| **Comms** (F4) | Find stations and gates, scan contacts, mark targets, ping places, keep the map, watch out for ion storms | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner, right click ping any place, 3 ping what is selected, 4 clear all pings, Z sensor scope, X world map, C ion map. On the world map: drag it, wheel or Q/E zoom, R back to the ship, F show everything |
+| **Comms** (F4) | Find stations and gates, scan contacts, mark targets, ping places, keep the map, watch out for ion storms | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner, right click ping any place, 3 ping what is selected, 4 clear all pings, Z sensor scope, X world map, C ion map. Drag any of them to turn it, R puts it back. On the world map: Shift and drag or the middle button moves it, a double click puts something in the middle, wheel or Q/E zoom, F show everything. On the ion map: wheel or Q/E move the disc up and down |
 | **Power** (F5) | Share out the reactor's power, reset breakers | A/D choose a role, W/S give or take power, Q/E reactor output, arrows type a code |
 
 Everywhere: **G takes one bar of power from the Power station's own share**, V accepts a
@@ -99,17 +100,33 @@ still. There is no top speed, so start braking early. Shots keep the ship's spee
 **Space stations:** every station has an opening with a barrier of energy in it. Fly
 through the barrier, at any speed, and the station takes over and brings the ship in.
 Everyone sees the station from outside until somebody in the crew presses Space. Then it
-lets the ship go again. Nothing can hurt the ship in there, and whoever is after it gives up
-after a while. The station repairs everything: hull, engines, shields, breakers and
-the reactor. Nothing has to cool down or load any more either. Torpedoes still come from
-supply pods, and the hyperdrive keeps the charge that it has.
+lets the ship go again. In the meantime you can visit the bar, see below. Nothing can hurt the
+ship in there, and whoever is after it gives up after a while. The station repairs everything:
+hull, engines, shields, breakers and the reactor. Nothing has to cool down or load any more
+either. Torpedoes still come from supply pods, and the hyperdrive keeps the charge that it has.
 
-**Titans** are warships, three kilometers long. They turn up by chance and fly slowly past the
-ship. Comms hears them as a huge echo from far away, and a scan tells what it is. You can dock at
-a titan as well. Its hangar is at the stern, below the engines, and works like that of a space
-station. Just mind that it moves. Titans never shoot first, and they forgive a stray shot. After
-more than that, all their guns shoot back at whoever it was, and they do not let the ship dock
-until 40 seconds after the last hit.
+**The space bar:** press Enter while the ship is docked, at a station or at a titan. Everybody
+decides alone whether to go. You walk around in there with W, A, S and D, look around with the
+mouse, run with Shift, hop with Space, wave with Q and use things with E. Enter, or the door that
+you came in through, leads back to the ship.
+
+- **The guests** are always the same in the same bar, and all of you see the same ones. Talk to
+  them. Some of them know where there is a kraken, a titan or a nest of drones, and that is true.
+- **The bartender** is a robot and mixes six drinks. Click to drink. Most of them do something to
+  you for a while. Black coffee helps.
+- **The job board** hangs to the left of the door. The captain can take one job for the ship, and
+  nobody else can. The jobs are still blank, but the ship already remembers which one it has. You
+  can read it from outside the dock, in the menu (Esc), and at the end of the mission.
+- The machines at the wall can be played, and the ship keeps the best score of its crew. Whoever
+  stands still on the tiles of light dances.
+- Space only undocks for those who are on the ship. They can see who is still in the bar, and take
+  everybody along when they leave.
+
+**Titans** are warships, three kilometers long. Comms hears them as a huge echo from far away, and a
+scan tells what it is. You can dock at a titan as well. Its hangar is at the stern, below the
+engines, and works like that of a space station. Just mind that it moves. Titans never shoot
+first, and they forgive a stray shot. After more than that, all their guns shoot back at whoever
+it was, and they do not let the ship dock until 40 seconds after the last hit.
 
 **Jump gates:** fly into the ring and you come out of another gate, hundreds or thousands
 of kilometers away. That one always leads back.
@@ -125,6 +142,11 @@ crew shoots at one of them, the whole group is after the ship. Get away from the
 jumping, or fight. The groups get larger and tougher with each of the first three jumps. Bumping
 into somebody hurts both of you, but does not start a fight.
 
+**Drone nests** are balls of machines around a glowing core, with 2 to 10 drones that swarm around
+them. They send out a beacon like stations and gates. The drones leave everybody alone until
+somebody shoots at the nest or at one of them. Then all of them attack, and the nest builds new
+ones until it is destroyed. It takes a few torpedoes.
+
 **Asteroid clusters** are two kilometers wide. More than 150 asteroids circle around each other in
 there, from small rocks to a giant in the middle that can be 300 m across. None of them ever
 gets farther than a kilometer from the middle. So you can fly around a cluster, or look for a gap.
@@ -137,13 +159,15 @@ takes twice as long. The space around a storm is ionized, too, and twice as much
 then it goes fast. From 10% on, when the panel of Comms makes a sound, it takes about half a
 minute. Only a jump gets the ship out of the way in time.
 
-**The kraken** is more than a kilometer long. Comms hears it as a huge echo from far away, and a
-scan tells what it is. It minds its own business until somebody in the crew shoots at it. Then it
+**The kraken** is more than a kilometer long, and there is more than one of them. Each has a home
+and swims in a wide circle around that. It stays there, no matter how far away you go, so you can
+come back and find it again. Comms hears it as a huge echo from far away, and a scan tells what
+it is. It minds its own business until somebody in the crew shoots at it. Then it
 tries to eat the ship: it gets hold of it with its arms and pulls it into its beak, which is like
 that of a squid. Nothing on board tells you what it is up to, so keep an eye on it. There are a
 few ways out of that. Hurt it until it lets go. Let the Pilot boost away,
 with extra power and an Engineer who vents the engines. Jump. Or get close to a station, a
-titan or a gate, because it does not go there.
+titan or a gate, because it does not go there. When it has lost you, it goes home.
 
 **Peaceful:** the captain can choose this difficulty in the lobby. Nobody ever fires at the ship
 then, not even in self-defense. The kraken still bites.
@@ -165,15 +189,21 @@ ship keeps flying while the menu is open.
 - **The Pilot only sees what is about flying.** How the shields, the engines, the hull and the
   reactor are doing is on the panels of the others, so tell the Pilot. In the cockpit there is
   only who is where, and how much power everybody gets.
-- **Comms can point out any place to the Pilot**, even an empty one. Click on the scope or on one
-  of the maps with the right mouse button. To set a place above or below the ship, move the
-  mouse up or down before you let go. The ping gets a number. The Pilot sees it in space, on
+- **Space has three dimensions, and so do all maps.** The scope is a ball around the ship, the world
+  map is as high as it is wide, and the ion map reaches just as far up and down. A line leads
+  from everything to the disc in the middle, so you can see how far above or below it is. Drag
+  a map with the mouse to look at it from another side. The Pilot's radar is a ball as well, and the
+  arrows on the right screen point to where a place really is: away from you is straight ahead.
+- **Comms can point out any place to the Pilot**, even an empty one. Press the right mouse button
+  on the scope or on one of the maps. That picks a place on the disc. To set it above or below
+  that, move the mouse up or down before you let go. The ping gets a number. The Pilot sees it in space, on
   the radar, on the compass and in the list on the right screen, with its distance. Five are
   possible at a time. A ping goes away when the ship gets there, after five minutes, or when
   Comms clicks on it once more in the same way.
-- **The world map** shows everywhere the ship has been and how it got there. Stations, gates and
-  supply pods are on it once Comms has scanned them, even if the ship was there before that. Only
-  asteroid clusters do not need a scan. What the ship has visited has a line below it. Click on a mark to read how far away it is and which way to steer: the heading is
+- **The world map** shows everywhere the ship has been and how it got there. Stations, gates,
+  drone nests and supply pods are on it once Comms has scanned them, even if the ship was there
+  before that. Only asteroid clusters do not need a scan. What the ship has visited has a line
+  below it. Click on a mark to read how far away it is and which way to steer: the heading is
   the number on the Pilot's compass.
 - **The turrets turn with the ship.** Up in the Gunner's window is always where the roof of the
   ship is. When the Pilot turns, the ship stays where it is in the window and space moves past.
@@ -181,13 +211,13 @@ ship keeps flying while the menu is open.
 - **The guns cannot shoot through the ship.** In the Gunner's window the ship is a
   solid white shape, and the turret stops where it begins. Press Q to see whether the
   other turret has a clear shot.
-- **Comms** is the only one who can find stations and gates. They send out beacons that
+- **Comms** is the only one who can find stations, gates and drone nests. They send out beacons that
   can be picked up from 8 km away, and the closest ones always can. A beacon does not tell
   what it is or where, that takes a scan. The crew recognizes what it has scanned when it
   comes back. Stations and gates also work without a scan if you just run into them.
-- **Titans and the kraken** do not send out anything, but they are so large that Comms hears
+- **Titans and krakens** do not send out anything, but they are so large that Comms hears
   their echo from four times as far away as anything else. The scope shows how long it is and
-  which way it lies.
+  which way it lies, and after a scan what it looks like.
 - In the Gunner's window, whatever Comms has scanned is filled in, red if it is hostile
   and green if not, with its name above it. Comms can send any number of contacts to the
   Pilot and the Gunner at once, and sending one again takes it back. The Pilot's
@@ -231,12 +261,14 @@ Most numbers are constants at the top of the script they belong to.
 | Hull, welding, engines | `ship/systems/damage_control.gd`, `engines.gd` |
 | How far the hyperdrive jumps and how long it charges | `ship/systems/hyperdrive.gd` |
 | Scanning, pings, and how far away Comms hears something huge | `ship/systems/sensors.gd` |
+| What all maps have in common: how they turn, lines, and small models of what is there | `ui/space_map/` |
 | What goes on the world map, and how it is drawn | `game/chart.gd`, `stations/comms/world_map.gd` |
-| The ion map | `stations/comms/ion_map.gd`, `assets/shaders/ion_map.gdshader` |
+| The ion map | `stations/comms/ion_map.gd`, and `map_ions.gdshader`, `map_haze.gdshader` and `map_storm.gdshader` in `assets/shaders/` |
 | Jump gate charge time, and what happens when the ship docks or jumps | `game/mission.gd` |
-| Who comes by, how often and how close: groups of other ships, titans and the kraken | `game/encounters.gd` |
+| Who comes by, how often and how close, and what the ship remembers about titans and krakens | `game/encounters.gd` |
 | When other ships get angry, how they fight and when they give up | `enemies/enemy.gd` |
-| How many asteroids, stations, gates and pods there are, and fog colors | `world/universe.gd` |
+| How many asteroids, stations, gates, pods, titans, krakens and drone nests there are, and fog colors | `world/universe.gd` |
+| How strong a drone nest is, how many drones it has, and how soon it builds new ones | `world/drone_nest.gd`, and `SWARM_SIZE` in `world/universe.gd` |
 | How large a cluster of asteroids is, what is in it, and how fast they fly | `world/asteroid_cluster.gd` |
 | How often ion storms come up, how fast they drift, how far they ionize space and what they do | `world/ion_storms.gd` |
 | The charged specks and the lightning in a storm | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
@@ -244,8 +276,14 @@ Most numbers are constants at the top of the script they belong to.
 | How docking works and how long it takes, for stations and titans | `world/dock.gd` |
 | What titans are called and painted like, how much they put up with, and their guns | `world/titan.gd`, `titan_guns.gd` |
 | How strong, fast and hungry the kraken is, and how it moves its beak and its arms | `enemies/kraken.gd`, `kraken_arms.gd` |
-| The shape of the stations, the titans and the kraken | `build_station.py`, `build_titan.py` and `build_kraken.py` in `tools/`, which need Python with numpy |
-| The sounds of storms, titans and the kraken | `tools/build_sounds.py`, which needs Python with numpy |
+| The jobs on the board, and what the ship remembers about its own | `game/job.gd`, `take_job()` in `game/mission.gd` |
+| Who may go to the bar, and what the others get to know about it | `game/shore_leave.gd` |
+| The bar: its guests, drinks, what can be used, and what it sounds like | `bar/space_bar.gd` |
+| What the guests are called and what they say | `bar/small_talk.gd` |
+| How they look and move | `LOOKS` and the rest of `bar/folk.gd` |
+| How one walks | `bar/walker.gd` |
+| The shape of the stations, the titans, the kraken, the drone nests, the bar and its guests | `build_station.py`, `build_titan.py`, `build_kraken.py`, `build_nest.py`, `build_bar.py` and `build_folk.py` in `tools/`, which need Python with numpy |
+| The sounds of storms, titans, the kraken, the drone nests and the bar | `tools/build_sounds.py` and `build_bar_sounds.py`, which need Python with numpy |
 | The view of the station while docked | `ui/docking_view.gd` |
 | What can be set, the defaults and the quality levels | `autoload/settings.gd` |
 | The settings on the screen | `ui/settings_panel.gd` |
@@ -261,13 +299,24 @@ Most numbers are constants at the top of the script they belong to.
 | The plate along the top of the stations, and the Pilot's overhead panel | `ui/crew_panel.gd`, `stations/pilot/crew_page.gd` |
 | The outlines in the Gunner's window | `stations/gunner/outline_view.gd`, `assets/shaders/outline_view.gdshader` |
 | The white ship in that window, and how close to it the guns can aim | `stations/gunner/ship_shape_material.tres`, `ship/systems/firing_arc.gd` |
-| The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_page.gd`, `nav_page.gd` in `stations/pilot/` |
+| The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_map.gd`, `radar_page.gd`, `nav_arrows.gd`, `nav_page.gd` in `stations/pilot/` |
 | The cockpit's shape, buttons, and which lights blink | `tools/build_cockpit.py`, which needs Python with numpy. It tells you if something covers something else |
 | The reactor's lightning | `stations/power/lightning.gd` |
 
 **Add another ship:** duplicate a scene in `enemies/`, change its values in the
 Inspector, list it in `ENTITY_SCENES` in `game/game.gd`, then use its name in
 `PATROLS` in `game/encounters.gd`.
+
+**Fill in the jobs:** give each of them a `title`, `details` and a `reward` in `at()` in
+`game/job.gd`. The board in the bar shows all of that. `Mission.job` is the id of the one that the ship
+has, and every player knows it.
+
+**Change the bar:** its walls, its furniture and its lamps are all in `tools/build_bar.py`. It also works
+out where the light falls, which takes a few seconds, and writes down for the game where the lamps,
+the seats and everything solid are. To add another species, write a function for it in
+`tools/build_folk.py`, then add its name to `ALIENS` and its colors to `LOOKS` in `bar/folk.gd`, and
+what it says to `bar/small_talk.gd`. It gets the same bones as all others, so it knows how to sit, drink
+and dance.
 
 **Change a control panel:** open the scene of the station. Everything in its `Panel` is a flat
 layout there, so you can arrange it like any other. In the game, each plate in it becomes solid
@@ -295,8 +344,15 @@ random numbers every time, builds what is near the ship and forgets what is far 
 Asteroids in a cluster move, but where they are only depends on the seed and on the clock of
 the mission.
 
-Other ships, titans, the kraken and ion storms do not come from the seed. The host decides by chance when
-and where they turn up, see `game/encounters.gd` and `world/ion_storms.gd`.
+The seed also says where titans and krakens start and where the drone nests are. There are some of
+each in a part of space that is 10 km wide, and always one of each where the crew starts. But they move,
+get hurt and can be destroyed. So the host remembers them once the ship has been near: where they
+are, how they are and whether they have been scanned. While they are more than 14 km away they
+sleep. When the ship comes back, a titan is where it has got to in the meantime, and a kraken is
+somewhere on its circle. See `game/encounters.gd`.
+
+Groups of other ships and ion storms do not come from the seed. The host decides by chance when and
+where they turn up, see `game/encounters.gd` and `world/ion_storms.gd`.
 
 What is behind the ship is forgotten, but not where it was. `game/chart.gd` keeps the way that the
 ship has come and what it has found, for as long as the mission lasts.
@@ -342,6 +398,9 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
 - **What can be worked out does not have to be sent.** The world comes from its seed, and
   shots fly by themselves once everyone knows where they started. The same goes for a titan,
   because it always flies straight on, and for the arms of the kraken.
+- **The bar has 38 lamps, and none of them is a real one.** Their light is painted on the room in
+  advance, see `tools/build_bar.py`. Shaders only work out the reflections, and how much light
+  falls on those who move. The bar is a world of its own. While you are in there, nothing else is drawn.
 - **There can be hundreds of asteroids.** Not every version of Godot has room for a shader value
   that is different for each of them. So how an asteroid turns follows from its size.
 
@@ -363,6 +422,9 @@ message can get lost on the way, so a value that has changed is sent three times
 and hits are sent twice. Players send their controls the same way. `game/message.gd` packs
 all of it into as few bytes as possible. What is written there has to be read again in the
 same order.
+
+In the bar, the host only passes on where everybody walks and what they order. The guests, the music and
+even the dancing follow from the place and the clock of the mission, so they are the same for all.
 
 If you change any function marked `@rpc`, a `synced()` list, what is written into a
 message, where the turrets can aim, or how the world is made from the seed, raise

@@ -1,11 +1,16 @@
 class_name WorldMap
-extends Control
-## The map of the world: everywhere the ship has been, every space station, jump gate and supply pod
-## that Comms has scanned, and the clusters of asteroids along the way. See Chart, which keeps it.
+extends SpaceMap
+## The map of the world: everywhere the ship has been, every space station, jump gate, supply pod and
+## drone nest that Comms has scanned, and the clusters of asteroids along the way. See Chart, which
+## keeps it.
 ##
-## Everything is seen from above. 000 is up, as on the Pilot's compass. The map follows the ship until
-## it is dragged somewhere else. The wheel or the keys zoom, from a few kilometers to all that there is.
-## Click a mark to read more about it.
+## It is as high and as deep as the world. The disc lies at the height of whatever is in the middle of
+## it, and a stalk leads from every mark to that disc. So one can see how far above or below it is.
+## 000 is the same direction as on the Pilot's compass, and away from the player at first.
+##
+## Drag the map to turn it. With Shift or the middle mouse button it moves instead, and a double click
+## puts something in the middle. Until then, that is the ship. The wheel or the keys zoom, from a few
+## kilometers to all that there is. Click a mark to read more about it.
 
 signal pinged(place: Place)
 signal ping_cleared(number: int)
@@ -16,32 +21,39 @@ const TRACK := Color(0.62, 0.95, 0.76)
 ## The color of a jump, for each Chart.Way.
 const JUMPS := {Chart.Way.GATE: Color(0.40, 0.95, 0.95), Chart.Way.HYPERDRIVE: Color(0.62, 0.72, 1.0)}
 const ROCKS := Color(0.74, 0.66, 0.56)
-## How many kilometers the map can be wide, and how many it is at first.
-const CLOSEST := 4.0
-const WIDEST := 120000.0
-const AT_FIRST := 26.0
+const LETTERS := Color(0.88, 0.96, 0.92)
+## How many kilometers it can be from the middle to the edge of the disc, and how many it is at first.
+const CLOSEST := 2.0
+const WIDEST := 60000.0
+const AT_FIRST := 10.0
 const ZOOM_STEP := 1.35
-## The map writes names next to all marks as long as it is no wider than this, in kilometers. After
-## that, only stations have one.
-const NAMES_UP_TO := 70.0
+## The map writes names next to all marks as long as the disc reaches no farther than this, in
+## kilometers. After that, only stations have one.
+const NAMES_UP_TO := 28.0
 ## The same for supply pods and clusters themselves.
-const SMALL_THINGS_UP_TO := 300.0
+const SMALL_THINGS_UP_TO := 120.0
+## The squares of the grid are at least this wide in pixels, and it has so many lines to each side.
+const SQUARE := 42.0
+const LINES := 13
 
 ## The key of the mark that has been clicked, or nothing.
 var selected := ""
 
-var _across := AT_FIRST
-var _shown_across := AT_FIRST
+var _reach := AT_FIRST
+var _shown_reach := AT_FIRST
 ## What is in the middle, or null while the map follows the ship.
 var _center: Place
+## How far the map still has to slide until that is in the middle.
+var _slide := Vector3.ZERO
+## Kilometers between two lines of the grid.
+var _step := 1.0
 var _aim := PingAim.new()
 var _mouse := Vector2.INF
-var _drag := Vector2.INF
-var _has_dragged := false
-## The track as lines, in kilometers from the first point of it, and the jumps as [from, to, way].
+## The first point of the track. All others are drawn from there, in kilometers.
 var _base: Place
-var _flights: Array[PackedVector2Array] = []
-var _jumps: Array[Array] = []
+## How many points have been turned into lines, and the last of them.
+var _drawn_points := 0
+var _drawn_to: Place
 var _drawn_version := -1
 ## Where marks and pings were drawn, and where there is already some text.
 var _mark_spots := {}
@@ -50,22 +62,36 @@ var _taken: Array[Rect2] = []
 ## Where the card with details was drawn. Nothing else may be written there.
 var _card := Rect2()
 
+var _grid: MapLines
+var _track: MapLines
+var _ship: Node3D
+var _storms: Array[MeshInstance3D] = []
 
-func _ready() -> void:
+
+func set_up() -> void:
 	mouse_exited.connect(func() -> void: _mouse = Vector2.INF)
-
-
-func _process(delta: float) -> void:
-	if is_visible_in_tree():
-		_shown_across = exp(lerpf(log(_shown_across), log(_across), 1.0 - exp(-12.0 * delta)))
-		queue_redraw()
+	var disc := new_lines()
+	disc.compass(GRID)
+	disc.finish()
+	# One square of it is one unit wide. It gets as large as it has to be later.
+	_grid = new_lines()
+	_grid.fade_out(0.85, 1.35)
+	for i in range(-LINES, LINES + 1):
+		var tint := Color(GRID, 0.50 if i % 5 == 0 else 0.26)
+		_grid.line(Vector3(i, 0, -LINES), Vector3(i, 0, LINES), tint)
+		_grid.line(Vector3(-LINES, 0, i), Vector3(LINES, 0, i), tint)
+	_grid.finish()
+	for i in IonStorms.MOST:
+		var ball := new_ball(IonStorms.TINT, Vector2(0.55, 0.06))
+		_storms.append(ball)
+		stage.add_child(ball)
+	_track = new_lines()
+	_track.fade_out(1.8, 3.2)
+	_ship = new_ship(0.17)
+	stage.add_child(_ship)
 
 
 # ------------------------------------------------------------------ looking around
-
-func _km_per_pixel() -> float:
-	return _shown_across / maxf(size.x, 1.0)
-
 
 func _ship_place() -> Place:
 	return Game.current.universe.place_of(Game.current.ship.global_position)
@@ -76,31 +102,35 @@ func _middle() -> Place:
 
 
 ## Where a place is on the map.
-func _spot_of(place: Place) -> Vector2:
-	var way := _middle().to(place) / Place.KILOMETER / _km_per_pixel()
-	return size / 2.0 + Vector2(way.x, way.z)
+func _point_of(place: Place) -> Vector3:
+	return _middle().to(place) / Place.KILOMETER / _shown_reach + _slide
 
 
-## Which place is at a point of the map, so many pixels above the ship.
-func _place_at(spot: Vector2, rise := 0.0) -> Place:
-	var middle := _middle()
-	var flat := (spot - size / 2.0) * _km_per_pixel() * Place.KILOMETER
-	var up := middle.to(_ship_place()).y + rise * _km_per_pixel() * Place.KILOMETER
-	return middle.moved(Vector3(flat.x, up, flat.y))
+## Which place is at a point of the map.
+func _place_at(point: Vector3) -> Place:
+	return _middle().moved((point - _slide) * _shown_reach * Place.KILOMETER)
+
+
+## Puts something in the middle, or the ship for null, and slides there.
+func look_at_place(place: Place) -> void:
+	var before := _middle()
+	_center = place
+	_slide = (_slide + before.to(_middle()) / Place.KILOMETER / _shown_reach).limit_length(3.0)
 
 
 ## Above zero, it gets closer.
 func zoom(steps: float, around := Vector2.INF) -> void:
-	var before := _place_at(around) if around != Vector2.INF and _center else null
-	_across = clampf(_across * pow(ZOOM_STEP, -steps), CLOSEST, WIDEST)
+	var before := _place_at(plane_point(around)) if around != Vector2.INF and _center else null
+	_reach = clampf(_reach * pow(ZOOM_STEP, -steps), CLOSEST, WIDEST)
 	if before:  # what is under the mouse stays there
-		_shown_across = _across
-		_center = _center.moved(_place_at(around).to(before))
+		_shown_reach = _reach
+		_center = _center.moved(_place_at(plane_point(around)).to(before))
 
 
 func follow_ship() -> void:
-	_center = null
-	_across = AT_FIRST
+	look_at_place(null)
+	reset_view()
+	_reach = AT_FIRST
 
 
 ## Zooms out until everything is on the map that is known.
@@ -118,12 +148,76 @@ func show_all() -> void:
 		var way := here.to(place)
 		low = low.min(way)
 		high = high.max(way)
-	var wide := (high - low) / Place.KILOMETER
-	_center = here.moved((low + high) / 2.0)
-	_across = clampf(maxf(wide.x, wide.z * size.x / maxf(size.y, 1.0)) * 1.25, AT_FIRST, WIDEST)
+	look_at_place(here.moved((low + high) / 2.0))
+	_reach = clampf((high - low).length() / 2.0 / Place.KILOMETER * 1.05, AT_FIRST, WIDEST)
 
+
+# ------------------------------------------------------------------- the stage
+
+func update(delta: float) -> void:
+	var game := Game.current
+	var soon := 1.0 - exp(-12.0 * delta)
+	_shown_reach = exp(lerpf(log(_shown_reach), log(_reach), soon))
+	_slide = _slide.lerp(Vector3.ZERO, soon * 0.8) if _slide.length() > 0.0005 else Vector3.ZERO
+	_step = _round_up(SQUARE / pixels_at(Vector3.ZERO) * _shown_reach)
+
+	# The lines of the grid have round numbers, so it is a little off the middle. Every fifth line is brighter.
+	var middle := _middle()
+	var off := Vector3.ZERO
+	for axis: int in [0, 2]:
+		off[axis] = -fposmod(_kilometers(middle, axis), _step * 5.0) / _shown_reach + _slide[axis]
+	_grid.transform = Transform3D(Basis.from_scale(Vector3.ONE * _step / _shown_reach), off)
+
+	var here := _point_of(_ship_place())
+	_ship.transform = Transform3D(game.ship.global_basis, here)
+	_ship.visible = is_ahead(here)
+	var ways := game.storms.ways()
+	var size_of_storm := IonStorms.RADIUS / _shown_reach
+	for i in _storms.size():
+		# From close by, its edge would only be a wall.
+		_storms[i].visible = i < ways.size() and size_of_storm < 2.4
+		if _storms[i].visible:
+			_storms[i].transform = Transform3D(Basis.from_scale(Vector3.ONE * size_of_storm), here + ways[i] / _shown_reach)
+
+	if game.chart.point_count() > 0:
+		if _drawn_version != game.chart.version:
+			_drawn_version = game.chart.version
+			_trace_track()
+		_track.transform = Transform3D(Basis.from_scale(Vector3.ONE / _shown_reach), _point_of(_base))
+
+
+## A coordinate of a place, exactly.
+static func _kilometers(place: Place, axis: int) -> float:
+	return float(place.cell[axis]) + place.inside[axis] / Place.KILOMETER
+
+
+## Turns the points of the chart into lines. That only has to happen when there is a new one, and
+## then the others mostly are still the same.
+func _trace_track() -> void:
+	var chart := Game.current.chart
+	var count := chart.point_count()
+	if _drawn_points == 0 or count < _drawn_points or _drawn_to.to(chart.point(_drawn_points - 1)) != Vector3.ZERO:
+		_track.clear()
+		_drawn_points = 0
+		_base = chart.point(0)
+	var last := _base.to(chart.point(maxi(_drawn_points - 1, 0))) / Place.KILOMETER
+	for i in range(maxi(_drawn_points, 1), count):
+		var at := _base.to(chart.point(i)) / Place.KILOMETER
+		var way := chart.arrivals[i]
+		if way == Chart.Way.FLIGHT:
+			_track.line(last, at, Color(TRACK, 0.85), 1.6)
+		elif JUMPS.has(way):
+			_track.line(last, at, Color(JUMPS[way], 0.70), 1.6, true)
+		last = at
+	_drawn_points = count
+	_drawn_to = chart.point(count - 1)
+	_track.finish()
+
+
+# ------------------------------------------------------------------- the mouse
 
 func _gui_input(event: InputEvent) -> void:
+	super(event)
 	if event is InputEventMouse:
 		_mouse = event.position
 	if event is InputEventMouseButton:
@@ -131,26 +225,30 @@ func _gui_input(event: InputEvent) -> void:
 			if event.pressed:
 				zoom(1.0 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1.0, event.position)
 			accept_event()
-		elif event.button_index == MOUSE_BUTTON_LEFT:
-			_drag = event.position if event.pressed else Vector2.INF
-			if event.pressed:
-				_has_dragged = false
-			elif not _has_dragged:
-				_choose(_nearest(_mark_spots, event.position))
 		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			var number: Variant = _nearest(_ping_spots, event.position)
 			if number != null:
 				ping_cleared.emit(number)
 				return
-	elif event is InputEventMouseMotion and _drag != Vector2.INF:
-		if _has_dragged or event.position.distance_to(_drag) > 4.0:
-			var by: Vector2 = (event.position - _drag) * _km_per_pixel() * Place.KILOMETER
-			_center = _middle().moved(Vector3(-by.x, 0.0, -by.y))
-			_drag = event.position
-			_has_dragged = true
-	if _aim.handle(event):
-		var key: Variant = _nearest(_mark_spots, _aim.foot) if _aim.rise == 0.0 else null
-		pinged.emit(Game.current.chart.marks[key].place if key != null and Game.current.chart.marks.has(key) else _place_at(_aim.foot, _aim.rise))
+	if _aim.handle(event, self):
+		var key: Variant = _nearest(_mark_spots, _aim.pressed_at) if _aim.height == 0.0 else null
+		pinged.emit(Game.current.chart.marks[key].place if key != null and Game.current.chart.marks.has(key) else _place_at(_aim.point()))
+
+
+func _clicked(at: Vector2, twice: bool) -> void:
+	var key: Variant = _nearest(_mark_spots, at)
+	if not twice:
+		selected = key if key != null else ""
+		mark_chosen.emit(selected)
+	elif key != null and Game.current.chart.marks.has(key):
+		look_at_place(Game.current.chart.marks[key].place)
+	else:
+		look_at_place(_place_at(plane_point(at)))
+
+
+## The map stays under the mouse while it is moved.
+func _moved(from: Vector2, to: Vector2) -> void:
+	_center = _place_at(plane_point(from) - plane_point(to) + _slide)
 
 
 ## The key of whatever is closest to a point, or null if there is nothing.
@@ -165,192 +263,143 @@ func _nearest(spots: Dictionary, at: Vector2) -> Variant:
 	return best
 
 
-func _choose(key: Variant) -> void:
-	selected = key if key != null else ""
-	mark_chosen.emit(selected)
-
-
 # --------------------------------------------------------------------- drawing
 
-func _draw() -> void:
+func _draw_marks(on: Layer) -> void:
 	var game := Game.current
-	if game == null or game.chart.point_count() == 0:
+	if game.chart.point_count() == 0:
 		return
-	_draw_grid()
-	_draw_storms()
-	if _drawn_version != game.chart.version:
-		_drawn_version = game.chart.version
-		_trace_track()
-	_draw_track()
+	var here := _point_of(_ship_place())
+	_draw_grid(on)
+	var last := _point_of(game.chart.point(game.chart.point_count() - 1))
+	if is_ahead(last) and is_ahead(here):
+		on.draw_line(spot_of(last), spot_of(here), Color(TRACK, 0.85), 1.6, true)
+	draw_stalk(on, here, _slide.y, Color.WHITE, 0.05)
 	_ping_spots.clear()
 	for number: int in game.ship.sensors.pings:
-		var spot := _spot_of(game.ship.sensors.ping_place(number))
-		if Rect2(Vector2.ZERO, size).has_point(spot):
-			_ping_spots[number] = spot
-			_taken.append(Rect2(spot - Vector2(6, 11), Vector2(24, 22)))
-	_taken.append(Rect2(_spot_of(_ship_place()) - Vector2(9, 9), Vector2(18, 18)))
-	_draw_marks()
+		var point := _point_of(game.ship.sensors.ping_place(number))
+		if _is_in_view(point):
+			_ping_spots[number] = spot_of(point)
+			draw_stalk(on, point, _slide.y, TargetMarkers.PING)
+			_taken.append(Rect2(_ping_spots[number] - Vector2(6, 11), Vector2(24, 22)))
+	_taken.append(Rect2(spot_of(here) - Vector2(12, 9), Vector2(24, 18)))
+	_draw_places(on)
 	for number: int in _ping_spots:
-		PingAim.draw_mark(self, _ping_spots[number], number)
-	_draw_ship()
-	_draw_card()
+		PingAim.draw_mark(on, _ping_spots[number], number)
+	_draw_card(on)
 	if _aim.is_active:
-		var up := _aim.rise * _km_per_pixel()
-		_aim.draw_on(self, "%+.1f km" % up if absf(up) >= 0.05 else "Ping")
+		var way := _ship_place().to(_place_at(_aim.point())) / Place.KILOMETER
+		_aim.draw_on(on, self, 0.0, "%s km%s" % [_number(way.length()), ", %s%s km" % ["+" if way.y > 0.0 else "", _number(way.y)] if _aim.height else ""])
 
 
-## Lines with a round number of kilometers between them, and the same numbers that Comms reads as
-## the ship's position.
-func _draw_grid() -> void:
+## Whether a point is on the picture and not much farther away than the edge of the disc.
+func _is_in_view(point: Vector3) -> bool:
+	return point.length_squared() < 9.0 and is_ahead(point) and Rect2(Vector2.ZERO, size).grow(12.0).has_point(spot_of(point))
+
+
+## Numbers for the lines of the grid. They are the same that Comms reads as the ship's position.
+func _draw_grid(on: Layer) -> void:
 	var font := get_theme_default_font()
-	var pixel := _km_per_pixel()
-	var step := _round_up(pixel * 74.0)
-	var middle := _middle()
-	var from := Vector2(middle.cell.x, middle.cell.z) + Vector2(middle.inside.x, middle.inside.z) / Place.KILOMETER
-	var ink := Ink.new()
-	var words: Array[Array] = []
-	for axis in 2:
-		var length := size.x if axis == 0 else size.y
-		var start := ceilf((float(from[axis]) - length / 2.0 * pixel) / step)
-		for i in ceili(length * pixel / step) + 1:
-			var number := (start + i) * step
-			var at := (number - from[axis]) / pixel + length / 2.0
-			if at > length:
-				break
-			var is_main := posmod(int(start + i), 5) == 0
-			var tint := Color(GRID, 0.17 if is_main else 0.08)
-			if axis == 0:
-				ink.bar(Vector2(at, 0), Vector2(at, size.y), tint)
-				words.append([Vector2(at + 3.0, size.y - 5.0), _number(number)])
-			else:
-				ink.bar(Vector2(0, at), Vector2(size.x, at), tint)
-				words.append([Vector2(4.0, at - 3.0), _number(number)])
-	ink.put_on(self)
-	# The scale is at the lower right, and the middle of every side says which way that is. All
-	# other text has to leave room for those.
-	var wide := step / pixel
+	draw_bearings(on, GRID, false)
+	# How large a square is at the lower right. All other text has to leave room for that and the bearings.
+	var wide := clampf(_step / _shown_reach * pixels_at(Vector3.ZERO), 20.0, 120.0)
 	_taken = [_card, Rect2(size - Vector2(wide + 14.0, 26.0), Vector2(wide + 14.0, 26.0))]
-	var sides: Array[Rect2] = []
-	for i in 4:
-		sides.append(Rect2(size / 2.0 + Vector2.UP.rotated(i * PI / 2.0) * (size / 2.0 - Vector2(16, 9)) - Vector2(16, 9), Vector2(32, 18)))
-	_taken.append_array(sides)
-	var numbers := _taken.duplicate()
-	for word in words:
-		var box := Rect2(word[0] - Vector2(0, 9), font.get_string_size(word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10))
-		if not numbers.any(func(other: Rect2) -> bool: return other.intersects(box)):
-			draw_string(font, word[0], word[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(GRID, 0.50))
-			numbers.append(box)
+	for i in 8:
+		_taken.append(Rect2(spot_of(Vector3.FORWARD.rotated(Vector3.UP, -i * PI / 4.0) * 1.11) - Vector2(13, 7), Vector2(26, 14)))
 	var end := Vector2(size.x - 10.0, size.y - 9.0)
-	draw_line(end - Vector2(wide, 0), end, Color(0.88, 0.96, 0.92), 2.0)
+	on.draw_line(end - Vector2(wide, 0), end, LETTERS, 2.0)
 	for x: float in [0.0, wide]:
-		draw_line(end - Vector2(x, 4), end - Vector2(x, -1), Color(0.88, 0.96, 0.92), 1.5)
-	draw_string(font, end - Vector2(wide, 6), "%s km" % _number(step), HORIZONTAL_ALIGNMENT_CENTER, wide, 11, Color(0.88, 0.96, 0.92))
-	for i in 4:
-		draw_string(font, sides[i].position + Vector2(-4, 13), "%03d" % (i * 90), HORIZONTAL_ALIGNMENT_CENTER, 40, 11, Color(GRID, 0.85))
+		on.draw_line(end - Vector2(x, 4), end - Vector2(x, -1), LETTERS, 1.5)
+	on.draw_string(font, end - Vector2(wide + 20.0, 6), "%s km" % _number(_step), HORIZONTAL_ALIGNMENT_CENTER, wide + 40.0, 11, LETTERS)
+
+	# Every line has its number where it leaves the disc, on the side of the player.
+	var numbers := _taken.duplicate()
+	var middle := _middle()
+	var towards := camera.position
+	for axis: int in [0, 2]:
+		var from := _kilometers(middle, axis)
+		var first := ceili((from - _shown_reach) / _step)
+		for i in range(first, floori((from + _shown_reach) / _step) + 1):
+			var at := (i * _step - from) / _shown_reach
+			var side := sqrt(maxf(0.0, 1.0 - at * at)) * (1.0 if towards[2 - axis] >= -0.01 else -1.0)
+			var point := (Vector3(at, 0, side) if axis == 0 else Vector3(side, 0, at)) * 1.05
+			var text := _number(i * _step)
+			var box := Rect2(spot_of(point) - Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x / 2.0, 5), Vector2(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x, 10))
+			if not numbers.any(func(other: Rect2) -> bool: return other.intersects(box.grow(2.0))):
+				numbers.append(box)
+				on.draw_string(font, box.position + Vector2(0, 9), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(GRID, 0.30 + 0.35 * closeness(point)))
+
+	# And how high up something is, on a line through the middle.
+	var axis_ends := [spot_of(Vector3(0, -1, 0)), spot_of(Vector3(0, 1, 0))]
+	if (axis_ends[0] as Vector2).distance_to(axis_ends[1]) > 60.0:
+		on.draw_line(axis_ends[0], axis_ends[1], Color(GRID, 0.22), 1.0, true)
+		for i in range(-floori(_shown_reach / _step), floori(_shown_reach / _step) + 1):
+			if i != 0:
+				var spot := spot_of(Vector3(0, i * _step / _shown_reach, 0))
+				on.draw_line(spot - Vector2(3, 0), spot + Vector2(3, 0), Color(GRID, 0.5), 1.0)
+				var text := "%s%s" % ["+" if i > 0 else "", _number(i * _step)]
+				var box := Rect2(spot + Vector2(6, -5), Vector2(24, 10))
+				if not numbers.any(func(other: Rect2) -> bool: return other.intersects(box)):
+					numbers.append(box)
+					on.draw_string(font, spot + Vector2(6, 3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(GRID, 0.55))
 
 
-## Ion storms, where they cut through the height that the ship is at.
-func _draw_storms() -> void:
-	var pixel := _km_per_pixel()
-	if pixel < 4.0:
-		return  # the edge would only be a straight line
-	var storms := Game.current.storms
-	for way in storms.ways():
-		var wide := sqrt(maxf(0.0, IonStorms.RADIUS * IonStorms.RADIUS - way.y * way.y)) / pixel
-		var spot := _spot_of(_ship_place()) + Vector2(way.x, way.z) / pixel
-		if wide > 0.0:
-			draw_circle(spot, wide, Color(IonStorms.TINT, 0.10))
-			draw_arc(spot, wide, 0.0, TAU, 128, Color(IonStorms.TINT, 0.6), 1.5, true)
-
-
-## Turns the points of the chart into lines. That only has to happen when there is a new one.
-func _trace_track() -> void:
-	var chart := Game.current.chart
-	_base = chart.point(0)
-	_flights.clear()
-	_jumps.clear()
-	var last := Vector2.ZERO
-	for i in chart.point_count():
-		var way := _base.to(chart.point(i)) / Place.KILOMETER
-		var at := Vector2(way.x, way.z)
-		if chart.arrivals[i] != Chart.Way.FLIGHT:
-			if i > 0:
-				_jumps.append([last, at, chart.arrivals[i]])
-			_flights.append(PackedVector2Array())
-		_flights[-1].append(at)
-		last = at
-
-
-func _draw_track() -> void:
-	var enlarged := 1.0 / _km_per_pixel()
-	var onto := Transform2D(Vector2(enlarged, 0), Vector2(0, enlarged), _spot_of(_base))
-	var ship := _spot_of(_ship_place())
-	for jump in _jumps:
-		_draw_far_line(onto * (jump[0] as Vector2), onto * (jump[1] as Vector2), Color(JUMPS[jump[2]], 0.55), 7.0)
-	for i in _flights.size():
-		var line := onto * _flights[i]
-		if i == _flights.size() - 1:
-			line.append(ship)
-		if line.size() > 1 and line[0].distance_to(line[-1]) + line.size() > 2.0:
-			draw_polyline(line, Color(TRACK, 0.80), 1.5, true)
-
-
-## A dashed line. Most of it can be far outside of the map, so that is cut off first.
-func _draw_far_line(from: Vector2, to: Vector2, tint: Color, dash: float) -> void:
-	var enter := 0.0
-	var leave := 1.0
-	var way := to - from
-	for axis in 2:
-		if absf(way[axis]) < 0.0001:
-			if from[axis] < 0.0 or from[axis] > size[axis]:
-				return
-			continue
-		var one := -from[axis] / way[axis]
-		var other := (size[axis] - from[axis]) / way[axis]
-		enter = maxf(enter, minf(one, other))
-		leave = minf(leave, maxf(one, other))
-	if enter < leave:
-		draw_dashed_line(from + way * enter, from + way * leave, tint, 1.5, dash, true, true)
-
-
-func _draw_marks() -> void:
+## Everything that has been found, and what it is called.
+func _draw_places(on: Layer) -> void:
 	_mark_spots.clear()
 	var chart := Game.current.chart
-	var pixel := _km_per_pixel()
-	var view := Rect2(Vector2.ZERO, size).grow(12.0)
-	var names: Array[Array] = []
+	var found: Array[Array] = []
 	for key: String in chart.marks:
 		var mark: Chart.Mark = chart.marks[key]
 		var is_small := mark.kind == Chart.Kind.SUPPLY or mark.kind == Chart.Kind.ASTEROIDS
-		if is_small and _shown_across > SMALL_THINGS_UP_TO and key != selected:
+		if is_small and _shown_reach > SMALL_THINGS_UP_TO and key != selected:
 			continue
-		var spot := _spot_of(mark.place)
+		var point := _point_of(mark.place)
+		if _is_in_view(point):
+			found.append([key, mark, point, spot_of(point), closeness(point)])
+	# Those in front are on top of the others.
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[4] < b[4])
+	for item in found:
+		var mark: Chart.Mark = item[1]
+		var spot: Vector2 = item[3]
+		var tint := _tint_of(mark)
+		_mark_spots[item[0]] = spot
+		draw_stalk(on, item[2], _slide.y, Color(tint, 0.35 + 0.5 * item[4]))
 		if mark.kind == Chart.Kind.ASTEROIDS:
-			var wide := AsteroidCluster.RADIUS / Place.KILOMETER / pixel
-			if view.grow(wide).has_point(spot):
-				draw_arc(spot, maxf(wide, 3.0), 0.0, TAU, clampi(int(wide), 12, 64), Color(ROCKS, 0.75), 1.5, true)
-				for i in 7:
-					var out := Vector2.from_angle(i * 2.4) * maxf(wide, 3.0) * sqrt((i + 0.5) / 8.0)
-					Console.dot(self, spot + out, 1.0 + 1.3 * float(i % 3), Color(ROCKS, 0.8))
-		if not view.has_point(spot):
+			_draw_cluster(on, item[2], spot)
 			continue
-		_mark_spots[key] = spot
-		if mark.kind != Chart.Kind.ASTEROIDS:
-			var symbol := {Chart.Kind.STATION: SensorScope.STATION, Chart.Kind.GATE: SensorScope.GATE, Chart.Kind.SUPPLY: SensorScope.SUPPLY}[mark.kind] as int
-			SensorScope.draw_symbol(self, symbol, spot, Color(_tint_of(mark), 1.0 if mark.visited or is_small else 0.62))
-			if mark.visited:  # a line below says that the ship has been there
-				draw_line(spot + Vector2(-6, 10), spot + Vector2(6, 10), _tint_of(mark), 1.5)
-			_taken.append(Rect2(spot - Vector2(8, 8), Vector2(16, 16)))
-		names.append([key, mark, spot])
+		var symbol := {Chart.Kind.STATION: SensorScope.STATION, Chart.Kind.GATE: SensorScope.GATE, Chart.Kind.SUPPLY: SensorScope.SUPPLY, Chart.Kind.NEST: SensorScope.NEST}[mark.kind] as int
+		on.draw_set_transform(spot, 0.0, Vector2.ONE * lerpf(0.8, 1.15, item[4]))
+		SensorScope.draw_symbol(on, symbol, Vector2.ZERO, Color(tint, (1.0 if mark.visited or mark.kind == Chart.Kind.SUPPLY else 0.75) * lerpf(0.65, 1.0, item[4])))
+		if mark.visited:  # a line below says that the ship has been there
+			on.draw_line(Vector2(-6, 10), Vector2(6, 10), tint, 1.5)
+		on.draw_set_transform(Vector2.ZERO)
+		_taken.append(Rect2(spot - Vector2(8, 8), Vector2(16, 16)))
 	var hovered: Variant = _nearest(_mark_spots, _mouse)
-	names.sort_custom(func(a: Array, b: Array) -> bool: return a[1].kind < b[1].kind)
-	for item in names:
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[1].kind < b[1].kind)
+	for item in found:
 		var is_important: bool = item[0] == selected or item[0] == hovered
-		if is_important or item[1].kind == Chart.Kind.STATION or (_shown_across <= NAMES_UP_TO and item[1].kind != Chart.Kind.ASTEROIDS):
-			_write_name(item[1].name, item[2], _tint_of(item[1]), is_important)
+		if is_important or item[1].kind == Chart.Kind.STATION or (_shown_reach <= NAMES_UP_TO and item[1].kind != Chart.Kind.ASTEROIDS):
+			_write_name(on, item[1].name, item[3], _tint_of(item[1]), is_important)
+	for ball in _storms:
+		if ball.visible and _is_in_view(ball.position + Vector3.UP * ball.scale.y):
+			_write_name(on, "Ion storm", spot_of(ball.position + Vector3.UP * ball.scale.y), IonStorms.TINT, false)
 	if _mark_spots.has(selected):
 		var half := 13.0 + sin(Time.get_ticks_msec() * 0.006) * 1.5
-		draw_rect(Rect2(_mark_spots[selected] - Vector2(half, half), Vector2(half, half) * 2.0), Color.WHITE, false, 1.5)
+		on.draw_rect(Rect2(_mark_spots[selected] - Vector2(half, half), Vector2(half, half) * 2.0), Color.WHITE, false, 1.5)
+
+
+## A cluster of asteroids is a ball with some rocks in it.
+func _draw_cluster(on: Layer, point: Vector3, spot: Vector2) -> void:
+	var radius := maxf(AsteroidCluster.RADIUS / Place.KILOMETER / _shown_reach, 0.02)
+	var wide := radius * pixels_at(point)
+	var near := lerpf(0.55, 1.0, closeness(point))
+	on.draw_arc(spot, wide, 0.0, TAU, clampi(int(wide), 12, 64), Color(ROCKS, 0.55 * near), 1.2, true)
+	for i in 14:
+		# Spread out evenly, from the middle to the edge.
+		var up := 1.0 - (i + 0.5) / 7.0
+		var out := Vector3(cos(i * 2.4) * sqrt(1.0 - up * up), up, sin(i * 2.4) * sqrt(1.0 - up * up)) * radius * (0.35 + 0.55 * fmod(i * 0.618, 1.0))
+		Console.dot(on, spot_of(point + out), (0.8 + 1.2 * float(i % 3)) * clampf(wide / 26.0, 0.5, 1.6), Color(ROCKS, near * lerpf(0.55, 1.0, closeness(point + out))))
 
 
 static func _tint_of(mark: Chart.Mark) -> Color:
@@ -359,12 +408,14 @@ static func _tint_of(mark: Chart.Mark) -> Color:
 			return TargetMarkers.SUPPLY
 		Chart.Kind.ASTEROIDS:
 			return ROCKS
+		Chart.Kind.NEST:
+			return TargetMarkers.NEUTRAL
 	return TargetMarkers.NAV
 
 
 ## Writes a name where there is still room for it: to the right of the mark, to the left, below or
 ## above. If there is none it is left out, unless it is important.
-func _write_name(text: String, spot: Vector2, tint: Color, is_important: bool) -> void:
+func _write_name(on: Layer, text: String, spot: Vector2, tint: Color, is_important: bool) -> void:
 	var font := get_theme_default_font()
 	var wide := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x
 	var box := Rect2(spot + Vector2(12, -7), Vector2(wide, 14))
@@ -381,26 +432,12 @@ func _write_name(text: String, spot: Vector2, tint: Color, is_important: bool) -
 		if box.end.x > size.x - 4.0:
 			box.position.x = spot.x - 12.0 - wide
 	_taken.append(box)
-	draw_string_outline(font, box.position + Vector2(0, 11), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0.0, 0.02, 0.015, 0.85))
-	draw_string(font, box.position + Vector2(0, 11), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tint.lightened(0.25))
-
-
-func _draw_ship() -> void:
-	var ship := Game.current.ship
-	var spot := _spot_of(_ship_place())
-	var nose := -ship.global_basis.z
-	var way := Vector2(nose.x, nose.z)
-	if way.length() > 0.15:
-		way = way.normalized()
-		var side := way.orthogonal()
-		draw_line(spot + way * 14.0, spot + way * 30.0, Color(1, 1, 1, 0.35), 1.0, true)
-		Console.triangle(self, spot + way * 11.0, spot - way * 7.0 + side * 7.0, spot - way * 7.0 - side * 7.0, Color.WHITE)
-	else:  # it flies straight up or down
-		Console.dot(self, spot, 5.0, Color.WHITE)
+	on.draw_string_outline(font, box.position + Vector2(0, 11), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, 4, Color(0.0, 0.02, 0.015, 0.85))
+	on.draw_string(font, box.position + Vector2(0, 11), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, tint.lightened(0.25))
 
 
 ## What is known about the mark that has been clicked. Otherwise, where the ship is.
-func _draw_card() -> void:
+func _draw_card(on: Layer) -> void:
 	var font := get_theme_default_font()
 	var chart := Game.current.chart
 	var here := _ship_place()
@@ -426,10 +463,10 @@ func _draw_card() -> void:
 	for line in lines:
 		wide = maxf(wide, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x)
 	_card = Rect2(6, 6, wide + 16.0, 24.0 + 15.0 * lines.size())
-	draw_rect(_card, Color(0.006, 0.018, 0.014, 0.80))
-	draw_string(font, Vector2(14, 22), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tint)
+	on.draw_rect(_card, Color(0.006, 0.018, 0.014, 0.80))
+	on.draw_string(font, Vector2(14, 22), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, tint)
 	for i in lines.size():
-		draw_string(font, Vector2(14, 38 + 15 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.80, 0.90, 0.85))
+		on.draw_string(font, Vector2(14, 38 + 15 * i), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.80, 0.90, 0.85))
 
 
 ## The next number of the kind that people like: 1, 2 or 5, and any amount of zeros.

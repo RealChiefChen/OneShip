@@ -1,10 +1,11 @@
 class_name Enemy
 extends CharacterBody3D
-## A ship that is not ours. It is out here with its patrol and minds its own business. As soon as
-## somebody in the crew shoots at one of them, all of them turn on the ship.
+## A ship that is not ours. It is out here with its patrol, or lives in a nest with other drones, and
+## minds its own business. As soon as somebody in the crew shoots at one of them, all of them turn on
+## the ship.
 ##
 ## All types share this script; what makes them different is the numbers in each scene. Only the
-## host runs the thinking part. See Encounters for where they come from.
+## host runs the thinking part. See Encounters and DroneNest for where they come from.
 
 enum Tactic {
 	STRAFE,  ## Dives at the ship, breaks away, comes back.
@@ -29,6 +30,11 @@ enum Tactic {
 
 ## A calm ship starts to fly around ours when it is this close, in meters.
 const MAKES_ROOM := 210.0
+## Drones that circle around their nest are that far away from it, in meters, fly at this share of what
+## they can do, and do not get closer to each other than this.
+const RINGS := Vector2(80.0, 215.0)
+const SWARM_PACE := Vector2(0.55, 0.85)
+const ELBOW_ROOM := 48.0
 ## An angry one gives up when it has not seen the ship for so many seconds, because it is docked.
 const GIVES_UP_AFTER := 9.0
 const BOLT_SPEED := 260.0
@@ -43,6 +49,12 @@ var health := 0.0
 ## if it had never had to get out of the way of anything.
 var _way := Vector3.ZERO
 var _slot: Place
+## The same for a drone that lives in a nest: its circle around it, see Orbit. And a number that makes it
+## fly a little differently than the others.
+var _ring := Vector3.ZERO
+var _own := randf() * 100.0
+## Points away from another drone that is too close.
+var _elbow := Vector3.ZERO
 var _unseen := 0.0
 var _attacking := true
 var _escape := Vector3.ZERO
@@ -63,6 +75,7 @@ func _ready() -> void:
 	set_physics_process(multiplayer.is_server())
 	_way = contact.setup.get("way", -global_basis.z * speed * 0.5)
 	_slot = Game.current.universe.place_of(global_position)
+	_ring = contact.setup.get("ring", Vector3.ZERO)
 	_show_angry(contact.setup.get("angry", false))
 	_shot_timer = randf_range(0.5, reload_time)
 	_torpedo_timer = randf_range(2.0, 5.0)
@@ -77,7 +90,11 @@ func _physics_process(delta: float) -> void:
 		return
 	var to_ship := ship.global_position - global_position
 	if not is_angry():
-		_fly_by(to_ship, delta)
+		var nest := Game.current.contact(contact.setup.get("nest", 0))
+		if nest:
+			_swarm(nest, to_ship, delta)
+		else:
+			_fly_by(to_ship, delta)
 		return
 	# A ship inside a space station is out of reach, so they fly away and give up after a while.
 	var hidden := Game.current.mission.is_docked()
@@ -100,7 +117,7 @@ func take_damage(amount: float, by_crew := true, has_been_shot := true) -> void:
 	if health <= 0.0:
 		return
 	if by_crew and has_been_shot and not is_angry():
-		_call_for_help()
+		raise_alarm(contact)
 	health -= amount
 	if health <= 0.0:
 		if by_crew:
@@ -114,11 +131,12 @@ func is_angry() -> bool:
 	return contact.kind == Contact.Kind.HOSTILE
 
 
-## Host only: now all of its patrol are after the ship.
-func _call_for_help() -> void:
+## Host only: now all that belong together are after the ship: a patrol, or a nest and its drones.
+static func raise_alarm(who: Contact) -> void:
 	for other in Game.current.contacts():
-		if other == contact or (other.body is Enemy and contact.setup.has("patrol") and other.setup.get("patrol") == contact.setup.patrol):
-			Game.current.broadcast(other.body, &"_show_angry", [true])
+		if other == who or (who.setup.has("patrol") and is_same(other.setup.get("patrol"), who.setup.patrol)):
+			if not other.setup.get("angry", false):
+				Game.current.broadcast(other.body, &"_show_angry", [true])
 
 
 ## Host only: flies on in this direction as if nothing had happened.
@@ -160,6 +178,37 @@ func _fly_by(to_ship: Vector3, delta: float) -> void:
 			aside = global_basis.x
 		heading = (heading + aside.normalized() * 3.0 * (1.0 - distance / MAKES_ROOM)).normalized()
 	_fly(_avoid_asteroids(heading), clampf(_way.length() + off.dot(ahead) * 0.3, speed * 0.3, speed), delta)
+
+
+## Around the nest and never quite straight, like insects around a lamp.
+func _swarm(nest: Contact, to_ship: Vector3, delta: float) -> void:
+	_own += delta
+	# The circle itself tips over slowly, and gets wider and smaller.
+	var ring := _ring.rotated(Vector3.UP, sin(_own * 0.11) * 0.7).rotated(Vector3.RIGHT, sin(_own * 0.07) * 0.6) * (1.0 + 0.16 * sin(_own * 0.23))
+	var heading := Orbit.way(nest.position, ring, global_position)
+	heading += Vector3(sin(_own * 1.7), sin(_own * 2.3 + 1.0), sin(_own * 1.3 + 2.0)) * 0.32
+	if (Engine.get_physics_frames() + contact.id) % FEEL_EVERY == 0:
+		_elbow = Vector3.ZERO
+		for other in Game.current.contacts():
+			if other != contact and other.setup.get("nest", -1) == nest.id:
+				var off := global_position - other.position
+				var away := off.length()
+				if away < ELBOW_ROOM and away > 0.01:
+					_elbow += off / away * (1.0 - away / ELBOW_ROOM)
+	heading += _elbow * 3.5
+	var distance := to_ship.length()
+	if distance < MAKES_ROOM * 0.4:
+		heading -= to_ship / maxf(distance, 0.1) * 2.0 * (1.0 - distance / (MAKES_ROOM * 0.4))
+	var pace := speed * lerpf(SWARM_PACE.x, SWARM_PACE.y, 0.5 + 0.5 * sin(_own * 0.4))
+	_fly(_avoid_asteroids(heading.normalized()), pace, delta)
+
+
+## The circle of one of the drones of a nest. `look` is the number of that nest.
+static func ring_of(look: int, seat: int) -> Vector3:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = look * 31 + seat
+	var axis := Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized()
+	return axis * lerpf(RINGS.x, RINGS.y, fposmod(seat * 0.382 + dice.randf() * 0.2, 1.0))
 
 
 func _choose_heading(to_ship: Vector3) -> Vector3:

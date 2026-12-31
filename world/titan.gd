@@ -34,10 +34,6 @@ const BOXES: Array[AABB] = [
 	AABB(Vector3(-132, 340, -865), Vector3(264, 270, 535)),
 	AABB(Vector3(-82, -54, -700), Vector3(164, 96, 712)),
 ]
-## The hull from above, for the screens of the sensors. The other half is the same.
-const HALF_OUTLINE: Array[Vector3] = [
-	Vector3(205, 195, 30), Vector3(236, 195, -900), Vector3(216, 195, -1980), Vector3(204, 195, -2445), Vector3(184, 195, -2740), Vector3(46, 195, -2970),
-]
 ## Flames, compared to the width of the nozzle that they come out of.
 const FLAME_LENGTH := 5.0
 ## The camera flies around the whole ship while the crew is inside: where the middle of its way
@@ -159,19 +155,6 @@ func touches(middle: Vector3, radius: float) -> bool:
 
 func is_clear_of(point: Vector3, room: float) -> bool:
 	return not touches(point, room)
-
-
-## The part of the hull that is on a round screen around the ship, seen from above. The screen
-## has a radius of one and shows what is within `range_shown` meters. Empty if there is nothing.
-func on_screen(into_ship: Transform3D, range_shown: float) -> PackedVector2Array:
-	var corners := PackedVector2Array()
-	for i in HALF_OUTLINE.size() * 2:
-		var half := i < HALF_OUTLINE.size()
-		var corner := HALF_OUTLINE[i if half else HALF_OUTLINE.size() * 2 - 1 - i] * (Vector3.ONE if half else Vector3(-1, 1, 1))
-		var at := into_ship * to_global(corner) / range_shown
-		corners.append(Vector2(at.x, at.z))
-	var parts := Geometry2D.intersect_polygons(corners, SensorScope.round_screen())
-	return parts[0] if not parts.is_empty() else PackedVector2Array()
 
 
 # ------------------------------------------------------------------ the camera

@@ -31,9 +31,15 @@ const ENTITY_SCENES := {
 	"jump_gate": "res://world/jump_gate.tscn",
 	"space_station": "res://world/space_station.tscn",
 	"titan": "res://world/titan.tscn",
+	"drone_nest": "res://world/drone_nest.tscn",
 }
 const DOCKING_VIEW := preload("res://ui/docking_view.tscn")
+## This one is large, so it is only loaded when the ship docks.
+const BAR_SCENE := "res://bar/space_bar.tscn"
 const ARRIVAL_FLASH := Color(0.75, 0.9, 1.0)
+
+## What a player can look at: the own station, a dock from outside, or the space bar from inside.
+enum View { STATION, DOCK, BAR }
 
 ## The mission being played, or null.
 static var current: Game
@@ -72,6 +78,9 @@ var _arrivals := 0
 var _station: Station
 ## Replaces the station while the ship is docked.
 var _docking_view: DockingView
+## Replaces that while we are in the space bar. See bar/space_bar.gd.
+var _bar: Control
+var _shown_view := View.STATION
 var _shown_role := Roles.NONE
 var _engine_sound := 0.0
 ## Everything in ENTITY_SCENES that has been loaded, so that it does not have to come from
@@ -84,6 +93,7 @@ var _scenes := {}  # key -> PackedScene
 @onready var storms: IonStorms = $IonStorms
 @onready var encounters: Encounters = $Encounters
 @onready var chart: Chart = $Chart
+@onready var shore_leave: ShoreLeave = $ShoreLeave
 @onready var bolts: Bolts = $Bolts
 @onready var effects: Effects = $Effects
 @onready var storm_particles: StormParticles = $StormParticles
@@ -110,7 +120,7 @@ func _ready() -> void:
 	Net.crew_changed.connect(_on_crew_changed)
 	multiplayer.peer_disconnected.connect(func(id: int) -> void: _players_ready.erase(id))
 	hud.setup()
-	var nodes: Array[SyncedNode] = [mission, storms]
+	var nodes: Array[SyncedNode] = [mission, storms, shore_leave]
 	nodes.append_array(ship.systems)
 	_shared = SharedState.new(nodes)
 	if multiplayer.is_server():
@@ -146,6 +156,9 @@ func _prepare() -> void:
 		if not is_inside_tree():
 			return  # we have left in the meantime
 		if is_new:
+			await samples.draw_bar()
+			if not is_inside_tree():
+				return
 			WarmUp.remember()
 		samples.queue_free()
 	ship.weapons.firing_arc(Weapons.TOP)  # or this is worked out in the middle of a fight
@@ -171,6 +184,7 @@ func _physics_process(delta: float) -> void:
 		item.drift_to(_time)
 	ship.simulate(delta)
 	mission.simulate(delta)
+	shore_leave.simulate()
 	universe.simulate(delta)
 	storms.simulate(delta)
 	encounters.simulate(delta)
@@ -181,7 +195,7 @@ func _physics_process(delta: float) -> void:
 func _process(delta: float) -> void:
 	if not Settings.is_headless():
 		_update_engine_sound(delta)
-	if (_docking_view != null) != mission.is_docked():
+	if _wanted_view() != _shown_view:
 		_show_station()
 	if multiplayer.is_server():
 		for item in _drifting:
@@ -574,21 +588,38 @@ func _on_crew_changed() -> void:
 		_show_station.call_deferred()
 
 
-## Shows the player's own station, or the view from outside while the ship is docked.
+func _wanted_view() -> View:
+	if not mission.is_docked():
+		return View.STATION
+	var is_open := mission.phase == Mission.Phase.DOCKED and contact(mission.dock_id) != null
+	return View.BAR if is_open and shore_leave.am_inside() else View.DOCK
+
+
+## Shows the player's own station, the view from outside while the ship is docked, or the space bar.
 func _show_station() -> void:
+	var view := _wanted_view()
 	if _station:
 		_station.queue_free()
 		_station = null
-	var docked := mission.is_docked()
-	if docked and _docking_view == null:
-		_docking_view = DOCKING_VIEW.instantiate()
-		add_child(_docking_view)
+	if view != _shown_view:
+		if _docking_view:
+			_docking_view.queue_free()
+			_docking_view = null
+		if _bar:
+			_bar.queue_free()
+			_bar = null
+		if view == View.DOCK:
+			_docking_view = DOCKING_VIEW.instantiate()
+			add_child(_docking_view)
+			if not Settings.is_headless():  # so that nobody has to wait for it later
+				ResourceLoader.load_threaded_request(BAR_SCENE)
+		elif view == View.BAR:
+			var scene: PackedScene = ResourceLoader.load_threaded_get(BAR_SCENE) if ResourceLoader.load_threaded_get_status(BAR_SCENE) != ResourceLoader.THREAD_LOAD_INVALID_RESOURCE else load(BAR_SCENE)
+			_bar = scene.instantiate()
+			_station_root.add_child(_bar)
+		_shown_view = view
 		hud.change_scene()
-	elif not docked and _docking_view:
-		_docking_view.queue_free()
-		_docking_view = null
-		hud.change_scene()
-	if not docked and _shown_role != Roles.NONE:
+	if view == View.STATION and _shown_role != Roles.NONE:
 		_station = load(Roles.STATION_SCENES[_shown_role]).instantiate()
 		_station_root.add_child(_station)
 
@@ -596,6 +627,6 @@ func _show_station() -> void:
 func _update_engine_sound(delta: float) -> void:
 	var effort := ship.helm.effort() * ship.engines.thrust() * (1.5 if ship.helm.boosting else 1.0)
 	_engine_sound = move_toward(_engine_sound, effort, delta * 2.0)
-	Sfx.loop("engine", not ship.destroyed, -22.0 + 7.0 * _engine_sound, 0.75 + 0.35 * _engine_sound)
+	Sfx.loop("engine", not ship.destroyed and _bar == null, -22.0 + 7.0 * _engine_sound, 0.75 + 0.35 * _engine_sound)
 	Sfx.loop("vent", ship.engines.coolant > 0.0 and ship.engines.venting.has(1), -17.0)
 	Sfx.loop("alarm", _shown_role == Roles.ENGINEER and not mission.is_over() and ship.damage_control.sections[ship.damage_control.weakest()] < 25.0, -20.0)

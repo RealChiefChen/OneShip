@@ -13,6 +13,7 @@ enum Kind {
 	TITAN,
 	CREATURE,  ## The kraken, as long as nobody shoots at it. After that it is hostile.
 	NEUTRAL,   ## A ship that minds its own business. The same goes for that.
+	NEST,      ## A drone nest. And for that.
 }
 
 @export var kind := Kind.HOSTILE
@@ -76,16 +77,16 @@ func screen_position() -> Vector3:
 	return position
 
 
-## Gates and stations send out a beacon that can be heard from far away. It does not tell
-## what they are or where they are, that takes a scan.
+## Gates and stations send out a beacon that can be heard from far away, and so do drone nests, for
+## their drones. It does not tell what they are or where they are, that takes a scan.
 func is_beacon() -> bool:
-	return kind == Kind.GATE or kind == Kind.STATION
+	return kind == Kind.GATE or kind == Kind.STATION or body is DroneNest
 
 
-## Whether it makes sense to aim at it: at ships and their torpedoes, and at the kraken. They do
-## not have to be hostile. A titan does not even notice.
+## Whether it makes sense to aim at it: at ships and their torpedoes, at drone nests, and at the
+## kraken. They do not have to be hostile. A titan does not even notice.
 func is_target() -> bool:
-	return (kind == Kind.HOSTILE or kind == Kind.NEUTRAL or kind == Kind.CREATURE) and not body is Titan
+	return kind in [Kind.HOSTILE, Kind.NEUTRAL, Kind.CREATURE, Kind.NEST] and not body is Titan
 
 
 ## Titans and the kraken. The echo of something that large comes back from far away. It shows

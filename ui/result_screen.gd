@@ -23,6 +23,8 @@ func open(game: Game) -> void:
 	_add_stat("Ships destroyed", str(mission.kills))
 	_add_stat("Damage repaired", "%d points" % roundi(game.ship.damage_control.repaired))
 	_add_stat("Time", "%d:%02d" % [minutes, int(mission.elapsed) % 60])
+	if mission.job:
+		_add_stat("Last job", mission.job_name)
 	_add_stat("World seed", Net.world_seed)
 
 	%Lobby.visible = Net.am_captain()

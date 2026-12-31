@@ -1,7 +1,7 @@
 extends CockpitPage
 ## The right-hand screen in the cockpit: every place that Comms has sent or pinged, how far away
-## it is and how long it takes to get there. An arrow shows which way to turn the nose, and it
-## becomes a dot when the place is straight ahead.
+## it is and how long it takes to get there. An arrow points at it from where the Pilot sits, see
+## NavArrows, and the ring around that lights up when the place is straight ahead.
 
 const INK := Color(0.36, 0.95, 0.55)
 const FAINT := Color(0.24, 0.52, 0.38)
@@ -11,6 +11,15 @@ const ROW := 54.0
 const AHEAD := 4.0
 
 var _shown: Array = []
+var _arrows := NavArrows.new()
+
+
+func _ready() -> void:
+	super()
+	_arrows.rows = MOST_ROWS
+	_arrows.position = Vector2(4, 48)
+	_arrows.size = Vector2(56, MOST_ROWS * ROW)
+	add_child(_arrows)
 
 
 ## Draws the page again, but only when something on it has changed.
@@ -20,10 +29,15 @@ func _process(delta: float) -> void:
 	var rows := _rows()
 	if rows != _shown:
 		_shown = rows
+		var ways: Array[Array] = []
+		for row: Array in rows:
+			ways.append([row[4], row[1], row[5] <= AHEAD])
+		_arrows.point_to(ways)
 		queue_redraw()
 
 
-## What the page says, the closest place first: [name, color, distance, time, direction, degrees].
+## What the page says, the closest place first: [name, color, distance, time, direction as seen from the
+## ship, how many degrees that is off the nose].
 func _rows() -> Array:
 	var game := Game.current
 	var ship := game.ship
@@ -44,7 +58,7 @@ func _rows() -> Array:
 		var closing: float = (ship.velocity - item[4]).dot(way)
 		var seconds: float = item[0] / closing if closing > 3.0 else INF
 		var time := "--" if seconds > 5999.0 else "%d:%02d" % [int(seconds / 60.0), int(seconds) % 60]
-		rows.append([item[1].to_upper(), item[2], _distance(item[0]), time, snappedf(Vector2(local.x, -local.y).angle(), 0.06), roundi(rad_to_deg(Vector3.FORWARD.angle_to(local)))])
+		rows.append([item[1].to_upper(), item[2], _distance(item[0]), time, local.snappedf(0.02), roundi(rad_to_deg(Vector3.FORWARD.angle_to(local)))])
 	return rows
 
 
@@ -67,19 +81,6 @@ func _draw() -> void:
 		var row: Array = _shown[i]
 		var tint: Color = row[1]
 		var top := 48.0 + i * ROW
-		var middle := Vector2(34, top + ROW / 2.0)
-		draw_arc(middle, 19.0, 0.0, TAU, 32, Color(tint, 0.35), 2.0, true)
-		if row[5] <= AHEAD:
-			draw_circle(middle, 6.0, tint, true, -1.0, true)
-		else:
-			# The arrow points where the nose has to go. It is hollow while the place is behind.
-			var way := Vector2.from_angle(row[4])
-			var side := way.orthogonal() * 8.0
-			var arrow := PackedVector2Array([middle + way * 16.0, middle - way * 5.0 + side, middle - way * 5.0 - side])
-			if row[5] <= 90:
-				draw_colored_polygon(arrow, tint)
-			else:
-				draw_polyline(arrow + PackedVector2Array([arrow[0]]), tint, 2.5, true)
 		draw_string(font, Vector2(64, top + 23), row[0], HORIZONTAL_ALIGNMENT_LEFT, 236, 23, tint)
 		draw_string(font, Vector2(64, top + 47), row[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
 		draw_string(font, Vector2(0, top + 23), "%d°" % row[5], HORIZONTAL_ALIGNMENT_RIGHT, size.x - 14.0, 22, FAINT.lightened(0.25))

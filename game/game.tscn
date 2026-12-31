@@ -17,6 +17,7 @@
 [ext_resource type="Shader" path="res://assets/shaders/bolt.gdshader" id="14"]
 [ext_resource type="Script" path="res://game/chart.gd" id="15"]
 [ext_resource type="Script" path="res://world/storm_particles.gd" id="16"]
+[ext_resource type="Script" path="res://game/shore_leave.gd" id="17"]
 
 [sub_resource type="ShaderMaterial" id="DustMaterial"]
 shader = ExtResource("10")
@@ -103,6 +104,9 @@ script = ExtResource("13")
 
 [node name="Chart" type="Node" parent="."]
 script = ExtResource("15")
+
+[node name="ShoreLeave" type="Node" parent="."]
+script = ExtResource("17")
 
 [node name="Stations" type="CanvasLayer" parent="."]
 

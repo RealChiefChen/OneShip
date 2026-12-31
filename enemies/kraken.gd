@@ -20,15 +20,6 @@ enum Mood {
 	DYING,    ## Falls apart.
 }
 
-## What a scan tells about it, for each of its moods.
-const NEWS: Array[String] = [
-	"Calm. Leave it alone and it will do the same.",
-	"Comes after the ship to eat it. Hurt it, or get away.",
-	"Has got the ship. Boost away, or hurt it until it lets go.",
-	"Hurt, and has let go of the ship. Get away while you can.",
-	"Swims away. Leave it alone and it will not come back.",
-	"Dying. Hardly anybody has ever seen that.",
-]
 ## This and how much makes it let go are for a full crew. It is weaker if there are fewer.
 const MAX_HEALTH := 3600.0
 ## How fast it swims while it is calm, in meters per second, and how fast it turns then, in
@@ -76,7 +67,6 @@ const SPINE: Array[Vector4] = [Vector4(0, 0, 112, 88), Vector4(0, 0, 215, 132), 
 const LIPS := 8
 const LIPS_AT := Vector3(82, 72, 28)
 const LIPS_RADIUS := 34.0
-const TINT := Color(1.0, 0.42, 0.34)
 
 const LIMBS := 8  # physics layer 4
 
@@ -160,6 +150,7 @@ func _become(next: Mood) -> void:
 		Game.current.broadcast(self, &"_set_mood", [next])
 
 
+## Nothing tells the crew about this. They can hear it, and see what it does.
 @rpc("authority", "reliable")
 func _set_mood(next: Mood) -> void:
 	var before := mood
@@ -167,30 +158,21 @@ func _set_mood(next: Mood) -> void:
 	contact.setup.mood = next  # for players who join later
 	_clock = 0.0
 	_show_mood()
-	var hud := Game.current.hud
 	match mood:
 		Mood.HUNTING:
 			if before == Mood.CALM or before == Mood.LEAVING:
-				hud.announce("Kraken", "You have made it angry", "It is coming to eat the ship", TINT)
 				Sfx.play("roar", 0.0)
 		Mood.HOLDING:
-			hud.announce("Kraken", "It has got the ship", "Boost away from it, or hurt it until it lets go", TINT)
 			Sfx.play("roar", -5.0, 1.25)
 		Mood.HURT:
-			hud.announce("Kraken", "It has let go of the ship", "Get away while you can", TINT)
 			Sfx.play("roar", -2.0, 1.5)
-		Mood.LEAVING:
-			if before != Mood.CALM:
-				hud.announce("Kraken", "It has lost the ship", "Leave it alone and it will do the same", Color(0.45, 0.89, 0.62))
 		Mood.DYING:
-			hud.announce("Kraken", "It is dying", "Hardly anybody has ever seen that", Color(0.45, 0.89, 0.62))
 			Sfx.play("roar", 0.0, 0.62)
 
 
 ## What follows from its mood for everyone.
 func _show_mood() -> void:
 	contact.kind = Contact.Kind.HOSTILE if _is_angry() else Contact.Kind.CREATURE
-	contact.description = NEWS[mood]
 	Game.current.update_lists()
 	if mood == Mood.HOLDING:
 		holder = self
@@ -209,7 +191,6 @@ func take_damage(amount: float, by_crew := true) -> void:
 			Game.current.mission.kills += 1
 		_become(Mood.DYING)
 	elif by_crew and not _is_angry():
-		Game.current.ship.sensors.recognize(contact)  # everybody knows now what that is
 		_become(Mood.HUNTING)
 
 

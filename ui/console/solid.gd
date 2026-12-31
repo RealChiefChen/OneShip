@@ -74,10 +74,6 @@ func stamp(at: Vector2, key: Array, make: Callable) -> void:
 	_finishes.append_array(shape._finishes)
 
 
-func corner_count() -> int:
-	return _points.size()
-
-
 # ------------------------------------------------------------------------ faces
 
 ## A flat shape without dents that faces `out`, with one color or one for each of its corners.

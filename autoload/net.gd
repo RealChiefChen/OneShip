@@ -20,7 +20,7 @@ const PROTOCOL := 12
 const MAX_SEED := 20
 
 const DIFFICULTIES: Array[String] = ["Peaceful", "Relaxed", "Standard", "Hard"]
-## The difficulty where enemies never fire.
+## The difficulty where nobody ever fires at the ship.
 const PEACEFUL := 0
 
 const MENU_SCENE := "res://ui/main_menu.tscn"
@@ -40,7 +40,7 @@ var mission_running := false
 var dedicated := false
 ## Why we were sent back to the main menu, if it was not our own choice.
 var last_error := ""
-## Who has to be there when a mission begins, for testing: titan, kraken or storm. See
+## Who has to be there when a mission begins, for testing: patrol, titan, kraken or storm. See
 ## run_command_line().
 var meet := PackedStringArray()
 
@@ -287,7 +287,7 @@ func launch() -> void:
 	_request_launch.rpc_id(1)
 
 
-## Captain only: sets how tough the enemies will be.
+## Captain only: sets how tough everybody else will be in a fight.
 func choose_difficulty(level: int) -> void:
 	_request_difficulty.rpc_id(1, level)
 
@@ -380,7 +380,7 @@ func _enter_lobby() -> void:
 ## Reads options given after "--", which makes it quick to start several copies
 ## for testing:
 ##   godot --path . -- --host --name=Ana --role=pilot --seed=42 --launch
-##   godot --path . -- --host --launch --meet=titan,kraken,storm
+##   godot --path . -- --host --launch --meet=patrol,titan,kraken,storm
 ##   godot --path . -- --join=127.0.0.1 --name=Ben --role=gunner
 ##   godot --path . --headless -- --server
 func run_command_line() -> void:

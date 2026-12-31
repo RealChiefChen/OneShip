@@ -83,6 +83,16 @@ func flash_shield(facing: int, shielded: bool) -> void:
 	_bubble.set_instance_shader_parameter(&"tint", Color(0.35, 0.75, 1.0) if shielded else Color(1.0, 0.35, 0.15))
 
 
+## The ship as it looks right now, for showing it somewhere else: with its guns, and with its engines off.
+func copy() -> Node3D:
+	var other := Node3D.new()
+	for part: Node3D in [$Model, $TurretDorsal, $TurretVentral, $Minigun]:
+		other.add_child(part.duplicate(0))
+	for part: VisualInstance3D in other.find_children("*", "VisualInstance3D", true, false):
+		part.layers = 1
+	return other
+
+
 ## Burns show from 2% damage on. The parts of the ship without any are not covered with anything,
 ## which would mean drawing them twice.
 func _show_wear(part: int) -> void:

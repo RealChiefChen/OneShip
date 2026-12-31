@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://bar/job_board.gd" id="4"]
 [ext_resource type="Environment" path="res://bar/bar_environment.tres" id="5"]
 [ext_resource type="PackedScene" path="res://assets/models/space_bar.glb" id="6"]
-[ext_resource type="PackedScene" path="res://assets/models/player_ship.glb" id="7"]
+[ext_resource type="Script" path="res://bar/docking_bay.gd" id="7"]
 [ext_resource type="Shader" path="res://assets/shaders/bar_eyes.gdshader" id="8"]
 [ext_resource type="Script" path="res://bar/arcade.gd" id="9"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
@@ -76,16 +76,12 @@ render_target_update_mode = 4
 [node name="WorldEnvironment" type="WorldEnvironment" parent="View"]
 environment = ExtResource("5")
 
-[node name="Sun" type="DirectionalLight3D" parent="View"]
-transform = Transform3D(0.819, -0.329, 0.47, 0, 0.819, 0.574, -0.574, -0.47, 0.671, 0, 0, 0)
-light_color = Color(1, 0.93, 0.82, 1)
-light_energy = 1.5
-
 [node name="Room" parent="View" instance=ExtResource("6")]
 
 [node name="Solids" type="StaticBody3D" parent="View"]
 
-[node name="OurShip" parent="View" instance=ExtResource("7")]
+[node name="DockingBay" type="Node3D" parent="View"]
+script = ExtResource("7")
 
 [node name="Folk" type="Node3D" parent="View"]
 

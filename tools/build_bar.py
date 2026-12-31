@@ -6,7 +6,7 @@ Overwrites assets/models/space_bar.glb and space_bar.json, so make changes to th
 picks up the result the next time its window gets focus.
 
 Everything is in meters. The floor is at zero, the crew comes in through the south wall (+Z) and looks
-north, where a large window shows what is outside. The round counter is in the middle.
+north, where a large window shows the docking bay with our ship. The round counter is in the middle.
 
 The room has no real lights. This works out how much light of every lamp gets to every corner of the
 model, and writes that into its colors. The .json is the plan of the room: where the lamps are, so that
@@ -19,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
+from build_station import PAD_MIDDLE, PAD_TOP
 from shapes import TAU, Mesh, ball, box, facing, grid_faces, lathe_out, plate, save, tube, unit, vec
 
 FOLDER = Path(__file__).resolve().parent.parent / "assets/models"
@@ -35,6 +36,15 @@ DANCE = vec(-8.3, 0.0, -0.9)
 BOARD = vec(-11.86, 1.95, 4.2)     # the middle of the job board
 DOOR = vec(-5.6, 0.0, 9.0)
 GAME = vec(5.4, 0.0, 6.1)
+# Where the middle of our ship is in the docking bay behind the window. The bay itself is the hangar of the
+# station or titan, from build_station.py. It is turned around, so that its doors are far behind the ship.
+SHIP = vec(-4.6, 1.9, -41.0)
+SHIP_TURN = 2.55
+BERTH = vec(0.0, -8.4, PAD_MIDDLE)      # a little higher than where it lands, so that nothing touches the platform
+BAY_AT = SHIP - BERTH * vec(-1, 1, -1)
+PAD = vec(SHIP[0], BAY_AT[1] + PAD_TOP, SHIP[2])     # the middle of the platform below it
+BEAM = PAD + vec(0.0, 16.4, -3.0)                    # the middle of the crane above it
+BATHROOM = vec(9.4, 0.0, DEEP)
 # The way that the little machine takes around the counter.
 SWEEP = [[-4.7, 0, 5.4], [-0.5, 0, 6.2], [3.3, 0, 4.7], [6.4, 0, 2.4], [6.6, 0, -2.6], [5.6, 0, -5.2], [1.4, 0, -6.2], [-3.6, 0, -6.0], [-5.2, 0, -2.2], [-5.6, 0, 2.6]]
 
@@ -213,7 +223,9 @@ def shell():
         neon([vec(-WIDE + 0.12, HIGH - 0.22, z - 4.2), vec(-WIDE + 0.12, HIGH - 0.22, z + 4.2)], PINK, 5.0)
         neon([vec(WIDE - 0.12, HIGH - 0.22, z - 4.2), vec(WIDE - 0.12, HIGH - 0.22, z + 4.2)], TEAL, 5.0)
     neon([vec(-2.5, HIGH - 0.22, DEEP - 0.12), vec(11.0, HIGH - 0.22, DEEP - 0.12)], VIOLET, 4.5)
-    soft.append([[-7.0, 2.6, -DEEP - 0.6], [7.0, 2.6, -DEEP - 0.6], list(ICE * 5.0), 0.4, 0])
+    soft.append([[-7.0, 2.6, -DEEP - 0.6], [7.0, 2.6, -DEEP - 0.6], list(vec(0.86, 0.80, 0.74) * 4.6), 0.4, 0])
+    points, faces, _ = plate(vec(left, low, -DEEP - deep + 0.12), vec(right - left, 0, 0), vec(0, high - low, 0), 8, 2)
+    put(points, facing(points, faces, vec(0, 2, -DEEP - 9)), vec(1, 1, 1), where="Window", glow=1.0)
 
 
 # ------------------------------------------------------------------ the counter
@@ -588,12 +600,7 @@ def machines():
             for b in (-1, 1):
                 block(vec(x, y, z) + vec(np.cos(turn) * a + np.sin(turn) * b, 0, -np.sin(turn) * a + np.cos(turn) * b) * size * 0.5, (0.05, size + 0.02, 0.05), "copper", turn, 1.0)
         block((x, y + size * 0.5, z), (size * 0.5, 0.012, size * 0.18), AMBER * 0.35, turn, 1.0)
-    # The door to a room that every species needs, and plants on both sides.
-    x = 9.4
-    block((x, 1.15, DEEP - 0.03), (1.1, 2.3, 0.10), "dark", cell=0.4)
-    block((x, 1.15, DEEP - 0.06), (0.92, 2.14, 0.08), "steel", cell=0.4)
-    points, faces = ball(vec(x + 0.34, 1.05, DEEP - 0.13), 0.035, 9, 6)
-    put(points, faces, "copper")
+    # Plants on both sides of the bathroom.
     for x in (8.2, 10.7):
         at = vec(x, 0, DEEP - 0.55)
         turned([(0.16, 0.0), (0.24, 0.42), (0.25, 0.45), (0.21, 0.45), (0.20, 0.38), (0.0, 0.38)], "copper", at, 18)
@@ -645,22 +652,238 @@ def decoration():
             block(middle + along, np.abs(right) * w + vec(0, h, 0) + np.abs(inwards) * 0.07, "copper", cell=0.5)
 
 
-def outside():
-    """What can be seen through the window: a pad for our ship."""
-    at = vec(1.5, -4.6, -42.0)
-    for r, y, paint in (((19.0), 0.0, "wall"),):
-        turned([(r, y - 1.6), (r + 0.8, y - 0.8), (r + 0.8, y - 0.1), (r, y), (r * 0.7, y), (r * 0.35, y), (0, y)], paint, at, 48, where="Pad", pattern=PLAIN)
-        turned([(r * 0.62, y + 0.02), (r * 0.58, y + 0.02)], AMBER * 0.5, at, 48, where="Pad", glow=0.25)
-    for k in range(24):
-        a = k * TAU / 24
-        points, faces = ball(at + vec(np.cos(a) * 19.2, 0.2, np.sin(a) * 19.2), 0.22, 6, 4)
-        put(points, faces, [ICE, AMBER][k % 2] + 0.2, where="Pad", glow=1.0, pattern=NEON, uv2=(3.0, k / 24))
+# ----------------------------------------------------------------- the bathroom
+
+# Flat shapes for the signs, as lists of outlines. An outline gets filled from its middle, so every one of
+# its corners has to be visible from there.
+
+def disc2(x, y, r, n=22):
+    return oval2(x, y, r, r, 0.0, n)
+
+
+def oval2(x, y, rx, ry, lean=0.0, n=22):
+    a = np.arange(n) * TAU / n
+    u, v = np.cos(a) * rx, np.sin(a) * ry
+    return [np.stack([x + u * np.cos(lean) - v * np.sin(lean), y + u * np.sin(lean) + v * np.cos(lean)], 1)]
+
+
+def poly2(*points):
+    return [np.array(points, float)]
+
+
+def line2(width, *points):
+    """A line with round ends, as one shape for every piece of it."""
+    shapes = []
+    for (x, y), (u, v) in zip(points[:-1], points[1:]):
+        way = unit(vec(u - x, v - y)) * width / 2
+        a = np.arctan2(way[1], way[0])
+        shapes.append(np.array([(u + np.cos(a + s) * width / 2, v + np.sin(a + s) * width / 2) for s in np.linspace(-np.pi / 2, np.pi / 2, 7)]
+                               + [(x - np.cos(a + s) * width / 2, y - np.sin(a + s) * width / 2) for s in np.linspace(-np.pi / 2, np.pi / 2, 7)]))
+    return shapes
+
+
+def lens2(x, y, rx, ry, n=12):
+    a = np.linspace(-1, 1, n)
+    return [np.array([(x + rx * s, y + ry * (1 - s * s)) for s in a] + [(x - rx * s, y - ry * (1 - s * s)) for s in a[1:-1]])]
+
+
+def both2(shape, *arguments):
+    """The same on the left and on the right."""
+    shapes = shape(*arguments)
+    return shapes + [points * vec(-1, 1) for points in shapes]
+
+
+def visitors():
+    """Fourteen pictures of those who may use this door. None of them has two arms, two legs and a head on
+    top. Each is (name, shapes, what is cut out of them, what is on top of that again), one unit wide."""
+    spiral = [(0.08 + np.cos(a) * r, -0.02 + np.sin(a) * r) for a, r in zip(np.linspace(0, 4.4 * np.pi, 34), np.linspace(0.205, 0.02, 34))]
+    star = [(np.sin(k * np.pi / 5) * (0.43 if k % 2 == 0 else 0.19), np.cos(k * np.pi / 5) * (0.43 if k % 2 == 0 else 0.19) - 0.02) for k in range(10)]
+    worm = [(-0.32, -0.33), (-0.14, -0.35), (0.04, -0.31), (0.12, -0.20), (0.06, -0.08), (-0.07, 0.00), (-0.12, 0.11), (-0.04, 0.21), (0.10, 0.25)]
+    return [
+        ("octopus", oval2(0, 0.15, 0.25, 0.24) + sum((line2(0.066, (x * 0.9, 0.02), (x * 1.25, -0.14), (x * 1.65, -0.28), (x * 1.65 + (0.07 if x >= 0 else -0.07), -0.37)) for x in (-0.21, -0.105, 0.0, 0.105, 0.21)), []),
+         both2(oval2, 0.09, 0.13, 0.042, 0.062), []),
+        ("tripod", disc2(0, 0.18, 0.215) + line2(0.06, (0, 0.0), (0, -0.36)) + both2(line2, 0.06, (0.09, 0.02), (0.20, -0.18), (0.27, -0.36)) + disc2(0, -0.37, 0.052) + both2(disc2, 0.28, -0.37, 0.052),
+         disc2(0, 0.19, 0.140), disc2(0.02, 0.18, 0.078)),
+        ("jellyfish", [np.array([(np.cos(a) * 0.31, 0.06 + np.sin(a) * 0.33) for a in np.linspace(0, np.pi, 24)])] + sum((disc2(x, 0.06, 0.062) for x in (-0.248, -0.124, 0.0, 0.124, 0.248)), [])
+         + sum((line2(0.034, (x, 0.02), (x + 0.045, -0.10), (x - 0.035, -0.22), (x + 0.035, -0.38)) for x in (-0.20, -0.07, 0.06, 0.19)), []),
+         sum((disc2(x, y, 0.034) for x, y in ((-0.10, 0.18), (0.10, 0.18), (0.0, 0.25))), []), []),
+        ("mushroom", [np.array([(np.cos(a) * 0.37, 0.04 + np.sin(a) * 0.35) for a in np.linspace(0, np.pi, 24)])] + poly2((-0.10, 0.05), (0.10, 0.05), (0.15, -0.38), (-0.15, -0.38)),
+         disc2(-0.18, 0.15, 0.052) + disc2(0.03, 0.25, 0.066) + disc2(0.21, 0.12, 0.045) + both2(oval2, 0.052, -0.11, 0.024, 0.046), []),
+        ("crystal", poly2((0, 0.42), (0.13, 0.17), (0.10, -0.37), (-0.10, -0.37), (-0.13, 0.17)) + poly2((-0.29, 0.20), (-0.19, 0.03), (-0.13, -0.37), (-0.31, -0.37), (-0.39, 0.0)) + poly2((0.28, 0.07), (0.38, -0.09), (0.33, -0.37), (0.13, -0.37), (0.18, -0.05)),
+         line2(0.014, (0, 0.40), (0.03, 0.12), (0.02, -0.36)) + line2(0.014, (-0.29, 0.18), (-0.26, -0.04), (-0.23, -0.36)) + lens2(0, 0.06, 0.088, 0.050), disc2(0, 0.06, 0.028)),
+        ("snail", disc2(0.08, -0.02, 0.26) + line2(0.12, (-0.31, -0.31), (0.36, -0.31)) + line2(0.12, (-0.27, -0.29), (-0.31, -0.06)) + line2(0.034, (-0.32, -0.04), (-0.39, 0.20)) + line2(0.034, (-0.29, -0.04), (-0.22, 0.22)) + disc2(-0.39, 0.22, 0.046) + disc2(-0.22, 0.24, 0.046),
+         line2(0.026, *spiral), []),
+        ("bug", disc2(0, 0.27, 0.105) + oval2(0, 0.10, 0.13, 0.12) + oval2(0, -0.17, 0.17, 0.23) + both2(line2, 0.026, (0.04, 0.34), (0.10, 0.42), (0.19, 0.43)) + both2(line2, 0.036, (0.10, 0.13), (0.28, 0.23), (0.37, 0.12)) + both2(line2, 0.036, (0.12, 0.05), (0.32, 0.02), (0.40, -0.12)) + both2(line2, 0.036, (0.13, -0.08), (0.30, -0.20), (0.33, -0.38)),
+         line2(0.022, (0, 0.02), (0, -0.38)) + both2(disc2, 0.085, -0.10, 0.032) + both2(disc2, 0.080, -0.24, 0.028), []),
+        ("winged eye", lens2(0, 0.06, 0.22, 0.17) + both2(poly2, (0.15, 0.06), (0.24, 0.27), (0.43, 0.27), (0.38, 0.13), (0.43, 0.02), (0.31, 0.02), (0.26, -0.10), (0.16, -0.01)) + line2(0.036, (0, -0.10), (0.06, -0.20), (-0.04, -0.29), (0.04, -0.40)),
+         disc2(0, 0.06, 0.108), disc2(0, 0.06, 0.058)),
+        ("cloud", disc2(-0.21, 0.07, 0.145) + disc2(0.0, 0.18, 0.20) + disc2(0.21, 0.08, 0.155) + line2(0.17, (-0.22, 0.0), (0.24, 0.0)) + line2(0.050, (0.02, -0.13), (-0.08, -0.25), (0.04, -0.25), (-0.06, -0.40)) + line2(0.034, (0.22, -0.13), (0.18, -0.26)) + line2(0.034, (-0.20, -0.13), (-0.24, -0.26)),
+         oval2(-0.13, 0.07, 0.028, 0.046) + oval2(0.0, 0.14, 0.028, 0.046) + oval2(0.13, 0.07, 0.028, 0.046), []),
+        ("crab", oval2(0, -0.08, 0.25, 0.155) + both2(line2, 0.034, (0.08, 0.04), (0.10, 0.19)) + both2(disc2, 0.10, 0.21, 0.048) + both2(line2, 0.050, (0.22, -0.03), (0.34, 0.08)) + both2(disc2, 0.335, 0.19, 0.105)
+         + both2(line2, 0.034, (0.20, -0.13), (0.34, -0.16), (0.40, -0.28)) + both2(line2, 0.034, (0.16, -0.18), (0.27, -0.26), (0.30, -0.38)) + both2(line2, 0.034, (0.08, -0.21), (0.14, -0.31), (0.13, -0.41)),
+         both2(poly2, (0.335, 0.18), (0.39, 0.34), (0.26, 0.34)) + line2(0.020, (-0.08, -0.09), (0, -0.12), (0.08, -0.09)), []),
+        ("worm", line2(0.17, *worm) + disc2(0.19, 0.25, 0.155),
+         disc2(0.20, 0.25, 0.108) + line2(0.018, (-0.20, -0.27), (-0.20, -0.42)) + line2(0.018, (0.03, -0.24), (0.10, -0.38)) + line2(0.018, (0.0, -0.13), (0.13, -0.02)) + line2(0.018, (-0.20, 0.03), (-0.03, 0.07)),
+         [np.array([(0.20 + np.cos(a - 0.26) * 0.110, 0.25 + np.sin(a - 0.26) * 0.110), (0.20 + np.cos(a + 0.26) * 0.110, 0.25 + np.sin(a + 0.26) * 0.110), (0.20 + np.cos(a) * 0.046, 0.25 + np.sin(a) * 0.046)]) for a in np.arange(8) * TAU / 8]),
+        ("starfish", [np.array(star)] + sum((disc2(np.sin(k * TAU / 5) * 0.40, np.cos(k * TAU / 5) * 0.40 - 0.02, 0.040, 12) for k in range(5)), []),
+         disc2(0, -0.02, 0.105) + sum((disc2(np.sin(k * TAU / 5) * 0.23, np.cos(k * TAU / 5) * 0.23 - 0.02, 0.024, 10) for k in range(5)), []), disc2(0, -0.02, 0.054)),
+        ("snapping plant", poly2((-0.14, -0.22), (0.14, -0.22), (0.10, -0.42), (-0.10, -0.42)) + line2(0.052, (-0.16, -0.21), (0.16, -0.21)) + line2(0.046, (0, -0.21), (-0.05, -0.08), (0.0, 0.05)) + oval2(-0.17, -0.07, 0.12, 0.045, 0.5) + oval2(0.12, -0.05, 0.12, 0.045, -0.5) + disc2(0.01, 0.22, 0.20),
+         poly2((-0.02, 0.21), (0.27, 0.36), (0.27, 0.06)) + disc2(-0.03, 0.325, 0.030),
+         [np.array([(x, y), (x + 0.050, y + 0.026 * s), (x + 0.028, y - 0.050 * s)]) for s in (1.0, -1.0) for x, y in ((0.055, 0.21 + 0.039 * s), (0.110, 0.21 + 0.067 * s))]),
+        ("brain in a jar", line2(0.034, (-0.25, -0.31), (-0.25, 0.22), (-0.18, 0.28), (0.18, 0.28), (0.25, 0.22), (0.25, -0.31), (-0.25, -0.31)) + poly2((-0.19, 0.30), (0.19, 0.30), (0.19, 0.40), (-0.19, 0.40)) + poly2((-0.31, -0.42), (0.31, -0.42), (0.27, -0.32), (-0.27, -0.32))
+         + disc2(-0.09, 0.05, 0.095) + disc2(0.08, 0.06, 0.10) + disc2(-0.01, 0.11, 0.10) + disc2(-0.12, -0.03, 0.07) + disc2(0.12, -0.03, 0.075) + disc2(0.0, -0.04, 0.10) + line2(0.034, (0.0, -0.12), (0.03, -0.19), (-0.02, -0.26)) + disc2(-0.17, -0.17, 0.020, 10) + disc2(0.17, -0.15, 0.026, 10) + disc2(0.14, -0.24, 0.015, 10),
+         line2(0.018, (-0.14, 0.08), (-0.07, 0.02), (-0.01, 0.09), (0.06, 0.02), (0.13, 0.08)) + line2(0.018, (-0.12, -0.05), (-0.04, -0.02), (0.03, -0.07), (0.11, -0.03)), []),
+    ]
+
+
+def bathroom():
+    """The door to a room that every species needs, with a sign for each of them. The place in the middle of
+    the right side is taken by the handle."""
+    at = BATHROOM
+    wide, high = 1.32, 2.34
+    block(at + vec(0, high / 2 + 0.03, -0.03), (wide + 0.22, high + 0.18, 0.10), "dark", cell=0.4)
+    block(at + vec(0, high / 2, -0.06), (wide, high, 0.08), "steel", cell=0.33)
+    front = DEEP - 0.10
+    tints = [TEAL, PINK, AMBER, GREEN, VIOLET * 1.2 + 0.12, ICE]
+    black = PAINTS["dark"][0] * 0.5
+    pictures = visitors()
+    spots = [(column, row) for row in range(5) for column in range(3) if (column, row) != (2, 2)]
+    assert len(pictures) == len(spots) == 14
+    side = 0.375
+    edge = (side + 0.02) / 2 - 0.016
+    frame = line2(0.022, *[(x * edge / side, y * (edge + 0.007) / side) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1), (-1, -1))])
+    for number, ((_, shapes, holes, details), (column, row)) in enumerate(zip(pictures, spots)):
+        # Whoever looks at the door has -X on the right.
+        middle = vec(at[0] + 0.418 * (1 - column), 2.09 - 0.448 * row, 0)
+        tint = tints[(number * 5 + row) % len(tints)]
+        light = tint * 0.95 + 0.10
+        block(middle + vec(0, 0, front - 0.006), (side + 0.02, side + 0.035, 0.012), black, cell=0.5, pattern=PLAIN, gloss=0.0)
+        # One in front of the other, in millimeters. What is cut out has the same color as the plate.
+        for layer, color, outlines in ((13.5, tint * 0.85, frame), (14.5, light, shapes), (17.5, black, holes), (20.5, light, details)):
+            for outline in outlines:
+                corners = np.vstack([outline, outline.mean(0)])
+                points = np.stack([middle[0] - corners[:, 0] * side, middle[1] + corners[:, 1] * side, np.full(len(corners), front - layer / 1000)], 1)
+                fan = np.array([(i, (i + 1) % len(outline), len(outline)) for i in range(len(outline))])
+                put(points, facing(points, fan, vec(at[0], 1.2, DEEP + 5)), color, glow=0.0 if color is black else 1.0, pattern=PLAIN, gloss=0.0, smooth=False)
+    # The handle.
+    hand = at + vec(-0.418, 1.194, 0)
+    block(hand + vec(0, 0, -0.106), (0.16, 0.36, 0.014), "copper", cell=0.4)
+    pipe([hand + vec(0, -0.13, -0.11), hand + vec(0, -0.12, -0.17), hand + vec(0, 0.12, -0.17), hand + vec(0, 0.13, -0.11)], 0.016, "steel", 8)
+    # A lamp above it.
+    block(at + vec(0, high + 0.24, -0.14), (0.9, 0.05, 0.20), "copper", cell=0.4)
+    block(at + vec(0, high + 0.21, -0.14), (0.82, 0.02, 0.14), vec(1.0, 0.92, 0.80), glow=0.8, cell=0.4)
+    soft.append([[at[0] - 0.4, high + 0.16, DEEP - 0.22], [at[0] + 0.4, high + 0.16, DEEP - 0.22], list(vec(1.0, 0.86, 0.68) * 0.8), 0.1, 0])
+
+
+# --------------------------------------------------------------- the docking bay
+
+def on_ship(x, y, z):
+    """Where a point of our ship is in the room. This is how Godot turns things as well."""
+    c, s = np.cos(SHIP_TURN), np.sin(SHIP_TURN)
+    return SHIP + vec(x * c + z * s, y, z * c - x * s)
+
+
+def bay():
+    """What stands around our ship behind the window. The walls, the platform and the doors are those of the
+    dock, see SpaceBar. This is what has to be there for a ship that is looked after."""
+    m, top = PAD, PAD[1]
+    on = dict(where="Bay", pattern=PLAIN)
+    yellow, blue = vec(0.72, 0.38, 0.04), vec(0.05, 0.22, 0.42)
+    # Lights and a railing around the platform.
+    r = 23.4
+    for k in range(32):
+        a = k * TAU / 32
+        points, faces = ball(m + vec(np.cos(a) * r, 0.10, np.sin(a) * r), (0.24, 0.16, 0.24), 8, 5)
+        put(points, faces, [ICE, AMBER][k % 2] * 0.9 + 0.1, where="Bay", glow=1.0, pattern=NEON, uv2=(3.0, k / 32))
+    for a, b in ((0.10, 1.38), (1.76, 3.04), (3.24, 4.10), (5.30, 6.18)):
+        rail = arc(m, r + 0.4, a, b, 0, 40)
+        for y in (0.6, 1.15):
+            pipe([p + vec(0, y + top, 0) for p in rail], 0.045, "steel", 5, **on)
+        for p in rail[::5]:
+            pipe([p + vec(0, top, 0), p + vec(0, top + 1.18, 0)], 0.05, "steel", 5, **on)
+    # The arms that hold the ship.
     for side in (-1, 1):
-        pipe([at + vec(side * 9, -1.5, 8), vec(side * 10 + 1.5, -7.0, -12.0), vec(side * 9, -6.0, -10.2)], 1.0, "steel", 10, where="Pad")
-    for x in (-14.0, 17.0):
-        pipe([at + vec(x, 0, -9), at + vec(x, 13.0, -9), at + vec(x * 0.8, 14.5, -6)], 0.35, "steel", 8, where="Pad")
-        points, faces = ball(at + vec(x * 0.8, 14.3, -6), 0.8, 10, 6)
-        put(points, faces, vec(1.0, 0.95, 0.85), where="Pad", glow=1.0, pattern=NEON)
+        for z, high in ((-7.5, -1.30), (7.0, -1.90)):
+            foot = on_ship(side * 5.0, 0, z) * vec(1, 0, 1) + vec(0, top, 0)
+            block(foot + vec(0, 0.3, 0), (2.4, 0.6, 2.4), "dark", SHIP_TURN, 1.2, **on)
+            pipe([foot + vec(0, 0.5, 0), on_ship(side * 4.6, high - 1.5, z), on_ship(side * 1.8, high - 0.35, z)], [0.50, 0.42, 0.30], yellow, 10, **on)
+            block(on_ship(side * 1.75, high - 0.175, z), (1.5, 0.35, 1.7), "steel", SHIP_TURN, 1.0, **on)
+    # A crane that reaches over everything. Its trolley is a part that moves.
+    beam = BEAM[1]
+    for side in (-1, 1):
+        x = m[0] + side * 26.5
+        block((x, beam - 18.0, BEAM[2]), (2.6, 39.0, 2.6), "steel", cell=4.0, **on)
+        for y in np.arange(-33.0, 1.0, 5.0):
+            block((x, beam + y, BEAM[2]), (2.9, 0.7, 2.9), yellow if int(y) % 2 else "dark", cell=3.0, **on)
+        for z in (-1.0, 1.0):
+            pipe([vec(x, beam - 9.0, BEAM[2] + z), vec(x - side * 7.5, beam - 0.8, BEAM[2] + z)], 0.30, "steel", 7, **on)
+    for z in (-1.35, 1.35):
+        block((m[0], beam, BEAM[2] + z), (53.0, 1.5, 0.45), yellow * 0.9, cell=4.0, **on)
+        for k in range(26):
+            block((m[0] - 26.0 + k * 2.08, beam, BEAM[2] + z * 1.02), (0.18, 1.7, 0.50), "dark", cell=2.0, **on)
+    for x in np.linspace(-21, 21, 6):
+        block((m[0] + x, beam - 0.85, BEAM[2]), (3.0, 0.22, 1.3), vec(1.0, 0.93, 0.80), glow=1.0, where="Bay", pattern=NEON, cell=2.0)
+    block((0, 0.95, 0), (3.2, 0.7, 3.1), "dark", cell=1.5, where="Trolley", pattern=PLAIN)
+    block((0, 1.5, 0), (2.2, 0.5, 2.2), yellow, cell=1.5, where="Trolley", pattern=PLAIN)
+    for x, z in ((-0.7, -0.5), (0.7, -0.5), (-0.7, 0.5), (0.7, 0.5)):
+        pipe([vec(x, 0.3, z), vec(x * 0.6, -2.9, z * 0.6)], 0.035, "rubber", 5, where="Trolley")
+    block((0, -3.2, 0), (1.5, 0.7, 1.1), yellow, cell=1.5, where="Trolley", pattern=PLAIN)
+    pipe([vec(0, -3.5, 0), vec(0, -4.1, 0), vec(0.45, -4.6, 0), vec(0.05, -5.1, 0), vec(-0.45, -4.7, 0)], [0.16, 0.16, 0.15, 0.12, 0.05], "steel", 8, where="Trolley")
+    points, faces = ball(vec(0, -3.2, 0.62), 0.14, 8, 5)
+    put(points, faces, vec(1.0, 0.25, 0.10), where="Trolley", glow=1.0, pattern=NEON, uv2=(3.0, 0.3))
+    # The way on board: a covered bridge from a tower to the starboard side.
+    door = on_ship(4.05, -0.3, -1.9)
+    out = on_ship(1, 0, 0) - on_ship(0, 0, 0)
+    a, b = door + out * 23.0, door + out * 1.9
+    way, side = -out, vec(-out[2], 0, out[0])
+    turn = float(np.arctan2(-way[2], way[0]))
+    long_ = float(np.linalg.norm(b - a))
+    block((a + b) / 2, (long_, 2.9, 3.0), "steel", turn, 2.0, **on)
+    for s in (-1, 1):
+        block((a + b) / 2 + side * 1.52 * s + vec(0, 0.35, 0), (long_ - 2.5, 0.75, 0.06), vec(1.0, 0.86, 0.60), turn, 2.0, where="Bay", glow=0.85, pattern=PLAIN)
+        block((a + b) / 2 + side * 1.55 * s + vec(0, -1.25, 0), (long_, 0.35, 0.10), yellow, turn, 2.0, **on)
+        for t_ in np.linspace(0.1, 0.9, 7):
+            block(a + (b - a) * t_ + side * 1.56 * s, (0.30, 2.9, 0.14), "dark", turn, 2.0, **on)
+    for k in range(5):
+        block(b + way * (0.2 + 0.40 * k), (0.26, 3.2 - 0.16 * (k % 2), 3.3 - 0.16 * (k % 2)), "rubber", turn, 2.0, **on)
+    foot = a + out * 2.4
+    block(foot * vec(1, 0, 1) + vec(0, SHIP[1] - 9.0, 0), (5.6, 28.0, 5.6), "steel", turn, 4.0, **on)
+    for y in (-16.0, -9.0, 2.6, 4.8):
+        block(foot + vec(0, y, 0), (5.8, 0.5, 5.8), yellow if y == 2.6 else "dark", turn, 3.0, **on)
+    for y in (-12.5, -5.5, 3.7):
+        block(foot + vec(0, y, 0), (5.7, 0.9, 5.7), vec(1.0, 0.86, 0.60), turn, 3.0, where="Bay", glow=0.75, pattern=PLAIN)
+    # Fuel: tanks, a pump, and hoses that hang between it and the engine on the port side.
+    for k, (x, z) in enumerate(((18.2, -6.2), (19.9, -3.0), (18.0, 0.2))):
+        at = m + vec(x, 0, z)
+        turned([(0.0, 0.2), (1.15, 0.25), (1.30, 0.7), (1.30, 3.6), (1.0, 4.2), (0.35, 4.45), (0.0, 4.5)], [blue, "white", blue][k], at, 18, **on)
+        turned([(1.33, 1.6), (1.34, 1.7), (1.34, 2.1), (1.33, 2.2)], yellow, at, 18, **on)
+    pump = m + vec(14.6, 0, 2.6)
+    block(pump + vec(0, 1.0, 0), (1.6, 2.0, 2.4), "dark", SHIP_TURN, 1.0, **on)
+    block(pump + unit(out) * -0.82 + vec(0, 1.45, 0), (0.06, 0.45, 1.5), GREEN * 0.8, SHIP_TURN, 1.0, glow=0.9, where="Bay", pattern=NEON)
+    for k, z in enumerate((4.0, 6.4, 9.0)):
+        skin, away = on_ship(-7.86, -0.6, z), -0.7 * out + vec(0, -0.7, 0)
+        pipe([skin - away * 0.1, skin + away * 0.45], 0.24, "steel", 10, **on)
+        pipe([skin + away * 0.30, skin + away * 0.40], 0.32, yellow, 10, **on)
+        start, end = pump + out * 0.7 + vec(0, 1.5, 0) + side * 0.75 * (k - 1), skin + away * 0.4
+        pipe([(1 - s) ** 3 * start + 3 * s * (1 - s) ** 2 * (start + out * 2.6 + vec(0, -0.6, 0)) + 3 * s * s * (1 - s) * (end + away * 3.2) + s ** 3 * end for s in np.linspace(0, 1, 16)], 0.13, [yellow, "rubber", blue][k], 7, **on)
+    # Cargo that somebody still has to carry on board.
+    for x, y, z, w, h, d, turn, color in ((-18.6, 0, -3.5, 5.0, 2.4, 2.4, 1.35, yellow), (-18.4, 2.4, -3.7, 5.0, 2.4, 2.4, 1.42, blue), (-16.8, 0, -10.6, 5.0, 2.4, 2.4, 0.9, vec(0.42, 0.10, 0.07)), (14.4, 0, 12.2, 2.0, 1.7, 2.0, 0.5, "white"), (16.8, 0, 9.4, 2.0, 1.7, 2.0, 0.1, yellow), (14.6, 1.7, 12.1, 1.5, 1.3, 1.5, 0.9, "steel")):
+        at = m + vec(x, y + h / 2, z)
+        block(at, (w, h, d), color, turn, 1.0, **on)
+        for s in (-1, 1):
+            block(at + vec(np.cos(turn) * s * w * 0.5, 0, -np.sin(turn) * s * w * 0.5), (0.16, h + 0.05, d + 0.08), "dark", turn, 1.0, **on)
+        for t_ in np.linspace(-0.3, 0.3, 4):
+            block(at + vec(np.cos(turn) * t_ * w, 0, -np.sin(turn) * t_ * w), (0.12, h * 0.86, d + 0.06), "dark" if w > 4 else "steel", turn, 1.0, **on)
+    # A small robot that welds. The game moves a few of them.
+    for middle, size, paint in ((vec(0, 0, 0), (0.50, 0.44, 0.60), yellow), (vec(0, 0.02, -0.38), (0.36, 0.30, 0.30), "dark")):
+        points, faces = ball(middle, size, 14, 9)
+        put(points, faces, paint, where="Welder", pattern=PLAIN)
+    points, faces = ball(vec(0, 0.06, -0.62), 0.12, 9, 6)
+    put(points, faces, ICE, where="Welder", glow=1.0, pattern=NEON)
+    turned([(0.52, -0.06), (0.58, 0.0), (0.52, 0.06)], "steel", vec(0, 0, 0), 20, where="Welder", pattern=PLAIN)
+    for x in (-0.42, 0.42):
+        pipe([vec(x, -0.25, -0.2), vec(x * 1.4, -0.55, -0.7), vec(x * 0.5, -0.45, -1.25)], [0.07, 0.06, 0.04], "steel", 7, where="Welder")
+        turned([(0.10, 0.0), (0.17, -0.16), (0.12, -0.30), (0.0, -0.30)], "dark", vec(x * 1.15, -0.05, 0.42), 10, where="Welder", pattern=PLAIN)
 
 
 # --------------------------------------------------------------------- the light
@@ -766,10 +989,20 @@ def bake():
     for name, mesh in meshes.items():
         rows = mesh.rows[0]
         mesh.light = np.zeros((len(rows), 3))
-        if name == "Pad":
-            mesh.light = np.maximum(rows[:, 3:6] @ unit(vec(0.5, 0.75, 0.55)), 0.0)[:, None] * vec(1.0, 0.92, 0.80) * 1.5 + vec(0.10, 0.10, 0.16)
+        if name in ("Bay", "Trolley", "Welder"):
+            # Two large lamps under the ceiling of the bay, where the dock has them, and what comes back from
+            # its walls. Nothing throws a shadow there.
+            away = {"Trolley": BEAM, "Welder": SHIP + vec(0, 4, 4)}.get(name, vec(0, 0, 0))
+            for lamp in (vec(0, 20, -46), vec(0, 20, -118)):
+                way = lamp * vec(-1, 1, -1) + BAY_AT - (rows[:, 0:3] + away)
+                far = np.linalg.norm(way, axis=1)
+                facing_it = np.maximum(np.sum(way * rows[:, 3:6], 1) / far, 0.0)
+                mesh.light += (facing_it * np.maximum(1.0 - (far / 130.0) ** 4, 0.0) ** 2 * 30.0 / far)[:, None] * vec(1.0, 0.86, 0.68)
+            mesh.light += vec(0.20, 0.23, 0.30) + np.maximum(-rows[:, 4:5], 0.0) * vec(0.10, 0.10, 0.10)
             continue
         needed = np.flatnonzero(rows[:, 9] < 0.999)
+        if len(needed) == 0:
+            continue
         # Corners that are the same are only worked out once.
         table, back = np.unique(np.round(rows[needed, 0:6], 3), axis=0, return_inverse=True)
         cells = np.floor(table[:, 0:3] / 1.5).astype(int)
@@ -800,7 +1033,8 @@ if __name__ == "__main__":
     board()
     machines()
     decoration()
-    outside()
+    bathroom()
+    bay()
     bake()
     save(FOLDER / "space_bar.glb", list(meshes.values()), title="SpaceBar", tool="tools/build_bar.py")
 
@@ -810,6 +1044,6 @@ if __name__ == "__main__":
     spots = seats.pop("spots")
     plan = {"lamps": rounded(lamps), "rings": rounded(rings), "solids": rounded(solids), "seats": {key: rounded(value) for key, value in seats.items()},
             "door": rounded(list(map(float, DOOR))), "board": rounded(list(map(float, BOARD))), "stage": rounded(list(map(float, STAGE))), "dance": rounded(list(map(float, DANCE))),
-            "game": rounded(list(map(float, GAME))), "spots": rounded(spots), "sweep": SWEEP, "counter": rounded(list(map(float, COUNTER))), "pad": [1.5, -4.6, -42.0], "booths": rounded([list(map(float, b)) for b in BOOTHS])}
+            "game": rounded(list(map(float, GAME))), "spots": rounded(spots), "sweep": SWEEP, "counter": rounded(list(map(float, COUNTER))), "bay": rounded(list(map(float, BAY_AT))), "ship": rounded([*map(float, SHIP), SHIP_TURN]), "beam": rounded(list(map(float, BEAM))), "booths": rounded([list(map(float, b)) for b in BOOTHS])}
     (FOLDER / "space_bar.json").write_text(json.dumps(plan, separators=(",", ":")) + "\n")
     print(f"space_bar.json: {len(lamps)} lamps, {len(rings)} rings, {len(solids)} solids")

@@ -100,7 +100,6 @@ func _process(delta: float) -> void:
 	var window := get_viewport().get_visible_rect().size
 	var narrow := maxf(1.0, WIDTH_NEEDED * window.y / window.x)
 	_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(_fov) / 2.0) * narrow))
-	(get_viewport().get_parent() as ViewWindow).look_through(_camera, DISTANCE)
 	$Projector.rotate_y(delta * 0.35)
 
 

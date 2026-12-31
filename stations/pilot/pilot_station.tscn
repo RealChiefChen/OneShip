@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://stations/pilot/flight_display.gd" id="4"]
 [ext_resource type="PackedScene" path="res://world/space_fog.tscn" id="6"]
 [ext_resource type="Script" path="res://ui/console/panel_3d.gd" id="5"]
-[ext_resource type="PackedScene" path="res://ui/crew_panel.tscn" id="7"]
 
 [node name="PilotStation" type="Control" node_paths=PackedStringArray("camera")]
 theme = ExtResource("theme")
@@ -24,6 +23,7 @@ camera = NodePath("Camera")
 
 [node name="Camera" type="Camera3D" parent="."]
 fov = 72.0
+near = 0.25
 far = 2200.0
 
 [node name="SpaceFog" parent="Camera" instance=ExtResource("6")]
@@ -59,7 +59,3 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("5")
 see_through = true
-
-[node name="CrewPanel" parent="Panel" instance=ExtResource("7")]
-unique_name_in_owner = true
-layout_mode = 1

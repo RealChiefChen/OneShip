@@ -27,8 +27,9 @@ enum Plate { LOW_POWER, PING, TORPEDO, BOOST, COURSE }
 const PING_IS_NEW := 6.0
 ## Seconds between updates of the numbers and warning plates.
 const TEXT_INTERVAL := 0.12
-## How far the cabin moves around the pilot's head, in meters.
-const SWAY := 0.012
+## How far the pilot is pushed back by a boost, in meters, and how much everything shakes then.
+const PUSH := 0.019
+const RATTLE := 0.0012
 
 ## What the pilot's hands are doing. Set by pilot_station.gd.
 var turn := Vector3.ZERO
@@ -61,13 +62,6 @@ func _ready() -> void:
 	_needles.resize(DIALS.size())
 	_states.resize(Plate.size())
 	_plate_colors.resize(Plate.size())
-
-
-## Only what can be seen has to be kept up to date.
-func set_shown(on: bool) -> void:
-	visible = on
-	for part: Node in [self, $RadarPage, $NavPage, $CrewPage]:
-		part.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
 func _process(delta: float) -> void:
@@ -146,8 +140,7 @@ func _set_plate(plate: Plate, warning: bool, urgent: bool, color := AMBER, urgen
 	text.modulate = Color(0.42, 0.48, 0.55) if _states[plate] == 0.0 else Color.WHITE
 
 
-## The stick and the throttle lever follow the pilot's hands, and the cabin
-## swings a little against each turn.
+## The stick and the throttle lever follow the pilot's hands. Nothing else moves with them.
 func _move_controls(delta: float) -> void:
 	var easing := 1.0 - exp(-10.0 * delta)
 	var stick: Node3D = $Model/Stick
@@ -155,6 +148,6 @@ func _move_controls(delta: float) -> void:
 	var lever: Node3D = $Model/ThrottleLever
 	lever.rotation.x = lerpf(lever.rotation.x, -throttle * 0.30, easing)
 	var boost := 1.0 if Game.current.ship.helm.boosting else 0.0
-	var lean := Vector3(-turn.y, turn.x, -1.6 * boost) * SWAY
-	$Model.position = $Model.position.lerp(lean + Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * 0.0012 * boost, 1.0 - exp(-4.0 * delta))
+	var pushed := Vector3(randf_range(-RATTLE, RATTLE), randf_range(-RATTLE, RATTLE), -PUSH) * boost
+	$Model.position = $Model.position.lerp(pushed, 1.0 - exp(-4.0 * delta))
 	$Labels.position = $Model.position

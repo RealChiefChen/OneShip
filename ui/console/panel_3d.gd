@@ -25,9 +25,7 @@ const KEYS_LIFT := 125.0
 ## The letters and lights are drawn this many times as large as they are shown, or they would not
 ## be sharp where the panel is bent.
 const OVERSAMPLE := 1.6
-## How far the player leans over with the mouse, and how far something sticks out where the mouse
-## is assumed to touch it.
-const LEAN := Vector2(115.0, 52.0)
+## How far something sticks out where the mouse is assumed to touch it.
 const TOUCH := 4.0
 ## Below the layout there is room for plates that float in front of the panel: the list of keys and
 ## covers. See add_cover() and shift_of().
@@ -58,8 +56,6 @@ var glass_paint: ShaderMaterial
 var shade_paint: ShaderMaterial
 ## How bright its letters and lights are. The station turns them off when it has no power.
 var light := 1.0
-## Where the player looks, -1 to 1, while the mouse belongs to something else.
-var glance := Vector2.ZERO
 
 ## The picture with all letters and lights, and the layout in it.
 var _drawing: SubViewport
@@ -72,7 +68,6 @@ var _keys: KeyPlate
 var _wall: MeshInstance3D
 var _distance := 1000.0
 var _height := 0.0
-var _lean := Vector2.ZERO
 var _shake := 0.0
 var _rounds := 0
 var _is_empty := false
@@ -308,6 +303,7 @@ func _build() -> void:
 	_held = null
 	_find_modules(_sheet)
 	_frame_view()
+	_place_camera()
 	for module in _modules:
 		module.place()
 	if not see_through:
@@ -381,25 +377,11 @@ func _frame_view() -> void:
 	_key_light.directional_shadow_max_distance = (_distance + 160.0) * Solid.UNIT
 
 
-## Where the player looks from. Call this when the camera has to be in place at once.
+## Where the player looks from. That is always the same place, unless the ship has been hit.
 func _place_camera() -> void:
-	var eye := Vector3(_lean.x * LEAN.x, _height - _lean.y * LEAN.y, _distance)
-	var there := Vector3(_lean.x * LEAN.x * 0.25, _height - _lean.y * LEAN.y * 0.25, 0.0)
-	_camera.look_at_from_position(eye * Solid.UNIT, there * Solid.UNIT)
-	if _shake > 0.0:
-		_camera.rotate_object_local(Vector3.FORWARD, randf_range(-1.0, 1.0) * _shake * 0.012)
-		_camera.position += Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * _shake * 0.10
-
-
-## From where the player looks at something on the panel: how far that is to the right and how
-## far up, for every pixel that they are away from it. See ViewWindow.look_through().
-func eye_from(control: Control) -> Vector2:
-	for module in _modules:
-		if module.plate.is_ancestor_of(control):
-			var middle := control.get_global_rect().get_center()
-			var eye := module.global_transform.affine_inverse() * _camera.position - to_space(Vector3(middle.x, middle.y, 0.0))
-			return Vector2(eye.x, eye.y) / maxf(eye.z, 0.01)
-	return Vector2.ZERO
+	var off := Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * _shake * 0.10
+	var turned := Basis(Vector3.FORWARD, randf_range(-1.0, 1.0) * _shake * 0.012)
+	_camera.transform = Transform3D(turned, Vector3(0.0, _height, _distance) * Solid.UNIT + off)
 
 
 ## Shakes the panel, for when the ship is hit.
@@ -410,12 +392,9 @@ func shake(strength: float) -> void:
 func _process(delta: float) -> void:
 	if Engine.is_editor_hint():
 		return
-	var wanted := glance
-	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and get_window().has_focus():
-		wanted = (get_local_mouse_position() / size * 2.0 - Vector2.ONE).clampf(-1.0, 1.0)
-	_lean = _lean.lerp(wanted, 1.0 - exp(-4.0 * delta))
-	_shake = move_toward(_shake, 0.0, delta * maxf(_shake, 0.3) * 3.5)
-	_place_camera()
+	if _shake > 0.0:
+		_shake = move_toward(_shake, 0.0, delta * maxf(_shake, 0.3) * 3.5)
+		_place_camera()
 	paint.set_shader_parameter(&"light", light)
 	_key_light.light_energy = lerpf(0.3, KEY_LIGHT, light)
 	for one: ShaderMaterial in [paint, lasting_paint]:
@@ -472,7 +451,6 @@ func _find_spot(at: Vector2, only: PanelModule = null) -> Array:
 func _gui_input(event: InputEvent) -> void:
 	if not event is InputEventMouse or _camera == null:
 		return
-	_place_camera()
 	var found := _find_spot(event.position, _held)
 	var module: PanelModule = found[0]
 	var spot: Vector2 = found[1] if module else Vector2(-1000, -1000)

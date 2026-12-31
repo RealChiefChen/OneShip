@@ -9,16 +9,8 @@ const THROTTLE_SPEED := 0.75
 const STICK_SPEED := 0.0022
 ## The part around the middle where the stick does nothing.
 const DEAD_ZONE := 0.07
-const CHASE_POSITION := Vector3(0, 9.0, 33.0)
-## How far shadows are sharp, in meters: in the cockpit and on the gun in front of it, and on
-## the whole ship when it is seen from outside.
-const COCKPIT_SHADOWS := 6.0
-const OUTSIDE_SHADOWS := 60.0
-## Nothing is drawn closer to the camera than this, in meters. The closest part of the
-## cockpit is 28 cm away. The larger this is, the better the graphics card can tell what
-## is in front of what far away. Otherwise parts of space stations flicker.
-const COCKPIT_NEAR := 0.25
-const OUTSIDE_NEAR := 5.0
+## How far shadows are sharp, in meters: in the cockpit and on the gun in front of it.
+const SHADOWS := 6.0
 ## How far the view leans into a full turn, in radians. Only for show.
 const LEAN := 0.15
 
@@ -34,9 +26,7 @@ var braking := false
 var firing := false
 
 var _controls := ControlSender.new()
-var _outside := false
 var _stop_at_zero := false
-var _chase_basis := Basis.IDENTITY
 var _lean := 0.0
 ## When the newest ping was sent that the Pilot has heard.
 var _heard_ping := -1.0
@@ -45,20 +35,11 @@ var _heard_ping := -1.0
 func setup() -> void:
 	throttle = ship.helm.throttle
 	_heard_ping = game.now()
-	_show_outside(false)
-
-
-func _show_outside(outside: bool) -> void:
-	_outside = outside
-	_chase_basis = ship.global_basis
-	$Camera/Cockpit.set_shown(not outside)
-	%CrewPanel.visible = outside
-	camera.near = OUTSIDE_NEAR if outside else COCKPIT_NEAR
-	Game.current.universe.sun.sharp_until = OUTSIDE_SHADOWS if outside else COCKPIT_SHADOWS
+	game.universe.sun.sharp_until = SHADOWS
 
 
 func keys() -> Array:
-	return [["Mouse / Arrows", "Steer"], ["X", "Center the stick"], ["W S", "Throttle"], ["A D", "Roll"], ["Left click", "Mini gun"], ["Shift", "Boost"], ["Space", "Brake"], ["C", "Outside view"]]
+	return [["Mouse / Arrows", "Steer"], ["X", "Center the stick"], ["W S", "Throttle"], ["A D", "Roll"], ["Left click", "Mini gun"], ["Shift", "Boost"], ["Space", "Brake"]]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -69,8 +50,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		stick = stick.limit_length(1.0)
 	elif event.is_action_pressed(&"center_stick"):
 		stick = Vector2.ZERO
-	elif event.is_action_pressed(&"camera_toggle"):
-		_show_outside(not _outside)
 
 
 func update(delta: float, active: bool) -> void:
@@ -124,13 +103,8 @@ func _read_controls(delta: float) -> void:
 
 
 func _place_camera(delta: float) -> void:
-	var body := ship.shown()
 	_lean = lerpf(_lean, turn.y * LEAN, 1.0 - exp(-3.5 * delta))
-	if _outside:
-		_chase_basis = _chase_basis.slerp(body.basis.orthonormalized(), 1.0 - exp(-6.0 * delta)).orthonormalized()
-		camera.global_transform = Transform3D(_chase_basis, body.origin + _chase_basis * CHASE_POSITION)
-	else:
-		camera.global_transform = body * Transform3D(Basis(Vector3.BACK, _lean), Helm.EYES)
+	camera.global_transform = ship.shown() * Transform3D(Basis(Vector3.BACK, _lean), Helm.EYES)
 
 
 func read_instruments() -> void:

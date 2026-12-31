@@ -244,9 +244,10 @@ def half_of_beak(mesh, table, side):
 
 def arms():
     mesh = Mesh("Arms")
-    rows, columns = 43, 11
+    rows, columns = 53, 15
     for arm in range(ARMS):
         long = arm in LONG_ARMS
+        # KrakenArms.thickness() has to be the same.
         along = np.linspace(0, 1, rows)
         thick = (14 if long else 22) * (1 - along) ** (0.55 if long else 0.8) + 1.2
         if long:

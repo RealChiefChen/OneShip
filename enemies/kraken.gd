@@ -64,6 +64,12 @@ const LOOKS_AHEAD: Array[float] = [250.0, 650.0, 1050.0]
 ## What is solid about its body, as balls: a line from the head to the tail, and a ring around
 ## the mouth, which is open.
 const SPINE: Array[Vector4] = [Vector4(0, 0, 112, 88), Vector4(0, 0, 215, 132), Vector4(0, 0, 330, 134), Vector4(0, 0, 445, 112), Vector4(0, 0, 550, 70)]
+## Balls around all that can be seen of its body: the beak and the head, the mantle, the tail and the
+## fins.
+const AROUND_BODY: Array[Vector4] = [
+	Vector4(0, 0, 0, 165), Vector4(0, 0, 90, 170), Vector4(0, 0, 215, 190), Vector4(0, 0, 330, 195), Vector4(0, 0, 450, 170), Vector4(0, 0, 580, 125),
+	Vector4(205, 0, 470, 150), Vector4(-205, 0, 470, 150),
+]
 const LIPS := 8
 const LIPS_AT := Vector3(82, 72, 28)
 const LIPS_RADIUS := 34.0
@@ -369,7 +375,7 @@ func _make_solid() -> void:
 	for arm in KrakenArms.ARMS:
 		for k in KrakenArms.JOINTS - 1:
 			var tube := CapsuleShape3D.new()
-			tube.radius = maxf(lerpf(21.0, 5.0, float(k) / (KrakenArms.JOINTS - 1)), 5.0)
+			tube.radius = maxf(KrakenArms.thickness(arm, (k + 0.5) / (KrakenArms.JOINTS - 1)), 5.0)
 			var shape := CollisionShape3D.new()
 			shape.shape = tube
 			limb.add_child(shape)
@@ -570,16 +576,24 @@ func _show_bite() -> void:
 	_snap = 0.2
 
 
-## Balls around everything that can be seen of it, for the fog. See SpaceFog.
+## Balls around everything that can be seen of it, for the fog, with some room for how far it gets
+## until the fog asks again. Whatever is not in one of them would be cut off where the fog begins. See
+## SpaceFog.
 func balls() -> PackedVector4Array:
+	const ROOM := 40.0
+	const PART := 3  # joints
 	var found := PackedVector4Array()
-	for part in SPINE:
-		var at := to_global(Vector3(part.x, part.y, part.z))
-		found.append(Vector4(at.x, at.y, at.z, part.w * 1.5 + 60.0))
+	for ball in AROUND_BODY:
+		var at := to_global(Vector3(ball.x, ball.y, ball.z))
+		found.append(Vector4(at.x, at.y, at.z, ball.w + ROOM))
 	for arm in KrakenArms.ARMS:
-		for k: int in [2, 5, 8, 10]:
-			var at := to_global(arms.joint(arm, k))
-			found.append(Vector4(at.x, at.y, at.z, 125.0))
+		for first in range(0, KrakenArms.JOINTS - 1, PART):
+			var middle := (arms.joint(arm, first) + arms.joint(arm, first + PART)) / 2.0
+			var radius := 0.0
+			for k in range(first, first + PART + 1):
+				radius = maxf(radius, middle.distance_to(arms.joint(arm, k)))
+			var at := to_global(middle)
+			found.append(Vector4(at.x, at.y, at.z, radius + KrakenArms.thickness(arm, float(first) / (KrakenArms.JOINTS - 1)) + ROOM))
 	return found
 
 

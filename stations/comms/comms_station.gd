@@ -5,8 +5,9 @@ extends Station
 ## is how Comms sees what is out there.
 ##
 ## The display has three pages: the sensor scope with everything around the ship, a map of
-## the world with everywhere the ship has been, and a map of how much space is ionized. On each of
-## them, the right mouse button points out a place to the Pilot.
+## the world with everywhere the ship has been, and a map of how much space is ionized. All of them
+## have three dimensions and can be turned with the mouse, see SpaceMap. The right mouse button
+## points out a place to the Pilot.
 
 enum Page { SCOPE, MAP, IONS }
 
@@ -48,16 +49,17 @@ func setup() -> void:
 	%Map.mark_chosen.connect(_on_mark_chosen)
 	%Ping.pressed.connect(_ping_selected)
 	%ClearPings.pressed.connect(_clear_ping.bind(0))
-	%ZoomOut.pressed.connect(func() -> void: %Map.zoom(-1.0))
-	%ZoomIn.pressed.connect(func() -> void: %Map.zoom(1.0))
-	%ToShip.pressed.connect(func() -> void: %Map.follow_ship())
+	%ZoomOut.pressed.connect(_change_map.bind(-1.0))
+	%ZoomIn.pressed.connect(_change_map.bind(1.0))
+	%ToShip.pressed.connect(_reset_map)
 	%ShowAll.pressed.connect(func() -> void: %Map.show_all())
 	_has_warned = game.storms.ionization() > STORM_AHEAD
 	_show_page(_page, false)
 
 
 func keys() -> Array:
-	return [["W S", "Contact"], ["A D / Wheel", "Tune"], ["1", "Send to helm"], ["2", "Send to gunner"], ["3", "Ping it"], ["Right click", "Ping a place"], ["Z X C", "Scope, map, ions"], ["Q E", "Zoom the map"]]
+	# All other keys are written on their buttons.
+	return [["W S", "Contact"], ["A D / Wheel", "Tune"], ["Drag", "Turn map"], ["Shift Drag", "Move map"], ["Double click", "Center"], ["Right click", "Ping a place"], ["Q E", "Zoom or lift"], ["R", "Reset"]]
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -85,15 +87,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_show_page(Page.MAP)
 	elif event.is_action_pressed(&"show_ions"):
 		_show_page(Page.IONS)
-	elif _page == Page.MAP:
-		if event.is_action_pressed(&"map_in", true):
-			%Map.zoom(1.0)
-		elif event.is_action_pressed(&"map_out", true):
-			%Map.zoom(-1.0)
-		elif event.is_action_pressed(&"map_ship"):
-			%Map.follow_ship()
-		elif event.is_action_pressed(&"map_all"):
-			%Map.show_all()
+	elif event.is_action_pressed(&"map_in", true):
+		_change_map(1.0)
+	elif event.is_action_pressed(&"map_out", true):
+		_change_map(-1.0)
+	elif event.is_action_pressed(&"map_ship"):
+		_reset_map()
+	elif event.is_action_pressed(&"map_all") and _page == Page.MAP:
+		%Map.show_all()
 
 
 func update(delta: float, active: bool) -> void:
@@ -126,11 +127,34 @@ func _show_page(page: Page, with_sound := true) -> void:
 	for i in _pages.size():
 		_pages[i].visible = i == page
 		_page_keys[i].lit = i == page
-	for key: ConsoleButton in [%ZoomOut, %ZoomIn, %ToShip, %ShowAll]:
-		key.visible = page == Page.MAP
+	%ShowAll.visible = page == Page.MAP
+	for key: ConsoleButton in [%ZoomOut, %ZoomIn]:
+		key.visible = page != Page.SCOPE
+	%ZoomOut.caption = "Down" if page == Page.IONS else "−"
+	%ZoomIn.caption = "Up" if page == Page.IONS else "+"
+	%ZoomOut.custom_minimum_size.x = 88.0 if page == Page.IONS else 64.0
+	%ZoomIn.custom_minimum_size.x = 72.0 if page == Page.IONS else 64.0
+	%ToShip.custom_minimum_size.x = 78.0 if page == Page.MAP else 92.0
+	%ToShip.caption = "Ship" if page == Page.MAP else "Reset"
 	%Screen.tint = IonStorms.TINT if page == Page.IONS else Roles.COLORS[Roles.COMMS]
 	if with_sound:
 		Sfx.play("click")
+
+
+## Zooms the map of the world, or moves the disc of the ion map up and down.
+func _change_map(steps: float) -> void:
+	if _page == Page.MAP:
+		%Map.zoom(steps)
+	elif _page == Page.IONS:
+		%Ions.lift(steps)
+
+
+## Puts the map that is open back the way it was at first.
+func _reset_map() -> void:
+	if _page == Page.MAP:
+		%Map.follow_ship()
+	else:
+		_pages[_page].reset_view()
 
 
 ## Points out a place to the Pilot.
@@ -237,9 +261,9 @@ func read_instruments() -> void:
 	var located := _is_located(contact)
 	%ToHelm.disabled = not located
 	%Ping.disabled = _selected_place() == null
-	%Ping.caption = "Ping" if _page == Page.MAP else "Ping contact"
+	%Ping.caption = "Ping contact" if _page == Page.SCOPE else "Ping"
 	%ClearPings.disabled = sensors.pings.is_empty()
-	%ClearPings.caption = "Clear" if _page == Page.MAP else "Clear pings" if sensors.pings.is_empty() else "Clear pings: %d" % sensors.pings.size()
+	%ClearPings.caption = "Clear" if _page != Page.SCOPE else "Clear pings" if sensors.pings.is_empty() else "Clear pings: %d" % sensors.pings.size()
 	%ToGunner.disabled = contact == null or not sensors.can_send_to_gunner(contact)
 	%ToHelm.lit = contact != null and sensors.nav_targets.has(contact.id)
 	%ToGunner.lit = contact != null and sensors.fire_targets.has(contact.id)

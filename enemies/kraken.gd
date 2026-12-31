@@ -479,29 +479,6 @@ func touches(middle: Vector3, radius: float) -> bool:
 	return false
 
 
-## What a round screen around the ship shows of it, seen from above: first the outline of its
-## body, then its arms as lines. The screen has a radius of one and shows what is within
-## `range_shown` meters.
-func on_screen(into_ship: Transform3D, range_shown: float) -> Array[PackedVector2Array]:
-	var parts: Array[PackedVector2Array] = []
-	var seen := into_ship * global_transform
-	var points := PackedVector2Array()
-	for ball in SPINE + [Vector4(TAIL.x, TAIL.y, TAIL.z, 12.0)]:
-		var at := seen * Vector3(ball.x, ball.y, ball.z)
-		for step in 10:
-			points.append((Vector2(at.x, at.z) + Vector2.from_angle(TAU * step / 10.0) * ball.w) / range_shown)
-	parts.append_array(Geometry2D.intersect_polygons(Geometry2D.convex_hull(points), SensorScope.round_screen()))
-	if parts.is_empty():
-		parts.append(PackedVector2Array())
-	for arm in KrakenArms.ARMS:
-		var line := PackedVector2Array()
-		for k in KrakenArms.JOINTS:
-			var at := seen * arms.joint(arm, k) / range_shown
-			line.append(Vector2(at.x, at.z))
-		parts.append_array(Geometry2D.intersect_polyline_with_polygon(line, SensorScope.round_screen()))
-	return parts
-
-
 # ----------------------------------------------------------------------- looks
 
 func _paint(shader: String) -> ShaderMaterial:
@@ -626,6 +603,15 @@ func balls() -> PackedVector4Array:
 			var at := to_global(middle)
 			found.append(Vector4(at.x, at.y, at.z, radius + KrakenArms.thickness(arm, float(first) / (KrakenArms.JOINTS - 1)) + ROOM))
 	return found
+
+
+## Bends a copy of it on a map just like it is itself: its body, its arms, and what is in its mouth. See
+## MapGiants.
+func show_shape_on(paints: Array[ShaderMaterial]) -> void:
+	arms.show_on(paints[1])
+	for paint in paints:
+		paint.set_shader_parameter(&"bite", _jaw)
+		paint.set_shader_parameter(&"thrust", _thrust)
 
 
 ## Fills it in with a color in the Gunner's window, or not at all without one. See OutlineView.

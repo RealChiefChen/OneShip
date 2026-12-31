@@ -464,7 +464,7 @@ func _gui_input(event: InputEvent) -> void:
 		_has_mouse = true
 		_drawing.notify_mouse_entered()
 	_drawing.push_input(copy, true)
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_RIGHT]:
 		_held = module if event.pressed else null
 	if _drawing.is_input_handled():
 		accept_event()

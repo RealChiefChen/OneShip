@@ -24,8 +24,11 @@ const SHADERS := {
 		"storm_arcs", "titan_hull",
 	],
 }
-## The same for what is only drawn on a display.
-const DISPLAY_SHADERS := {Roles.COMMS: ["ion_map"]}
+## The same for what is only on maps. See SpaceMap.
+const MAP_SHADERS := {
+	Roles.PILOT: ["map_ball", "map_echo", "map_line", "map_model"],
+	Roles.COMMS: ["map_ball", "map_echo", "map_haze", "map_ions", "map_line", "map_model", "map_storm"],
+}
 ## The ones among them that are also used for things that are drawn many at a time.
 const FOR_MANY: Array[String] = ["storm_arcs", "storm_motes", "titan_hull"]
 const FOLDER := "res://assets/shaders/%s.gdshader"
@@ -88,12 +91,14 @@ func draw_for(role: int) -> void:
 		add_child(lamp)
 		await tree.process_frame
 		lamp.hide()
-	for shader: String in DISPLAY_SHADERS.get(role, []):
-		var display := ColorRect.new()
-		display.size = Vector2(8, 8)
-		display.material = ShaderMaterial.new()
-		(display.material as ShaderMaterial).shader = load(FOLDER % shader)
-		add_child(display)
+	if MAP_SHADERS.has(role):
+		var map := SpaceMap.new()
+		map.size = Vector2(16, 16)
+		add_child(map)
+		for shader: String in MAP_SHADERS[role]:
+			var material := ShaderMaterial.new()
+			material.shader = load(FOLDER % shader)
+			map.stage.add_child(SpaceMap.new_shape(QuadMesh.new(), material))
 	await tree.process_frame
 
 

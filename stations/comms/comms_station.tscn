@@ -228,7 +228,6 @@ centered = true
 unique_name_in_owner = true
 custom_minimum_size = Vector2(78, 34)
 layout_mode = 2
-visible = false
 script = ExtResource("13")
 caption = "Ship"
 action = &"map_ship"

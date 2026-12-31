@@ -1,8 +1,8 @@
 class_name Titan
 extends Dock
 ## A titan: a warship that is three kilometers long. It flies slowly through space, always
-## straight on, and its guns shoot at every enemy that comes close. Ships can dock at its
-## stern in the same way as at a space station, see Dock.
+## straight on, and minds its own business. Only when it has been shot at, its guns shoot back at
+## whoever did that. Ships can dock at its stern in the same way as at a space station, see Dock.
 ##
 ## The host decides when one turns up, see Encounters. From then on everybody can work out
 ## where it is from the clock of the mission, see Contact.drift_to(). It is so large that
@@ -49,24 +49,33 @@ const CAMERA_SPEED := 0.04
 ## Seconds between two looks at what is in the way, and how many seconds ahead it looks.
 const LOOK_EVERY := 0.5
 const LOOK_AHEAD := 60.0
+## It does not mind a stray shot. This is how much damage it takes before its guns wake up, and how
+## many seconds after the last hit it has forgotten all about it.
+const PATIENCE := 40.0
+const FORGETS_AFTER := 40.0
 
 static var _paints := {}
 static var _flames := {}
 
 var _look_timer := 0.0
+## Host only, first for the crew of our ship and then for everybody else: how much damage they have
+## done to it lately, and how many seconds ago that was.
+var _hurt := PackedFloat32Array([0.0, 0.0])
+var _since := PackedFloat32Array([0.0, 0.0])
 
 
 func _ready() -> void:
 	super()
 	var look: int = contact.setup.get("look", 0)
 	contact.display_name = "Titan %s" % NAMES[posmod(look, NAMES.size())]
-	contact.description = "A warship that keeps enemies away. Dock at its stern."
+	contact.description = "A warship. It never shoots first. Dock at its stern."
 	_paint(LIVERIES[posmod(look / NAMES.size(), LIVERIES.size())])
 	_light_engines()
 	set_physics_process(multiplayer.is_server())
 	if multiplayer.is_server():
 		for part in SOLID:
 			add_child(_solid(part))
+	_show_temper(contact.setup.get("shoots_at_ship", false), contact.setup.get("shoots_at_others", false))
 
 
 ## Host only: works out what is solid about a titan before there is one, because that takes a
@@ -78,9 +87,46 @@ static func make_shapes(scene: PackedScene) -> void:
 	sample.free()
 
 
+# ------------------------------------------------------------------ temper
+
+## Whether its guns are after our ship.
+func is_angry() -> bool:
+	return contact.kind == Contact.Kind.HOSTILE
+
+
+## Host only. Nothing can really hurt it, but it does not like to be shot at.
+func take_damage(amount: float, by_crew := true) -> void:
+	var who := 0 if by_crew else 1
+	_hurt[who] += amount
+	_since[who] = 0.0
+	_think_again()
+
+
+func _think_again() -> void:
+	var at_ship := _hurt[0] >= PATIENCE
+	var at_others := _hurt[1] >= PATIENCE
+	if at_ship != contact.setup.get("shoots_at_ship", false) or at_others != contact.setup.get("shoots_at_others", false):
+		Game.current.broadcast(self, &"_show_temper", [at_ship, at_others])
+
+
+@rpc("authority", "reliable")
+func _show_temper(at_ship: bool, at_others: bool) -> void:
+	contact.setup.shoots_at_ship = at_ship  # for players who join later
+	contact.setup.shoots_at_others = at_others
+	if at_ship != is_angry():
+		contact.kind = Contact.Kind.HOSTILE if at_ship else Contact.Kind.TITAN
+		Game.current.update_lists()
+
+
 ## Host only: asteroids in its way do not stay there for long. For anything else it stops. That
 ## hardly ever happens, because Encounters looks for a way that is free for a long time.
 func _physics_process(delta: float) -> void:
+	for who in 2:
+		if _hurt[who] > 0.0:
+			_since[who] += delta
+			if _since[who] > FORGETS_AFTER:
+				_hurt[who] = 0.0
+				_think_again()
 	_look_timer -= delta
 	if _look_timer > 0.0 or is_queued_for_deletion():
 		return

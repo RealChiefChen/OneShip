@@ -2,6 +2,8 @@ extends Control
 ## The first screen: pick a name, then host or join.
 
 const PROBLEM := Color(1.0, 0.55, 0.45)
+## How wide the menu has to be to have the settings next to everything else.
+const WIDE := 1070.0
 
 ## Command-line options are only used once, not every time we come back here.
 static var _started := false
@@ -15,6 +17,9 @@ func _ready() -> void:
 	%Join.pressed.connect(_join)
 	%AddressEntry.text_submitted.connect(func(_text: String) -> void: _join())
 	%Options.pressed.connect(_toggle_options)
+	%Close.pressed.connect(_toggle_options)
+	%Menu.resized.connect(_make_room)
+	_make_room()
 	%Quit.pressed.connect(get_tree().quit)
 	if not Net.last_error.is_empty():
 		_show_status(Net.last_error, PROBLEM)
@@ -51,8 +56,16 @@ func _join() -> void:
 
 func _toggle_options() -> void:
 	%OptionsPanel.visible = not %OptionsPanel.visible
+	_make_room()
 	if not %OptionsPanel.visible:
 		Settings.save()
+
+
+## If the menu is too large for both, the settings take the place of everything else until they
+## are closed.
+func _make_room() -> void:
+	%Left.visible = not %OptionsPanel.visible or %Menu.size.x >= WIDE
+	%Version.visible = %Left.visible and %Menu.size.y >= 600.0
 
 
 func _remember_entries() -> void:

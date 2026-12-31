@@ -29,6 +29,7 @@ shape = SubResource("Shape")
 
 [node name="Contact" type="Node" parent="."]
 script = ExtResource("3")
+kind = 7
 display_name = "Raider"
-description = "Circles its target and fires from the side."
+description = "Neutral until somebody shoots at it. Circles its target and fires from the side."
 blast = 11.0

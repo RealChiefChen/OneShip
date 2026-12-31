@@ -28,16 +28,6 @@ func _process(delta: float) -> void:
 			_hide_banner()
 
 
-## While the ship is docked, any key lets it go again, except for the one that opens
-## the menu.
-func _input(event: InputEvent) -> void:
-	if _game.mission.phase != Mission.Phase.DOCKED or _game.input_blocked or event.is_action(&"pause"):
-		return
-	if (event is InputEventKey or event is InputEventMouseButton or event is InputEventJoypadButton) and event.is_pressed() and not event.is_echo():
-		_game.undock()
-		get_viewport().set_input_as_handled()
-
-
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"pause"):
 		if not _game.mission.is_over():
@@ -46,6 +36,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif _game.input_blocked:
 		return
+	elif _game.mission.phase == Mission.Phase.DOCKED and event.is_action_pressed(&"undock"):
+		_game.undock()
 	elif event.is_action_pressed(&"toggle_help"):
 		Settings.show_help = not Settings.show_help
 		Settings.save()

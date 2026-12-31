@@ -78,19 +78,6 @@ func spot_of(point: Vector3) -> Vector2:
 	return pane().position + camera.unproject_position(point) * pane().size / Vector2(view.size)
 
 
-## Lets the player look around what is behind the glass by leaning over, as if it really was in
-## there. `inside` is the camera of the view. It has to look at the middle of everything from this
-## distance. What is that far away stays where it is in the window. Closer things stand out
-## from it, and everything else is behind.
-func look_through(inside: Camera3D, distance: float) -> void:
-	var panel := Panel3D.of(self)
-	if panel == null:
-		return
-	var aside := panel.eye_from(self) * distance
-	inside.translate_object_local(Vector3(aside.x, aside.y, 0.0))
-	inside.set_frustum(2.0 * inside.near * tan(deg_to_rad(inside.fov) / 2.0), -aside * inside.near / distance, inside.near, inside.far)
-
-
 func _follow_settings() -> void:
 	Settings.set_up(view)
 

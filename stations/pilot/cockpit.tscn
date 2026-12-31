@@ -88,8 +88,8 @@ material_override = SubResource("Solid")
 [node name="Labels" type="Node3D" parent="."]
 
 [node name="Readout0" type="Label3D" parent="Labels"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.0910401, -0.289643, -0.973713)
-pixel_size = 0.00059374
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.075, -0.309394, -0.970399)
+pixel_size = 0.0005625
 double_sided = false
 render_priority = 2
 modulate = Color(0.45, 1, 0.58, 1)
@@ -99,8 +99,8 @@ font_size = 40
 outline_size = 0
 
 [node name="Readout1" type="Label3D" parent="Labels"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.0910401, -0.289643, -0.973713)
-pixel_size = 0.00059374
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.075, -0.309394, -0.970399)
+pixel_size = 0.0005625
 double_sided = false
 render_priority = 2
 modulate = Color(0.45, 1, 0.58, 1)
@@ -110,8 +110,8 @@ font_size = 40
 outline_size = 0
 
 [node name="SpeedLabel" type="Label3D" parent="Labels"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, -0.589287, -0.892364)
-pixel_size = 0.000555362
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, -0.572181, -0.89859)
+pixel_size = 0.0004625
 double_sided = false
 render_priority = 2
 modulate = Color(0.78, 0.84, 0.88, 1)
@@ -121,8 +121,8 @@ font_size = 40
 outline_size = 0
 
 [node name="SpeedValue" type="Label3D" parent="Labels"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, -0.543937, -0.905678)
-pixel_size = 0.000563692
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, -0.537561, -0.907998)
+pixel_size = 0.00039375
 double_sided = false
 render_priority = 2
 modulate = Color(0.95, 0.98, 1, 1)
@@ -132,8 +132,8 @@ font_size = 40
 outline_size = 0
 
 [node name="Warning2" type="Label3D" parent="Labels"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.270622, -0.312151, -0.99272)
-pixel_size = 0.00060587
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, -0.259, -0.311716, -0.992859)
+pixel_size = 0.0005625
 double_sided = false
 render_priority = 2
 modulate = Color(0.45, 0.5, 0.56, 1)
@@ -143,8 +143,8 @@ font_size = 40
 outline_size = 0
 
 [node name="Warning3" type="Label3D" parent="Labels"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.270622, -0.312151, -0.99272)
-pixel_size = 0.00060587
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.259, -0.311716, -0.992859)
+pixel_size = 0.0005625
 double_sided = false
 render_priority = 2
 modulate = Color(0.45, 0.5, 0.56, 1)
@@ -154,8 +154,8 @@ font_size = 40
 outline_size = 0
 
 [node name="Warning4" type="Label3D" parent="Labels"]
-transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.266236, -0.356763, -0.976629)
-pixel_size = 0.00059605
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0.259, -0.354941, -0.977127)
+pixel_size = 0.0005625
 double_sided = false
 render_priority = 2
 modulate = Color(0.45, 0.5, 0.56, 1)
@@ -165,8 +165,8 @@ font_size = 40
 outline_size = 0
 
 [node name="Warning0" type="Label3D" parent="Labels"]
-transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.488404, -0.311982, -0.904694)
-pixel_size = 0.000551486
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.662886, -0.304198, -0.799261)
+pixel_size = 0.000425
 double_sided = false
 render_priority = 2
 modulate = Color(0.45, 0.5, 0.56, 1)
@@ -176,8 +176,8 @@ font_size = 40
 outline_size = 0
 
 [node name="ThrottleLabel" type="Label3D" parent="Labels"]
-transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.661349, -0.425157, -0.755341)
-pixel_size = 0.000471495
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.642641, -0.426116, -0.766489)
+pixel_size = 0.0004625
 double_sided = false
 render_priority = 2
 modulate = Color(0.78, 0.84, 0.88, 1)
@@ -187,8 +187,8 @@ font_size = 40
 outline_size = 0
 
 [node name="ThrottleValue" type="Label3D" parent="Labels"]
-transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.667416, -0.384669, -0.765162)
-pixel_size = 0.000511572
+transform = Transform3D(0.850755, -0.179753, 0.493867, 0, 0.939693, 0.34202, -0.525563, -0.290975, 0.799448, -0.647697, -0.390913, -0.774673)
+pixel_size = 0.00040425
 double_sided = false
 render_priority = 2
 modulate = Color(0.95, 0.98, 1, 1)
@@ -198,8 +198,8 @@ font_size = 40
 outline_size = 0
 
 [node name="Warning1" type="Label3D" parent="Labels"]
-transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.488404, -0.311982, -0.904694)
-pixel_size = 0.000551486
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.662886, -0.304198, -0.799261)
+pixel_size = 0.000425
 double_sided = false
 render_priority = 2
 modulate = Color(0.45, 0.5, 0.56, 1)
@@ -209,8 +209,8 @@ font_size = 40
 outline_size = 0
 
 [node name="HelmPowerLabel" type="Label3D" parent="Labels"]
-transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.661349, -0.425157, -0.755341)
-pixel_size = 0.000471495
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.642641, -0.426116, -0.766489)
+pixel_size = 0.0004625
 double_sided = false
 render_priority = 2
 modulate = Color(0.78, 0.84, 0.88, 1)
@@ -220,8 +220,8 @@ font_size = 40
 outline_size = 0
 
 [node name="HelmPowerValue" type="Label3D" parent="Labels"]
-transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.667416, -0.384669, -0.765162)
-pixel_size = 0.000511572
+transform = Transform3D(0.850755, 0.179753, -0.493867, 0, 0.939693, 0.34202, 0.525563, -0.290975, 0.799448, 0.647697, -0.390913, -0.774673)
+pixel_size = 0.00040425
 double_sided = false
 render_priority = 2
 modulate = Color(0.95, 0.98, 1, 1)

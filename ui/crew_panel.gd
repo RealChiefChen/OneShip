@@ -1,8 +1,8 @@
 class_name CrewPanel
 extends ConsolePlate
-## The plate along the top of every station, with a key for each of them that shows who is there and
-## how much power it gets. The Pilot has one in the cockpit, see stations/pilot/crew_page.gd, and
-## this one only in the view from outside.
+## The plate along the top of every station but the Pilot's, with a key for each of them that shows who
+## is there and how much power it gets. The Pilot has one in the cockpit, see
+## stations/pilot/crew_page.gd.
 
 const TAB := preload("res://ui/station_tab.tscn")
 

@@ -1,6 +1,6 @@
 shader_type spatial;
 // The glass over the screens and dials of a control panel. It only adds what mirrors in it: two
-// long lamps that hang behind the player. They move across the glass with the player's head.
+// long lamps that hang behind the player.
 render_mode unshaded, blend_add, depth_draw_never, shadows_disabled;
 
 #include "res://assets/shaders/color.gdshaderinc"

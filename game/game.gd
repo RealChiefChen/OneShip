@@ -53,6 +53,7 @@ var _entities := {}               # id -> Contact
 ## while somebody is going through a list.
 var _contacts: Array[Contact] = []
 var _hostiles: Array[Contact] = []
+var _targets: Array[Contact] = []
 var _moving: Array[Contact] = []
 var _drifting: Array[Contact] = []
 var _next_id := 1
@@ -129,9 +130,9 @@ func _prepare() -> void:
 		hud.cover("Getting the ship ready")
 		await get_tree().process_frame
 		for key: String in ENTITY_SCENES:
-			_scene_of(key)
+			scene_of(key)
 		if multiplayer.is_server():
-			Titan.make_shapes(_scene_of("titan"))
+			Titan.make_shapes(scene_of("titan"))
 		var samples := WarmUp.new()
 		ship.add_child(samples)
 		var ours := Net.my_role()
@@ -239,9 +240,14 @@ func contacts() -> Array[Contact]:
 	return _contacts
 
 
-## Every hostile ship and torpedo. The list cannot be changed either.
+## Everybody who is after the ship, and their torpedoes. The list cannot be changed either.
 func hostiles() -> Array[Contact]:
 	return _hostiles
+
+
+## Everything that the guns can be aimed at, hostile or not. See Contact.is_target().
+func targets() -> Array[Contact]:
+	return _targets
 
 
 ## Sorts everything into lists again. Call this when a contact has become an enemy, or no longer
@@ -250,10 +256,12 @@ func update_lists() -> void:
 	_contacts = []
 	_contacts.assign(_entities.values())
 	_hostiles = _contacts.filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE)
+	_targets = _contacts.filter(func(c: Contact) -> bool: return c.is_target())
 	_moving = _contacts.filter(func(c: Contact) -> bool: return c.moves)
 	_drifting = _contacts.filter(func(c: Contact) -> bool: return c.is_drifting())
 	_contacts.make_read_only()
 	_hostiles.make_read_only()
+	_targets.make_read_only()
 
 
 # ------------------------------------------------- creating and removing
@@ -280,7 +288,7 @@ func despawn(gone: Contact, exploded: bool) -> void:
 ## `cell` and `inside` are the origin that the position was measured from.
 @rpc("authority", "reliable")
 func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transform3D, frequency: float, extra: Dictionary) -> void:
-	var body: Node3D = _scene_of(key).instantiate()
+	var body: Node3D = scene_of(key).instantiate()
 	var new_contact: Contact = body.get_node("Contact")
 	new_contact.id = id
 	new_contact.scene_key = key
@@ -294,7 +302,8 @@ func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transf
 	_entity_root.add_child(body)
 
 
-func _scene_of(key: String) -> PackedScene:
+## One of ENTITY_SCENES.
+func scene_of(key: String) -> PackedScene:
 	if not _scenes.has(key):
 		_scenes[key] = load(ENTITY_SCENES[key])
 	return _scenes[key]
@@ -588,7 +597,5 @@ func _update_engine_sound(delta: float) -> void:
 	var effort := ship.helm.effort() * ship.engines.thrust() * (1.5 if ship.helm.boosting else 1.0)
 	_engine_sound = move_toward(_engine_sound, effort, delta * 2.0)
 	Sfx.loop("engine", not ship.destroyed, -22.0 + 7.0 * _engine_sound, 0.75 + 0.35 * _engine_sound)
-	# The hyperdrive hums higher and higher while it charges.
-	Sfx.loop("hyperdrive", ship.hyperdrive.charging and ship.hyperdrive.has_full_power(), -19.0 + 5.0 * ship.hyperdrive.charge, 0.7 + 0.9 * ship.hyperdrive.charge)
 	Sfx.loop("vent", ship.engines.coolant > 0.0 and ship.engines.venting.has(1), -17.0)
 	Sfx.loop("alarm", _shown_role == Roles.ENGINEER and not mission.is_over() and ship.damage_control.sections[ship.damage_control.weakest()] < 25.0, -20.0)

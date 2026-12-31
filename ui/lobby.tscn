@@ -3,6 +3,7 @@
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
 [ext_resource type="Script" path="res://ui/lobby.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/menu_backdrop.tscn" id="2"]
+[ext_resource type="Script" path="res://ui/menu_scale.gd" id="3"]
 
 [node name="Lobby" type="Control"]
 theme = ExtResource("theme")
@@ -26,121 +27,123 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.006, 0.014, 0.03, 0.6)
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Menu" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("3")
+margin = Vector2(40, 30)
+most = 1.3
+
+[node name="Column" type="VBoxContainer" parent="Menu"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 34
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 34
+theme_override_constants/separation = 16
 
-[node name="Column" type="VBoxContainer" parent="Margin"]
-layout_mode = 2
-theme_override_constants/separation = 20
-
-[node name="Top" type="HBoxContainer" parent="Margin/Column"]
+[node name="Top" type="HBoxContainer" parent="Menu/Column"]
 layout_mode = 2
 theme_override_constants/separation = 24
 
-[node name="Titles" type="VBoxContainer" parent="Margin/Column/Top"]
+[node name="Titles" type="VBoxContainer" parent="Menu/Column/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 2
 
-[node name="Heading" type="Label" parent="Margin/Column/Top/Titles"]
+[node name="Heading" type="Label" parent="Menu/Column/Top/Titles"]
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 38
 text = "Take your stations"
 
-[node name="Hint" type="Label" parent="Margin/Column/Top/Titles"]
+[node name="Hint" type="Label" parent="Menu/Column/Top/Titles"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Fewer than five of you? Move between empty stations at any time with F1 to F5."
+autowrap_mode = 3
 
-[node name="AddressBox" type="VBoxContainer" parent="Margin/Column/Top"]
+[node name="AddressBox" type="VBoxContainer" parent="Menu/Column/Top"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_constants/separation = 2
 
-[node name="Caption" type="Label" parent="Margin/Column/Top/AddressBox"]
+[node name="Caption" type="Label" parent="Menu/Column/Top/AddressBox"]
 layout_mode = 2
 theme_type_variation = &"Caption"
 text = "Friends join with this address"
 horizontal_alignment = 2
 
-[node name="Row" type="HBoxContainer" parent="Margin/Column/Top/AddressBox"]
+[node name="Row" type="HBoxContainer" parent="Menu/Column/Top/AddressBox"]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 2
 
-[node name="Address" type="Label" parent="Margin/Column/Top/AddressBox/Row"]
+[node name="Address" type="Label" parent="Menu/Column/Top/AddressBox/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 24
 text = "192.168.1.20"
 
-[node name="Copy" type="Button" parent="Margin/Column/Top/AddressBox/Row"]
+[node name="Copy" type="Button" parent="Menu/Column/Top/AddressBox/Row"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"CompactButton"
 text = "Copy"
 
-[node name="Cards" type="HBoxContainer" parent="Margin/Column"]
+[node name="Cards" type="HBoxContainer" parent="Menu/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 6
 theme_override_constants/separation = 12
 
-[node name="World" type="HBoxContainer" parent="Margin/Column"]
+[node name="World" type="HBoxContainer" parent="Menu/Column"]
 layout_mode = 2
 theme_override_constants/separation = 12
 alignment = 2
 
-[node name="DifficultyLabel" type="Label" parent="Margin/Column/World"]
+[node name="DifficultyLabel" type="Label" parent="Menu/Column/World"]
 layout_mode = 2
 theme_type_variation = &"Caption"
 text = "Difficulty"
 
-[node name="Difficulty" type="OptionButton" parent="Margin/Column/World"]
+[node name="Difficulty" type="OptionButton" parent="Menu/Column/World"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(140, 40)
 layout_mode = 2
 
-[node name="Gap" type="Control" parent="Margin/Column/World"]
+[node name="Gap" type="Control" parent="Menu/Column/World"]
 custom_minimum_size = Vector2(12, 0)
 layout_mode = 2
 
-[node name="SeedLabel" type="Label" parent="Margin/Column/World"]
+[node name="SeedLabel" type="Label" parent="Menu/Column/World"]
 layout_mode = 2
 theme_type_variation = &"Caption"
 text = "World seed"
 
-[node name="Seed" type="LineEdit" parent="Margin/Column/World"]
+[node name="Seed" type="LineEdit" parent="Menu/Column/World"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 tooltip_text = "The same seed always makes the same world. Type a number or a word."
 placeholder_text = "Random"
 
-[node name="NewSeed" type="Button" parent="Margin/Column/World"]
+[node name="NewSeed" type="Button" parent="Menu/Column/World"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 40)
 layout_mode = 2
 tooltip_text = "Pick a random world"
 text = "Random"
 
-[node name="Bottom" type="HBoxContainer" parent="Margin/Column"]
+[node name="Bottom" type="HBoxContainer" parent="Menu/Column"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Crew" type="RichTextLabel" parent="Margin/Column/Bottom"]
+[node name="Crew" type="RichTextLabel" parent="Menu/Column/Bottom"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -151,13 +154,13 @@ bbcode_enabled = true
 fit_content = true
 scroll_active = false
 
-[node name="Leave" type="Button" parent="Margin/Column/Bottom"]
+[node name="Leave" type="Button" parent="Menu/Column/Bottom"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(110, 48)
 layout_mode = 2
 text = "Leave"
 
-[node name="Launch" type="Button" parent="Margin/Column/Bottom"]
+[node name="Launch" type="Button" parent="Menu/Column/Bottom"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(220, 48)
 layout_mode = 2

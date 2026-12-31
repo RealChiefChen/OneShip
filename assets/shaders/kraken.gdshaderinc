@@ -1,18 +1,24 @@
 // The shape of the kraken, for its skin and for the way it looks in the Gunner's window.
 //
-// The body only breathes and waves its fins. The arms move all the time: kraken.gd works out
-// where their joints are, and a corner of the model only knows its arm, how far along it is
-// and how thick the arm is there. See tools/build_kraken.py.
+// The body only breathes and waves its fins. The beak opens and shuts, and the lips around it
+// follow. The arms move all the time: kraken.gd works out where their joints are, and a corner
+// of the model only knows its arm, how far along it is and how thick the arm is there. See
+// tools/build_kraken.py.
 
 // The same as in kraken.gd.
 const int JOINTS = 12;
+// How far each half of the beak opens, in radians, and how deep in the mouth it is while it is
+// not needed, in meters.
+const float OPENS = 0.60;
+const float DRAWN_IN = 34.0;
 
 uniform bool is_arms = false;
 // Where the joints are, one arm after the other, and which way the back of the arm is there.
 uniform vec4 joints[120];
 uniform vec4 backs[120];
-// How far the mouth is closed, from 0 to 1.
+// How far the beak is shut, and how far it is out of the mouth, from 0 to 1.
 uniform float bite = 0.0;
+uniform float thrust = 1.0;
 
 void bend_arm(inout vec3 vertex, inout vec3 normal, vec2 uv, float arm) {
 	int first = int(arm * 255.0 + 0.5) * JOINTS;
@@ -36,9 +42,28 @@ void bend_arm(inout vec3 vertex, inout vec3 normal, vec2 uv, float arm) {
 	vertex = middle + normal * vertex.x;
 }
 
+// The lips make room for the beak when it opens, and close around it when it is drawn in.
+void move_lips(inout vec3 vertex) {
+	vec2 wide = mix(vec2(0.60), mix(vec2(1.0, vertex.y > 0.0 ? 1.24 : 1.34), vec2(0.96, 0.99), bite), thrust);
+	vertex.xy *= mix(vec2(1.0), wide, smoothstep(44.0, -14.0, vertex.z));
+}
+
 void move_body(inout vec3 vertex, vec2 uv2, float time) {
 	float breath = sin(time * 1.15 - vertex.z * 0.009);
 	vertex.xy *= 1.0 + 0.035 * breath * smoothstep(120.0, 260.0, vertex.z) * (1.0 - uv2.x);
-	vertex.xy *= 1.0 - 0.30 * bite * smoothstep(40.0, -14.0, vertex.z);
+	move_lips(vertex);
 	vertex.y += uv2.x * uv2.x * 44.0 * sin(time * 1.7 - vertex.z * 0.020 - uv2.x * 1.2);
+}
+
+// Everything in the mouth. For the beak, `hinge` is where its half turns: how high and how deep.
+// That is above the middle for the upper half and below it for the lower one.
+void move_maw(inout vec3 vertex, inout vec3 normal, bool is_beak, vec2 hinge) {
+	if (!is_beak) {
+		move_lips(vertex);
+		return;
+	}
+	float angle = OPENS * (1.0 - bite) * sign(hinge.x);
+	mat2 turn = mat2(vec2(cos(angle), sin(angle)), vec2(-sin(angle), cos(angle)));
+	vertex.yz = hinge + turn * (vertex.yz - hinge) + vec2(0.0, DRAWN_IN * (1.0 - thrust));
+	normal.yz = turn * normal.yz;
 }

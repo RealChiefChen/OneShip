@@ -155,7 +155,7 @@ func _crash(collision: KinematicCollision3D) -> void:
 	ship.take_damage(impact * CRASH_DAMAGE, collision.get_position())
 	var other := collision.get_collider()
 	if other is Enemy:
-		(other as Enemy).take_damage(impact * 2.0)
+		(other as Enemy).take_damage(impact * 2.0, true, false)
 
 
 ## How fast something is that the ship has run into. What stands still, or is as small as an

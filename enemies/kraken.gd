@@ -4,7 +4,7 @@ extends CharacterBody3D
 ##
 ## It minds its own business and glides past the ship, until somebody in the crew shoots at
 ## it. Then it tries to eat the ship: it comes after it, gets hold of it with its arms and pulls
-## it into its mouth. The crew can hurt it until it lets go, fly away from it at full boost, or
+## it into its beak. The crew can hurt it until it lets go, fly away from it at full boost, or
 ## hide in a space station or a titan.
 ##
 ## The host decides what it does and where it is. How it looks while it does that is up to
@@ -20,15 +20,6 @@ enum Mood {
 	DYING,    ## Falls apart.
 }
 
-## What a scan tells about it, for each of its moods.
-const NEWS: Array[String] = [
-	"Calm. Leave it alone and it will do the same.",
-	"Comes after the ship to eat it. Hurt it, or get away.",
-	"Has got the ship. Boost away, or hurt it until it lets go.",
-	"Hurt, and has let go of the ship. Get away while you can.",
-	"Swims away. Leave it alone and it will not come back.",
-	"Dying. Hardly anybody has ever seen that.",
-]
 ## This and how much makes it let go are for a full crew. It is weaker if there are fewer.
 const MAX_HEALTH := 3600.0
 ## How fast it swims while it is calm, in meters per second, and how fast it turns then, in
@@ -76,7 +67,19 @@ const SPINE: Array[Vector4] = [Vector4(0, 0, 112, 88), Vector4(0, 0, 215, 132), 
 const LIPS := 8
 const LIPS_AT := Vector3(82, 72, 28)
 const LIPS_RADIUS := 34.0
-const TINT := Color(1.0, 0.42, 0.34)
+## The beak: where its two halves turn, as how high and how deep, how far each of them opens, in
+## radians, and how deep in the mouth it is while it is not needed. The same as in
+## kraken.gdshaderinc.
+const HINGE := Vector2(26, 20)
+const OPENS := 0.60
+const DRAWN_IN := 34.0
+## What is solid about its upper half while it is shut: from where to where, and how thick. The
+## lower half is the same upside down.
+const HORN: Array[Array] = [
+	[Vector3(0, 40, 0), Vector3(0, 12, -68), 11.0],
+	[Vector3(26, 22, 8), Vector3(9, 14, -58), 9.0],
+	[Vector3(-26, 22, 8), Vector3(-9, 14, -58), 9.0],
+]
 
 const LIMBS := 8  # physics layer 4
 
@@ -96,26 +99,29 @@ var _drift := Vector3.ZERO
 var _bite_timer := 0.0
 var _slow_timer := 0.0
 var _slow_steps := 0
-## For the looks: how angry it looks, how far its mouth is closed, and seconds until it blinks,
-## sings and falls apart in yet another place.
+## For the looks: how angry it looks, how far its beak is shut and how far it is out of the mouth,
+## and seconds until it is done with a bite, blinks, sings and falls apart in yet another place.
 var _rage := 0.0
-var _jaw := 0.0
+var _jaw := 1.0
+var _thrust := 0.0
+var _snap := 0.0
 var _blink := 3.0
 var _song := 4.0
 var _ember := 0.0
-## Host only: one shape for every part of an arm.
+## Host only: one shape for every part of an arm, and three for each half of the beak.
 var _limbs: Array[CollisionShape3D] = []
+var _horns: Array[CollisionShape3D] = []
 
 @onready var contact: Contact = $Contact
 @onready var arms: KrakenArms = $Arms
 @onready var _eyes: Array[MeshInstance3D] = [$Model/Eye0, $Model/Eye1]
 ## What its body, its arms, its large and its small eyes and its mouth are painted with, and
-## what fills in its body and its arms in the Gunner's window.
+## what fills in its body, its arms and its mouth in the Gunner's window.
 @onready var _skins: Array[ShaderMaterial] = [_paint("kraken_skin"), _paint("kraken_skin"), _paint("kraken_eye"), _paint("kraken_eye"), _paint("kraken_maw")]
-@onready var _fills: Array[ShaderMaterial] = [_paint("kraken_fill"), _paint("kraken_fill")]
+@onready var _fills: Array[ShaderMaterial] = [_paint("kraken_fill"), _paint("kraken_fill"), _paint("kraken_fill")]
 
 
-## The arms do not stand in the ship's way, but shots hit them.
+## The arms and the beak do not stand in the ship's way, but shots hit them.
 class Limb:
 	extends StaticBody3D
 	var kraken: Kraken
@@ -128,6 +134,7 @@ func _ready() -> void:
 	_course = contact.setup.get("way", global_basis.z)
 	mood = contact.setup.get("mood", Mood.CALM)
 	_rage = float(_is_angry())
+	_thrust = _rage
 	_dress()
 	set_physics_process(multiplayer.is_server())
 	if multiplayer.is_server():
@@ -160,6 +167,7 @@ func _become(next: Mood) -> void:
 		Game.current.broadcast(self, &"_set_mood", [next])
 
 
+## Nothing tells the crew about this. They can hear it, and see what it does.
 @rpc("authority", "reliable")
 func _set_mood(next: Mood) -> void:
 	var before := mood
@@ -167,30 +175,21 @@ func _set_mood(next: Mood) -> void:
 	contact.setup.mood = next  # for players who join later
 	_clock = 0.0
 	_show_mood()
-	var hud := Game.current.hud
 	match mood:
 		Mood.HUNTING:
 			if before == Mood.CALM or before == Mood.LEAVING:
-				hud.announce("Kraken", "You have made it angry", "It is coming to eat the ship", TINT)
 				Sfx.play("roar", 0.0)
 		Mood.HOLDING:
-			hud.announce("Kraken", "It has got the ship", "Boost away from it, or hurt it until it lets go", TINT)
 			Sfx.play("roar", -5.0, 1.25)
 		Mood.HURT:
-			hud.announce("Kraken", "It has let go of the ship", "Get away while you can", TINT)
 			Sfx.play("roar", -2.0, 1.5)
-		Mood.LEAVING:
-			if before != Mood.CALM:
-				hud.announce("Kraken", "It has lost the ship", "Leave it alone and it will do the same", Color(0.45, 0.89, 0.62))
 		Mood.DYING:
-			hud.announce("Kraken", "It is dying", "Hardly anybody has ever seen that", Color(0.45, 0.89, 0.62))
 			Sfx.play("roar", 0.0, 0.62)
 
 
 ## What follows from its mood for everyone.
 func _show_mood() -> void:
 	contact.kind = Contact.Kind.HOSTILE if _is_angry() else Contact.Kind.CREATURE
-	contact.description = NEWS[mood]
 	Game.current.update_lists()
 	if mood == Mood.HOLDING:
 		holder = self
@@ -209,7 +208,6 @@ func take_damage(amount: float, by_crew := true) -> void:
 			Game.current.mission.kills += 1
 		_become(Mood.DYING)
 	elif by_crew and not _is_angry():
-		Game.current.ship.sensors.recognize(contact)  # everybody knows now what that is
 		_become(Mood.HUNTING)
 
 
@@ -285,7 +283,7 @@ func _hunt(to_ship: Vector3, ship: PlayerShip, delta: float) -> void:
 		_become(Mood.HOLDING)
 
 
-## Pulls the ship into its mouth. The engines still work, so the ship can pull the other way.
+## Pulls the ship into its beak. The engines still work, so the ship can pull the other way.
 func _hold(to_ship: Vector3, ship: PlayerShip, delta: float) -> void:
 	var away := to_ship.length()
 	if _hurt > LETS_GO_AFTER * _strength():
@@ -376,15 +374,30 @@ func _make_solid() -> void:
 			shape.shape = tube
 			limb.add_child(shape)
 			_limbs.append(shape)
+	for half: float in [1.0, -1.0]:
+		for horn: Array in HORN:
+			var tube := CapsuleShape3D.new()
+			tube.radius = horn[2]
+			tube.height = horn[0].distance_to(horn[1]) + tube.radius * 2.0
+			var shape := CollisionShape3D.new()
+			shape.shape = tube
+			limb.add_child(shape)
+			_horns.append(shape)
 
 
-## Puts the shapes where the arms are.
+## Puts the shapes where the arms and the beak are.
 func _move_limbs() -> void:
 	if mood == Mood.DYING:
 		collision_layer = 0
-		for shape in _limbs:
+		for shape in _limbs + _horns:
 			shape.disabled = true
 		return
+	for n in _horns.size():
+		var half := 1.0 if n < HORN.size() else -1.0
+		var horn: Array = HORN[n % HORN.size()]
+		var turned := _beak(half)
+		var mirror := Vector3(1.0, half, 1.0)
+		_horns[n].transform = _between(turned * (horn[0] * mirror), turned * (horn[1] * mirror))
 	var i := 0
 	for arm in KrakenArms.ARMS:
 		var from := arms.joint(arm, 0)
@@ -394,11 +407,24 @@ func _move_limbs() -> void:
 			var length := from.distance_to(to)
 			if absf(tube.height - length - tube.radius * 2.0) > 2.0:
 				tube.height = length + tube.radius * 2.0
-			var way := (to - from) / maxf(length, 0.001)
-			var side := way.cross(Vector3.RIGHT if absf(way.x) < 0.9 else Vector3.UP).normalized()
-			_limbs[i].transform = Transform3D(Basis(side, way, side.cross(way)), (from + to) / 2.0)
+			_limbs[i].transform = _between(from, to)
 			from = to
 			i += 1
+
+
+## How a capsule has to stand to reach from one point to another.
+static func _between(from: Vector3, to: Vector3) -> Transform3D:
+	var way := (to - from) / maxf(from.distance_to(to), 0.001)
+	var side := way.cross(Vector3.RIGHT if absf(way.x) < 0.9 else Vector3.UP).normalized()
+	return Transform3D(Basis(side, way, side.cross(way)), (from + to) / 2.0)
+
+
+## How the upper half of the beak (1) or the lower one (-1) has moved from where it is when it is
+## shut. The same as move_maw() in kraken.gdshaderinc.
+func _beak(half: float) -> Transform3D:
+	var hinge := Vector3(0.0, HINGE.x * half, HINGE.y)
+	var turn := Basis(Vector3.RIGHT, OPENS * (1.0 - _jaw) * half)
+	return Transform3D(turn, hinge - turn * hinge + Vector3(0.0, 0.0, DRAWN_IN * (1.0 - _thrust)))
 
 
 ## Whether something round touches its body or its arms. Roughly.
@@ -450,6 +476,7 @@ func _paint(shader: String) -> ShaderMaterial:
 func _dress() -> void:
 	_skins[1].set_shader_parameter(&"is_arms", true)
 	_fills[1].set_shader_parameter(&"is_arms", true)
+	_fills[2].set_shader_parameter(&"is_maw", true)
 	_skins[3].set_shader_parameter(&"is_small", true)
 	arms.mesh = $Model/Arms.mesh
 	$Model/Arms.free()
@@ -462,6 +489,7 @@ func _dress() -> void:
 		_eyes[i].set_instance_shader_parameter(&"side", 1.0 - 2.0 * i)
 	arms.custom_aabb = AABB(-Vector3.ONE * contact.reach, Vector3.ONE * contact.reach * 2.0)
 	$Model/Body.custom_aabb = AABB(Vector3(-320, -260, -40), Vector3(640, 520, 740))
+	$Model/Maw.custom_aabb = AABB(Vector3(-90, -130, -110), Vector3(180, 260, 280))
 
 
 func _process(delta: float) -> void:
@@ -478,23 +506,23 @@ func _process(delta: float) -> void:
 	arms.pace = move_toward(arms.pace, 0.15 if mood == Mood.DYING else 3.4 if mood == Mood.HURT else 1.7 if angry else 0.65, delta * 2.0)
 	arms.prey = to_local(ship)
 	arms.pose(delta)
+	_move_beak(delta)
 	if Settings.is_headless():
 		return
 	arms.show_on(_skins[1])
 	if arms.material_overlay:
 		arms.show_on(_fills[1])
 
-	# Its mouth opens wide as it gets closer to the ship, and snaps shut when it bites.
-	var hungry := 0.30 - 0.30 * clampf(1.5 - arms.prey.length() / 600.0, 0.0, 1.0) if angry else 0.62 + 0.08 * sin(_clock * 0.8)
-	_jaw = move_toward(_jaw, hungry, delta * 1.4)
 	_blink -= delta
 	if _blink < -0.35 or angry:  # it does not take its eyes off the ship then
 		_blink = randf_range(2.5, 9.0)
 	var lids := lerpf(0.66, 1.0, _rage) * (1.0 - smoothstep(0.17, 0.0, absf(_blink + 0.17))) * (0.35 if mood == Mood.HURT else 1.0)
 	var decay := clampf(_clock / DYING_TIME, 0.0, 1.0) if mood == Mood.DYING else 0.0
+	for skin in _skins + _fills:
+		skin.set_shader_parameter(&"bite", _jaw)
+		skin.set_shader_parameter(&"thrust", _thrust)
 	for skin in _skins:
 		skin.set_shader_parameter(&"rage", _rage)
-		skin.set_shader_parameter(&"bite", _jaw)
 		skin.set_shader_parameter(&"decay", decay)
 		skin.set_shader_parameter(&"open", lids)
 	for eye in _eyes:
@@ -503,6 +531,23 @@ func _process(delta: float) -> void:
 		var off := Vector3.FORWARD.angle_to(look)
 		eye.set_instance_shader_parameter(&"look", Vector3.FORWARD.slerp(look, minf(1.0, 0.75 / maxf(off, 0.001))) if off < 3.0 else Vector3.FORWARD)
 	_make_noise(delta)
+
+
+## While it is calm, its beak is drawn in and only chews a little. When it is angry, the beak comes
+## out, opens wide as it gets closer to the ship, and snaps shut when it bites.
+func _move_beak(delta: float) -> void:
+	var away := arms.prey.distance_to(MOUTH)
+	var shut := 0.95 + 0.05 * sin(_clock * 0.8)
+	_snap = maxf(_snap - delta, 0.0)
+	if _snap > 0.0:
+		# There is room for the ship inside, but not between the tips.
+		shut = lerpf(0.92, 0.50, smoothstep(16.0, BITE_WITHIN, away))
+	elif mood == Mood.DYING:
+		shut = 0.25
+	elif _is_angry():
+		shut = 0.55 * clampf(away / 500.0 - 0.6, 0.0, 1.0)
+	_jaw = move_toward(_jaw, shut, delta * (8.0 if _snap > 0.0 else 1.3))
+	_thrust = move_toward(_thrust, 1.0 if _is_angry() or mood == Mood.DYING else 0.0, delta * 0.8)
 
 
 func _make_noise(delta: float) -> void:
@@ -522,7 +567,7 @@ func _make_noise(delta: float) -> void:
 
 @rpc("authority", "reliable")
 func _show_bite() -> void:
-	_jaw = 1.0
+	_snap = 0.2
 
 
 ## Balls around everything that can be seen of it, for the fog. See SpaceFog.
@@ -540,8 +585,8 @@ func balls() -> PackedVector4Array:
 
 ## Fills it in with a color in the Gunner's window, or not at all without one. See OutlineView.
 func fill(tint: Variant) -> void:
-	for i in 2:
+	var parts: Array[MeshInstance3D] = [$Model/Body, arms, $Model/Maw]
+	for i in parts.size():
 		if tint != null:
 			_fills[i].set_shader_parameter(&"tint", tint)
-	$Model/Body.material_overlay = _fills[0] if tint != null else null
-	arms.material_overlay = _fills[1] if tint != null else null
+		parts[i].material_overlay = _fills[i] if tint != null else null

@@ -91,25 +91,25 @@ func can_launch() -> bool:
 	return torpedoes > 0 and torpedo_reload <= 0.0 and has_power()
 
 
-## What a torpedo launched now would chase: the hostile closest to the crosshair,
+## What a torpedo launched now would chase: the ship closest to the crosshair, whoever that is,
 ## or the closest one that Comms has marked if there is none. Null means that it would fly
-## straight ahead and look for something by itself.
+## straight ahead and look for something hostile by itself.
 func torpedo_target() -> Contact:
 	var from := ship.to_global(TURRETS[turret])
 	var way := aim_in_space()
-	var best := closest_hostile(from, way, deg_to_rad(LOCK_DEGREES), TORPEDO_RANGE)
+	var best := closest_of(Game.current.targets(), from, way, deg_to_rad(LOCK_DEGREES), TORPEDO_RANGE)
 	if best == null:
 		best = ship.sensors.fire_target_near(from, way, TORPEDO_RANGE)
 	return best
 
 
-## The hostile closest to a line of sight. Torpedoes only count when there is no
+## Which of them is closest to a line of sight. Torpedoes only count when there is no
 ## ship to be found.
-static func closest_hostile(from: Vector3, direction: Vector3, widest: float, reach: float) -> Contact:
+static func closest_of(contacts: Array[Contact], from: Vector3, direction: Vector3, widest: float, reach: float) -> Contact:
 	var best: Contact = null
 	var best_angle := widest
 	var best_is_ship := false
-	for contact in Game.current.hostiles():
+	for contact in contacts:
 		var angle := direction.angle_to(contact.position - from)
 		var is_ship := not contact.body is Torpedo
 		if angle > widest or from.distance_to(contact.position) > reach or (best_is_ship and not is_ship):
@@ -140,7 +140,7 @@ static func lead_point(from: Vector3, target: Vector3, target_velocity: Vector3,
 func assisted(from: Vector3, direction: Vector3, speed: float, degrees: float) -> Vector3:
 	var best := direction
 	var best_angle := deg_to_rad(degrees)
-	for contact in Game.current.hostiles():
+	for contact in Game.current.targets():
 		if not ship.sensors.is_identified(contact) or contact.distance_to_ship() > 900.0:
 			continue
 		var corrected := from.direction_to(lead_point(from, contact.position, contact.velocity() - ship.velocity, speed))

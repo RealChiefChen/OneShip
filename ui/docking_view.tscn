@@ -73,6 +73,6 @@ offset_top = -56.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_font_sizes/font_size = 20
-text = "Press any key to undock"
+text = "Press Space to undock"
 horizontal_alignment = 1
 vertical_alignment = 1

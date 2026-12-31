@@ -3,8 +3,8 @@ extends Control
 ## Draws markers over things in the 3D view.
 ##
 ## The Pilot sees a course marker for everything Comms has sent, a mark for every place that
-## Comms has pinged, thin corners around every hostile in sensor
-## range, and names once Comms has scanned them. The Gunner's window only marks
+## Comms has pinged, thin corners around every ship in sensor range, and names once Comms
+## has scanned them. Hostile ones are red then. The Gunner's window only marks
 ## what has been scanned: a name above it, corners (or a blue diamond if a torpedo
 ## would chase it), a lead marker that shows where to shoot, and an arrow at the
 ## edge if it is out of view. Whatever is behind our own ship gets no lead marker,
@@ -21,6 +21,7 @@ enum Mark { CORNERS, BOLD_CORNERS, DIAMOND, COURSE, RING, FALLING_LINE, RISING_L
 @export var edge := 74.0
 
 const HOSTILE := Color(1.0, 0.42, 0.34)
+const NEUTRAL := Color(0.45, 0.95, 0.62)
 const UNKNOWN := Color(0.76, 0.82, 0.88)
 const NAV := Color(0.40, 0.95, 0.95)
 const SUPPLY := Color(1.0, 0.83, 0.40)
@@ -124,7 +125,7 @@ func _draw_for_gunner(game: Game) -> void:
 			continue
 		var half := _half_size(contact)
 		if tracked:
-			_draw_hostile(spot, marked, half, HOSTILE, contact == lock)
+			_draw_ship(spot, marked, half, _tint_of(contact), contact == lock)
 			if not game.ship.weapons.is_behind_ship(at):
 				_draw_lead(contact, at, spot, Weapons.BOLT_SPEED, eyes)
 		_draw_name(contact, spot, half, OutlineView.color_of(contact))
@@ -135,24 +136,25 @@ func _draw_for_gunner(game: Game) -> void:
 func _draw_for_pilot(game: Game) -> void:
 	var sensors := game.ship.sensors
 	for contact in game.contacts():
-		var hostile := contact.kind == Contact.Kind.HOSTILE and sensors.can_detect(contact)
+		# The kraken does not get any corners before it is angry.
+		var is_ship := contact.is_target() and contact.kind != Contact.Kind.CREATURE and sensors.can_detect(contact)
 		var on_course := sensors.nav_targets.has(contact.id)
-		if not hostile and not on_course:
+		if not is_ship and not on_course:
 			continue
 		var at := contact.screen_position()
 		var spot := _spot_of(at)
-		if hostile:
+		if is_ship:
 			var marked := sensors.fire_targets.has(contact.id)
+			var tint := _tint_of(contact) if sensors.is_identified(contact) else UNKNOWN
 			if _visible_area.has_point(spot):
 				var half := _half_size(contact)
-				var identified := sensors.is_identified(contact)
-				_draw_hostile(spot, marked, half, HOSTILE if identified else UNKNOWN)
-				if identified:
-					_draw_name(contact, spot, half, HOSTILE)
+				_draw_ship(spot, marked, half, tint)
+				if tint != UNKNOWN:
+					_draw_name(contact, spot, half, tint)
 					if contact.distance_to_ship() < Minigun.RANGE:
 						_draw_lead(contact, at, spot, Minigun.BOLT_SPEED, game.ship.to_global(Minigun.MUZZLE))
 			elif marked:
-				_draw_edge_arrow(at, HOSTILE, 10.0)
+				_draw_edge_arrow(at, tint, 10.0)
 		if on_course:
 			_draw_course(contact, at, spot)
 	for number: int in sensors.pings:
@@ -185,7 +187,11 @@ func _half_size(contact: Contact) -> float:
 	return clampf(contact.marker_size / maxf(contact.distance_to_ship(), 1.0) * _zoom + 4.0, 9.0, size.y * 0.16)
 
 
-func _draw_hostile(spot: Vector2, marked: bool, half: float, tint: Color, locked := false) -> void:
+static func _tint_of(contact: Contact) -> Color:
+	return HOSTILE if contact.kind == Contact.Kind.HOSTILE else NEUTRAL
+
+
+func _draw_ship(spot: Vector2, marked: bool, half: float, tint: Color, locked := false) -> void:
 	if locked:
 		_draw_mark(Mark.DIAMOND, spot, half * 1.35, LOCK)
 	else:

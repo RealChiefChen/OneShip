@@ -38,7 +38,7 @@ func ahead() -> Vector3:
 ## Whether a shot fired now should hit a scanned target.
 func on_target() -> bool:
 	var from := ship.to_global(MUZZLE)
-	for contact in Game.current.hostiles():
+	for contact in Game.current.targets():
 		if ship.sensors.is_identified(contact) and contact.distance_to_ship() < RANGE:
 			var lead := Weapons.lead_point(from, contact.position, contact.velocity() - ship.velocity, BOLT_SPEED)
 			# The closer it is, the bigger it looks and the more a miss is forgiven.

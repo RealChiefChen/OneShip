@@ -28,6 +28,7 @@ func _add_general() -> void:
 	_add_slider(&"volume", "Volume", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_add_slider(&"mouse_sensitivity", "Mouse sensitivity", 0.2, 3.0, 0.1, "%.1f")
 	_add_check(&"invert_pitch", "Invert pitch", "Mouse up pitches down")
+	_add_slider(&"menu_scale", "Menu size", 0.6, 1.4, 0.05, "%d%%", 100.0, "Of this menu and all the others. The control panels on the ship always fill the window.", true)
 
 
 func _add_display() -> void:
@@ -112,14 +113,18 @@ func _renderers() -> Dictionary:
 
 # ------------------------------------------------------------------- rows
 
+## Pages can be longer than the panel, and scroll then.
 func _add_page(title: String) -> void:
-	var margin := MarginContainer.new()
-	margin.name = title
-	add_child(margin)
+	var scroll := ScrollContainer.new()
+	scroll.name = title
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	add_child(scroll)
 	var column := VBoxContainer.new()
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_theme_constant_override(&"separation", 12)
-	margin.add_child(column)
+	scroll.add_child(column)
 	_page = GridContainer.new()
 	_page.columns = 3
 	_page.add_theme_constant_override(&"h_separation", 14)
@@ -158,8 +163,10 @@ func _add_check(setting: StringName, title: String, text: String, note := "") ->
 	_add_row(setting, title, box, note, box.set_pressed_no_signal)
 
 
-## `text` is how the number next to the slider is written, after it was multiplied by `times`.
-func _add_slider(setting: StringName, title: String, from: float, to: float, step: float, text: String, times := 1.0, note := "") -> void:
+## `text` is how the number next to the slider is written, after it was multiplied by `times`. With
+## `let_go`, nothing happens until the player lets go of the slider. That is for settings that
+## move the slider itself.
+func _add_slider(setting: StringName, title: String, from: float, to: float, step: float, text: String, times := 1.0, note := "", let_go := false) -> void:
 	var row := HBoxContainer.new()
 	var slider := HSlider.new()
 	slider.min_value = from
@@ -174,16 +181,27 @@ func _add_slider(setting: StringName, title: String, from: float, to: float, ste
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(slider)
 	row.add_child(number)
-	slider.value_changed.connect(func(value: float) -> void: _change(setting, value))
-	_add_row(setting, title, row, note, func(value: float) -> void:
+	var show_value := func(value: float) -> void:
 		slider.set_value_no_signal(value)
-		number.text = text % snappedf(value * times, 0.01))
+		number.text = text % snappedf(value * times, 0.01)
+	if let_go:
+		slider.drag_started.connect(slider.set_meta.bind(&"held", true))
+		slider.drag_ended.connect(func(_moved: bool) -> void:
+			slider.set_meta(&"held", false)
+			_change(setting, slider.value))
+	slider.value_changed.connect(func(value: float) -> void:
+		if slider.get_meta(&"held", false):
+			show_value.call(value)
+		else:
+			_change(setting, value))
+	_add_row(setting, title, row, note, show_value)
 
 
 ## `choices` has a name for every value that the setting can have.
 func _add_choice(setting: StringName, title: String, choices: Dictionary, note := "") -> void:
 	var button := OptionButton.new()
 	button.fit_to_longest_item = false
+	MenuScale.sharpen_choices(button)
 	button.theme_type_variation = &"CompactOption"
 	var values := choices.keys()
 	for value: Variant in values:

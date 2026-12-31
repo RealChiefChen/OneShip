@@ -7,7 +7,7 @@ extends Control
 ## methods to act. It never changes the ship directly.
 ##
 ## The instruments of a station are on a control panel, see Panel3D. The Pilot has a cockpit instead,
-## and only a small panel for the view from outside.
+## and only the list of keys is on a panel.
 ##
 ## A station that is given no power is switched off: is_active() turns false, the lights of the
 ## panel go out and the plate in ui/no_power.tscn comes up.

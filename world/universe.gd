@@ -374,6 +374,15 @@ func is_way_clear(from: Place, way: Vector3, radius: float) -> bool:
 	return true
 
 
+## Whether there is no cluster of asteroids in the way.
+func is_way_open(from: Place, way: Vector3, radius: float) -> bool:
+	const STEPS := 7
+	for i in STEPS + 1:
+		if not _clusters_around(from.moved(way * i / STEPS), radius + way.length() / STEPS / 2.0).is_empty():
+			return false
+	return true
+
+
 ## Where a new crew starts, as a place and which way the ship is facing: in front of a
 ## space station, looking at its hangar.
 func start() -> Array:
@@ -565,24 +574,6 @@ func _has_room(place: Place, room: float) -> bool:
 					if place.to(Place.new(cell, rock[1])).length() < room + rock[2]:
 						return false
 	return true
-
-
-## Whether there is no asteroid within so many meters of a point in the scene. Only the ones that
-## are built count.
-func is_open(point: Vector3, room: float) -> bool:
-	return _asteroids_near(point, room).is_empty()
-
-
-## Every asteroid that is built and touches a ball around a point.
-func _asteroids_near(point: Vector3, radius: float) -> Array[Asteroid]:
-	var found: Array[Asteroid] = []
-	for group: Variant in _blocks.values() + _clusters.values():
-		if group == null or (group is AsteroidCluster and group.position.distance_to(point) > AsteroidCluster.RADIUS + radius):
-			continue
-		for asteroid: Asteroid in group.asteroids.values():
-			if asteroid.global_position.distance_to(point) < asteroid.radius * Asteroid.BUMP + radius:
-				found.append(asteroid)
-	return found
 
 
 ## Host only: breaks every asteroid that something huge runs into. `touches` gets the middle

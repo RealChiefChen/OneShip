@@ -10,8 +10,8 @@ const FACING_DIRECTIONS: Array[Vector3] = [Vector3.FORWARD, Vector3.BACK, Vector
 
 var _parts: Array[MeshInstance3D] = []
 var _overlays: Array[ShaderMaterial] = []
-## What each part shows at the moment: its damage and its heat, from 0 to 1.
-var _wear := PackedVector2Array()
+## How much damage each part shows at the moment, from 0 to 1.
+var _wear := PackedFloat32Array()
 var _glow := PackedFloat32Array([0.0, 0.0])
 var _flash := 0.0
 var _muzzle_light := 0.0
@@ -59,8 +59,8 @@ func _process(delta: float) -> void:
 			_exhausts[i].material_override.set_shader_parameter(&"power", _glow[i])
 
 	for i in PARTS.size():
-		var wear := Vector2(1.0 - ship.damage_control.health_of(i) / 100.0, ship.engines.heat[i - 4] / 100.0 if i >= 4 else 0.0)
-		if wear != _wear[i]:
+		var wear := snappedf(1.0 - ship.damage_control.health_of(i) / 100.0, 0.001)
+		if not is_equal_approx(wear, _wear[i]):
 			_wear[i] = wear
 			_show_wear(i)
 
@@ -83,16 +83,14 @@ func flash_shield(facing: int, shielded: bool) -> void:
 	_bubble.set_instance_shader_parameter(&"tint", Color(0.35, 0.75, 1.0) if shielded else Color(1.0, 0.35, 0.15))
 
 
-## Burns show from 2% damage on and the glow of an engine from 55% heat on. The parts of
-## the ship without either are not covered with anything, which would mean drawing them twice.
+## Burns show from 2% damage on. The parts of the ship without any are not covered with anything,
+## which would mean drawing them twice.
 func _show_wear(part: int) -> void:
-	var wear := _wear[part]
-	var overlay := _overlays[part] if wear.x >= 0.02 or wear.y > 0.55 else null
+	var overlay := _overlays[part] if _wear[part] >= 0.02 else null
 	if _parts[part].material_overlay != overlay:
 		_parts[part].material_overlay = overlay
 	if overlay:
-		overlay.set_shader_parameter(&"damage", wear.x)
-		overlay.set_shader_parameter(&"heat", wear.y)
+		overlay.set_shader_parameter(&"damage", _wear[part])
 
 
 func _move_guns(delta: float) -> void:

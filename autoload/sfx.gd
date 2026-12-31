@@ -11,7 +11,7 @@ const NAMES: Array[String] = [
 	"weld", "breaker", "jump", "turret", "barrier", "doors", "thunder", "cannon", "roar", "song",
 ]
 ## These repeat until they are told to stop.
-const LOOPS: Array[String] = ["engine", "alarm", "vent", "hyperdrive"]
+const LOOPS: Array[String] = ["engine", "alarm", "vent"]
 const VOICES := 20
 
 var _streams := {}

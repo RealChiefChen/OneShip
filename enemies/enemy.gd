@@ -1,7 +1,10 @@
 class_name Enemy
 extends CharacterBody3D
-## One hostile ship. All types share this script; what makes them different is
-## the numbers in each scene. Only the host runs the thinking part.
+## A ship that is not ours. It is out here with its patrol and minds its own business. As soon as
+## somebody in the crew shoots at one of them, all of them turn on the ship.
+##
+## All types share this script; what makes them different is the numbers in each scene. Only the
+## host runs the thinking part. See Encounters for where they come from.
 
 enum Tactic {
 	STRAFE,  ## Dives at the ship, breaks away, comes back.
@@ -24,6 +27,10 @@ enum Tactic {
 @export_group("Torpedoes")
 @export var torpedo_reload := 0.0
 
+## A calm ship starts to fly around ours when it is this close, in meters.
+const MAKES_ROOM := 210.0
+## An angry one gives up when it has not seen the ship for so many seconds, because it is docked.
+const GIVES_UP_AFTER := 9.0
 const BOLT_SPEED := 260.0
 const FEELER_LENGTH := 80.0
 ## They look for asteroids this often, in physics steps, and not all at once.
@@ -32,6 +39,11 @@ const ASTEROIDS := 4  # physics layer 3
 
 var health := 0.0
 
+## Host only: how it flies while it is calm, in meters per second, and where it would be by now
+## if it had never had to get out of the way of anything.
+var _way := Vector3.ZERO
+var _slot: Place
+var _unseen := 0.0
 var _attacking := true
 var _escape := Vector3.ZERO
 var _orbit_axis := Vector3.UP
@@ -49,6 +61,9 @@ func _ready() -> void:
 	health = max_health
 	_feeler.collision_mask = ASTEROIDS
 	set_physics_process(multiplayer.is_server())
+	_way = contact.setup.get("way", -global_basis.z * speed * 0.5)
+	_slot = Game.current.universe.place_of(global_position)
+	_show_angry(contact.setup.get("angry", false))
 	_shot_timer = randf_range(0.5, reload_time)
 	_torpedo_timer = randf_range(2.0, 5.0)
 	_orbit_axis = Vector3(randf_range(-0.5, 0.5), 1.0, randf_range(-0.5, 0.5)).normalized()
@@ -61,23 +76,31 @@ func _physics_process(delta: float) -> void:
 	if ship.destroyed:
 		return
 	var to_ship := ship.global_position - global_position
-	# A ship inside a space station is out of reach, so they give up and fly away.
+	if not is_angry():
+		_fly_by(to_ship, delta)
+		return
+	# A ship inside a space station is out of reach, so they fly away and give up after a while.
 	var hidden := Game.current.mission.is_docked()
+	_unseen = _unseen + delta if hidden else 0.0
+	if _unseen > GIVES_UP_AFTER:
+		_calm_down(-to_ship.normalized())
+		return
 	var heading := _avoid_asteroids(-to_ship.normalized() if hidden else _choose_heading(to_ship))
-	_turn_towards(heading, delta)
 	var pace := speed
 	if tactic == Tactic.SIEGE and to_ship.length() < 420.0 and not hidden:
 		pace *= 0.35
-	velocity = velocity.lerp(-global_basis.z * pace, 1.0 - exp(-2.5 * delta))
-	global_position += velocity * delta
+	_fly(heading, pace, delta)
 	if not hidden:
 		_shoot(delta, ship, to_ship)
 
 
-## The crew gets the credit for it, unless somebody else has done it.
-func take_damage(amount: float, by_crew := true) -> void:
+## The crew gets the credit for it, unless somebody else has done it. A ship that has only been
+## rammed, and not shot at, does not hold that against anybody.
+func take_damage(amount: float, by_crew := true, has_been_shot := true) -> void:
 	if health <= 0.0:
 		return
+	if by_crew and has_been_shot and not is_angry():
+		_call_for_help()
 	health -= amount
 	if health <= 0.0:
 		if by_crew:
@@ -85,7 +108,59 @@ func take_damage(amount: float, by_crew := true) -> void:
 		Game.current.despawn(contact, true)
 
 
+# ------------------------------------------------------------------ temper
+
+func is_angry() -> bool:
+	return contact.kind == Contact.Kind.HOSTILE
+
+
+## Host only: now all of its patrol are after the ship.
+func _call_for_help() -> void:
+	for other in Game.current.contacts():
+		if other == contact or (other.body is Enemy and contact.setup.has("patrol") and other.setup.get("patrol") == contact.setup.patrol):
+			Game.current.broadcast(other.body, &"_show_angry", [true])
+
+
+## Host only: flies on in this direction as if nothing had happened.
+func _calm_down(way: Vector3) -> void:
+	_way = way * speed * 0.8
+	_slot = Game.current.universe.place_of(global_position)
+	_unseen = 0.0
+	Game.current.broadcast(self, &"_show_angry", [false])
+
+
+@rpc("authority", "reliable")
+func _show_angry(angry: bool) -> void:
+	contact.setup.angry = angry  # for players who join later
+	if angry != is_angry():
+		contact.kind = Contact.Kind.HOSTILE if angry else Contact.Kind.NEUTRAL
+		Game.current.update_lists()
+
+
 # --------------------------------------------------------------- movement
+
+func _fly(heading: Vector3, pace: float, delta: float) -> void:
+	_turn_towards(heading, delta)
+	velocity = velocity.lerp(-global_basis.z * pace, 1.0 - exp(-2.5 * delta))
+	global_position += velocity * delta
+
+
+## Goes its way, next to the others of its patrol. It flies around asteroids and around our ship, and
+## then back to its place.
+func _fly_by(to_ship: Vector3, delta: float) -> void:
+	_slot = _slot.moved(_way * delta)
+	var ahead := _way.normalized()
+	var off := Game.current.universe.to_scene(_slot) - global_position
+	var heading := (ahead * 80.0 + off.limit_length(70.0)).normalized()
+	var distance := to_ship.length()
+	if distance < MAKES_ROOM and to_ship.dot(ahead) > 0.0:
+		# On the side where it already is.
+		var aside := ahead * to_ship.dot(ahead) - to_ship
+		if aside.length() < 1.0:
+			aside = global_basis.x
+		heading = (heading + aside.normalized() * 3.0 * (1.0 - distance / MAKES_ROOM)).normalized()
+	_fly(_avoid_asteroids(heading), clampf(_way.length() + off.dot(ahead) * 0.3, speed * 0.3, speed), delta)
+
 
 func _choose_heading(to_ship: Vector3) -> Vector3:
 	var distance := to_ship.length()

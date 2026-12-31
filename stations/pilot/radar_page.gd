@@ -68,7 +68,7 @@ func _draw() -> void:
 		if contact.is_beacon() and not known:
 			continue  # only a signal so far
 		if contact.is_huge():
-			SensorScope.draw_shape(self, contact, into_ship, REACH, Transform2D(Vector2(radius, 0), Vector2(0, radius), middle), COURSE if contact.body is Titan and known else SensorScope.color_of(contact))
+			SensorScope.draw_shape(self, contact, into_ship, REACH, Transform2D(Vector2(radius, 0), Vector2(0, radius), middle), COURSE if contact.kind == Contact.Kind.TITAN and known else SensorScope.color_of(contact))
 		var local := into_ship * ship.sensors.whereabouts(contact) / REACH
 		var flat := Vector2(local.x, local.z)
 		if on_course:

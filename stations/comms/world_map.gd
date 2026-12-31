@@ -1,7 +1,7 @@
 class_name WorldMap
 extends Control
-## The map of the world: everywhere the ship has been, and every space station, jump gate, supply pod
-## and cluster of asteroids that it has found on the way. See Chart, which keeps it.
+## The map of the world: everywhere the ship has been, every space station, jump gate and supply pod
+## that Comms has scanned, and the clusters of asteroids along the way. See Chart, which keeps it.
 ##
 ## Everything is seen from above. 000 is up, as on the Pilot's compass. The map follows the ship until
 ## it is dragged somewhere else. The wheel or the keys zoom, from a few kilometers to all that there is.
@@ -416,7 +416,8 @@ func _draw_card() -> void:
 		lines.append("%s km %s the ship" % [_number(absf(way.y) / Place.KILOMETER), "above" if way.y >= 0.0 else "below"])
 		if mark.kind == Chart.Kind.GATE:
 			var other := Game.current.universe.gate_beyond(mark.region)
-			lines.append("Leads to gate %s, %s km away" % [other.extra.name, _number(mark.place.to(other.place).length() / Place.KILOMETER)])
+			var away := _number(mark.place.to(other.place).length() / Place.KILOMETER)
+			lines.append("Leads to gate %s, %s km away" % [other.extra.name, away] if chart.marks.has(other.key) else "The other end is %s km away" % away)
 		elif mark.kind == Chart.Kind.STATION:
 			lines.append("The ship has docked here" if mark.visited else "Not visited yet")
 	else:

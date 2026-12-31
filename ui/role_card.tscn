@@ -5,7 +5,7 @@
 
 [node name="RoleCard" type="PanelContainer"]
 theme = ExtResource("theme")
-custom_minimum_size = Vector2(218, 262)
+custom_minimum_size = Vector2(150, 262)
 size_flags_horizontal = 3
 script = ExtResource("1")
 
@@ -23,7 +23,7 @@ text = "Pilot"
 
 [node name="Duties" type="Label" parent="Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 0)
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 15

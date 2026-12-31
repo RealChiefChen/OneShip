@@ -20,7 +20,7 @@ func open(game: Game) -> void:
 	_add_stat("Jumps made", str(mission.jumps))
 	_add_stat("Stations visited", str(mission.visits))
 	_add_stat("Distance flown", "%.1f km" % (mission.distance / 1000.0))
-	_add_stat("Hostiles destroyed", str(mission.kills))
+	_add_stat("Ships destroyed", str(mission.kills))
 	_add_stat("Damage repaired", "%d points" % roundi(game.ship.damage_control.repaired))
 	_add_stat("Time", "%d:%02d" % [minutes, int(mission.elapsed) % 60])
 	_add_stat("World seed", Net.world_seed)

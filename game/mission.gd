@@ -39,6 +39,9 @@ var kills := 0
 var distance := 0.0
 ## Whether it was the kraken that got the ship in the end.
 var eaten := false
+## The job that the captain has taken for the ship, and what it is called, or nothing. See Job.
+var job := ""
+var job_name := ""
 ## Mission time in seconds.
 var elapsed := 0.0
 
@@ -56,7 +59,7 @@ var _shown_phase := Phase.FLY
 
 
 func synced() -> Array[StringName]:
-	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"eaten", &"elapsed"]
+	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"eaten", &"elapsed", &"job", &"job_name"]
 
 
 func _process(delta: float) -> void:
@@ -237,6 +240,19 @@ func _stay_docked(delta: float) -> void:
 		ship.helm.throttle = 0.0
 		dock_id = 0
 		_go_on_to(Phase.FLY)
+
+
+## The captain has picked something from the board in the bar. The ship has one job at a time.
+func take_job(new_job: Job) -> void:
+	job = new_job.id
+	job_name = new_job.name
+	Game.current.systems_changed = true
+
+
+func drop_job() -> void:
+	job = ""
+	job_name = ""
+	Game.current.systems_changed = true
 
 
 ## Somebody in the crew pressed Space.

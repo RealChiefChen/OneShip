@@ -81,6 +81,11 @@ func _process(delta: float) -> void:
 	_barrier.set_instance_shader_parameter(&"ripple_age", _ripple)
 
 
+## What tells it apart from all others. It is the same whenever the ship comes back.
+func key() -> String:
+	return contact.setup.get("site", "titan %d" % contact.setup.get("look", 0))
+
+
 # ----------------------------------------------- for each kind of dock to fill in
 
 ## Whether a point in space is at least this many meters away from it. Roughly.

@@ -9,9 +9,10 @@ const NAMES: Array[String] = [
 	"laser", "enemy_laser", "minigun", "torpedo", "explosion", "shield_hit", "hull_hit",
 	"click", "deny", "message", "attention", "scan_done", "good", "perfect", "pickup",
 	"weld", "breaker", "jump", "turret", "barrier", "doors", "thunder", "cannon", "roar", "song",
+	"step", "pour", "sip", "glass", "beep", "voice_1", "voice_2", "voice_3",
 ]
 ## These repeat until they are told to stop.
-const LOOPS: Array[String] = ["engine", "alarm", "vent", "nest"]
+const LOOPS: Array[String] = ["engine", "alarm", "vent", "nest", "bar_music", "bar_crowd"]
 const VOICES := 20
 
 var _streams := {}
@@ -58,8 +59,9 @@ func play_at(sound: String, distance: float, volume_db := 0.0, pitch := 1.0) -> 
 		play(sound, volume_db - loss, pitch)
 
 
-## Starts, adjusts or stops a looping sound.
-func loop(sound: String, on: bool, volume_db := 0.0, pitch := 1.0) -> void:
+## Starts, adjusts or stops a looping sound. It starts at the place where it would be if it had been
+## playing for `since` seconds, so that music is at the same bar for everyone.
+func loop(sound: String, on: bool, volume_db := 0.0, pitch := 1.0, since := 0.0) -> void:
 	if Settings.is_headless():
 		return
 	var player: AudioStreamPlayer = _loops[sound]
@@ -67,7 +69,7 @@ func loop(sound: String, on: bool, volume_db := 0.0, pitch := 1.0) -> void:
 		player.volume_db = volume_db
 		player.pitch_scale = pitch
 		if not player.playing:
-			player.play()
+			player.play(fposmod(since, player.stream.get_length()))
 	elif player.playing:
 		player.stop()
 

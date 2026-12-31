@@ -188,8 +188,8 @@ func turn(by: Vector2) -> void:
 
 ## Moves the camera to where it has to be. Everything that is asked below depends on that.
 func aim() -> void:
-	var facing := Basis(Vector3.UP, _turned.x) * Basis(Vector3.RIGHT, -_turned.y)
-	camera.transform = Transform3D(facing, facing.z * _distance)
+	var basis := Basis(Vector3.UP, _turned.x) * Basis(Vector3.RIGHT, -_turned.y)
+	camera.transform = Transform3D(basis, basis.z * _distance)
 	_into_camera = camera.transform.affine_inverse()
 
 

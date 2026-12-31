@@ -930,6 +930,14 @@ func _mix(material: ShaderMaterial, colors: Array[Color], to_sun: Vector3) -> vo
 	material.set_shader_parameter(&"sun_direction", to_sun)
 
 
+## The two colors that space has around here.
+func background() -> Array[Color]:
+	var colors: Array[Color] = [Color(0.27, 0.36, 0.6), Color(0.16, 0.44, 0.5)]
+	if _background.size() > 1:
+		colors = [_background[0], _background[1]]
+	return colors
+
+
 ## Tells all shaders how far one can see in the view that is open. Whatever happens to the
 ## Pilot's visibility, the Gunner's is always the same part of it. See OutlineView.
 func show_visibility() -> void:

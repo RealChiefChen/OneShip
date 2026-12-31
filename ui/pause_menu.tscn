@@ -3,6 +3,8 @@
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
 [ext_resource type="Script" path="res://ui/pause_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/settings_panel.tscn" id="2"]
+[ext_resource type="Script" path="res://ui/menu_scale.gd" id="4"]
+[ext_resource type="Script" path="res://ui/at_most.gd" id="5"]
 
 [node name="PauseMenu" type="Control"]
 process_mode = 3
@@ -24,66 +26,74 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.005, 0.012, 0.025, 0.62)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Menu" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("4")
+margin = Vector2(16, 12)
+
+[node name="Center" type="Container" parent="Menu"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("5")
+most = Vector2(870, 580)
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(0, 580)
+[node name="Panel" type="PanelContainer" parent="Menu/Center"]
 layout_mode = 2
 theme_type_variation = &"SolidPanel"
 
-[node name="Columns" type="HBoxContainer" parent="Center/Panel"]
+[node name="Columns" type="HBoxContainer" parent="Menu/Center/Panel"]
 layout_mode = 2
 theme_override_constants/separation = 32
 
-[node name="Box" type="VBoxContainer" parent="Center/Panel/Columns"]
+[node name="Box" type="VBoxContainer" parent="Menu/Center/Panel/Columns"]
 custom_minimum_size = Vector2(290, 0)
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Heading" type="Label" parent="Center/Panel/Columns/Box"]
+[node name="Heading" type="Label" parent="Menu/Center/Panel/Columns/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "Menu"
 
-[node name="Note" type="Label" parent="Center/Panel/Columns/Box"]
+[node name="Note" type="Label" parent="Menu/Center/Panel/Columns/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Caption"
 text = "The ship keeps flying while this is open."
 
-[node name="Seed" type="Label" parent="Center/Panel/Columns/Box"]
+[node name="Seed" type="Label" parent="Menu/Center/Panel/Columns/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Caption"
 text = "World seed: 42"
 
-[node name="Space" type="Control" parent="Center/Panel/Columns/Box"]
+[node name="Space" type="Control" parent="Menu/Center/Panel/Columns/Box"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="Resume" type="Button" parent="Center/Panel/Columns/Box"]
+[node name="Resume" type="Button" parent="Menu/Center/Panel/Columns/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Back to the ship"
 
-[node name="Lobby" type="Button" parent="Center/Panel/Columns/Box"]
+[node name="Lobby" type="Button" parent="Menu/Center/Panel/Columns/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "End the mission for everyone"
 
-[node name="Leave" type="Button" parent="Center/Panel/Columns/Box"]
+[node name="Leave" type="Button" parent="Menu/Center/Panel/Columns/Box"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Leave the game"
 
-[node name="SettingsPanel" parent="Center/Panel/Columns" instance=ExtResource("2")]
+[node name="SettingsPanel" parent="Menu/Center/Panel/Columns" instance=ExtResource("2")]
 custom_minimum_size = Vector2(500, 0)
 layout_mode = 2

@@ -15,8 +15,8 @@ const NAMES: Array[String] = ["Pilot", "Gunner", "Engineer", "Comms", "Power"]
 const DUTIES: Array[String] = [
 	"Fly the ship through asteroids and enemy fire, dock at space stations, and fire the mini gun.",
 	"Aim the turrets, launch torpedoes and choose which side the shields protect.",
-	"Weld the hull before a section fails, keep both engines running, and charge the hyperdrive.",
-	"Find space stations and jump gates, scan enemies for the Gunner, ping places for the Pilot, and watch out for ion storms.",
+	"Weld the hull before a section fails, keep both engines running, and jump once the hyperdrive is ready.",
+	"Find space stations and jump gates, scan ships for the Gunner, ping places for the Pilot, and watch out for ion storms.",
 	"Run the reactor and decide how much power every role gets, down to none at all.",
 ]
 

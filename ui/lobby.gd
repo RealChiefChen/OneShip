@@ -11,6 +11,7 @@ func _ready() -> void:
 		%Cards.add_child(card)
 	for level in Net.DIFFICULTIES:
 		%Difficulty.add_item(level)
+	MenuScale.sharpen_choices(%Difficulty)
 	%Difficulty.set_item_tooltip(Net.PEACEFUL, "Nobody ever fires at the ship")
 	%Difficulty.item_selected.connect(Net.choose_difficulty)
 	%Seed.max_length = Net.MAX_SEED

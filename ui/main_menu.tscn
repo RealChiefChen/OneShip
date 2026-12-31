@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://xc2qltbdtjwt" path="res://ui/main_menu.gd" id="1"]
 [ext_resource type="PackedScene" path="res://ui/menu_backdrop.tscn" id="2"]
 [ext_resource type="PackedScene" path="res://ui/settings_panel.tscn" id="3"]
+[ext_resource type="Script" path="res://ui/menu_scale.gd" id="4"]
+[ext_resource type="Script" path="res://ui/at_most.gd" id="5"]
 [ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
 
 [sub_resource type="Gradient" id="ShadeGradient"]
@@ -24,7 +26,14 @@ script = ExtResource("1")
 
 [node name="Backdrop" parent="." unique_id=1517758754 instance=ExtResource("2")]
 
-[node name="Shade" type="TextureRect" parent="." unique_id=1321450629]
+[node name="Menu" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("4")
+
+[node name="Shade" type="TextureRect" parent="Menu" unique_id=1321450629]
 layout_mode = 1
 anchors_preset = 9
 anchor_bottom = 1.0
@@ -34,97 +43,103 @@ mouse_filter = 2
 texture = SubResource("Shade")
 expand_mode = 1
 
-[node name="Column" type="VBoxContainer" parent="." unique_id=962460569]
+[node name="Left" type="Container" parent="Menu"]
+unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 4
-anchor_top = 0.5
-anchor_bottom = 0.5
+anchors_preset = 9
+anchor_bottom = 1.0
 offset_left = 72.0
-offset_top = -290.0
+offset_top = 12.0
 offset_right = 472.0
-offset_bottom = 290.0
+offset_bottom = -12.0
 grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5")
+most = Vector2(400, 580)
+
+[node name="Column" type="VBoxContainer" parent="Menu/Left" unique_id=962460569]
+layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="Title" type="Label" parent="Column" unique_id=439236212]
+[node name="Title" type="Label" parent="Menu/Left/Column" unique_id=439236212]
 layout_mode = 2
 theme_type_variation = &"Title"
 text = "OneShip"
 
-[node name="Tagline" type="Label" parent="Column" unique_id=1320333916]
+[node name="Tagline" type="Label" parent="Menu/Left/Column" unique_id=1320333916]
 layout_mode = 2
 theme_override_font_sizes/font_size = 18
 text = "One Ship! One Trip!"
 
-[node name="Gap" type="Control" parent="Column" unique_id=2143727222]
+[node name="Gap" type="Control" parent="Menu/Left/Column" unique_id=2143727222]
 custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 
-[node name="NameLabel" type="Label" parent="Column" unique_id=1289880632]
+[node name="NameLabel" type="Label" parent="Menu/Left/Column" unique_id=1289880632]
 layout_mode = 2
 theme_type_variation = &"Caption"
 text = "Your name"
 
-[node name="NameEntry" type="LineEdit" parent="Column" unique_id=1280941739]
+[node name="NameEntry" type="LineEdit" parent="Menu/Left/Column" unique_id=1280941739]
 unique_name_in_owner = true
 layout_mode = 2
 placeholder_text = "Name"
 max_length = 14
 
-[node name="Host" type="Button" parent="Column" unique_id=1295206648]
+[node name="Host" type="Button" parent="Menu/Left/Column" unique_id=1295206648]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 text = "Host a game"
 
-[node name="Gap2" type="Control" parent="Column" unique_id=663796590]
+[node name="Gap2" type="Control" parent="Menu/Left/Column" unique_id=663796590]
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
 
-[node name="AddressLabel" type="Label" parent="Column" unique_id=62741721]
+[node name="AddressLabel" type="Label" parent="Menu/Left/Column" unique_id=62741721]
 layout_mode = 2
 theme_type_variation = &"Caption"
 text = "Host's address"
 
-[node name="JoinRow" type="HBoxContainer" parent="Column" unique_id=463087854]
+[node name="JoinRow" type="HBoxContainer" parent="Menu/Left/Column" unique_id=463087854]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="AddressEntry" type="LineEdit" parent="Column/JoinRow" unique_id=1014449064]
+[node name="AddressEntry" type="LineEdit" parent="Menu/Left/Column/JoinRow" unique_id=1014449064]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 placeholder_text = "192.168.1.20"
 
-[node name="Join" type="Button" parent="Column/JoinRow" unique_id=662007916]
+[node name="Join" type="Button" parent="Menu/Left/Column/JoinRow" unique_id=662007916]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(120, 0)
 layout_mode = 2
 text = "Join"
 
-[node name="Status" type="Label" parent="Column" unique_id=137415874]
+[node name="Status" type="Label" parent="Menu/Left/Column" unique_id=137415874]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 46)
 layout_mode = 2
 theme_override_font_sizes/font_size = 15
 autowrap_mode = 3
 
-[node name="BottomRow" type="HBoxContainer" parent="Column" unique_id=1188545615]
+[node name="BottomRow" type="HBoxContainer" parent="Menu/Left/Column" unique_id=1188545615]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Options" type="Button" parent="Column/BottomRow" unique_id=776388465]
+[node name="Options" type="Button" parent="Menu/Left/Column/BottomRow" unique_id=776388465]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Settings"
 
-[node name="Quit" type="Button" parent="Column/BottomRow" unique_id=993133910]
+[node name="Quit" type="Button" parent="Menu/Left/Column/BottomRow" unique_id=993133910]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Quit"
 
-[node name="Version" type="Label" parent="." unique_id=981141263]
+[node name="Version" type="Label" parent="Menu" unique_id=981141263]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 2
@@ -138,33 +153,49 @@ grow_vertical = 0
 theme_type_variation = &"Caption"
 text = "Version 1.5"
 
-[node name="OptionsPanel" type="PanelContainer" parent="." unique_id=203812683]
+[node name="Right" type="Container" parent="Menu"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 12.0
+offset_right = -40.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("5")
+most = Vector2(540, 580)
+side = Vector2(1, 0.5)
+
+[node name="OptionsPanel" type="PanelContainer" parent="Menu/Right" unique_id=203812683]
 unique_name_in_owner = true
 visible = false
-layout_mode = 1
-anchors_preset = 6
-anchor_left = 1.0
-anchor_top = 0.5
-anchor_right = 1.0
-anchor_bottom = 0.5
-offset_left = -580.0
-offset_top = -290.0
-offset_right = -40.0
-offset_bottom = 290.0
-grow_horizontal = 0
-grow_vertical = 2
+layout_mode = 2
 theme_type_variation = &"SolidPanel"
 
-[node name="Box" type="VBoxContainer" parent="OptionsPanel" unique_id=105192498]
+[node name="Box" type="VBoxContainer" parent="Menu/Right/OptionsPanel" unique_id=105192498]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="Heading" type="Label" parent="OptionsPanel/Box" unique_id=412320492]
+[node name="Top" type="HBoxContainer" parent="Menu/Right/OptionsPanel/Box"]
 layout_mode = 2
+
+[node name="Heading" type="Label" parent="Menu/Right/OptionsPanel/Box/Top" unique_id=412320492]
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"Heading"
 text = "Settings"
 
-[node name="SettingsPanel" parent="OptionsPanel/Box" unique_id=294743626 instance=ExtResource("3")]
+[node name="Close" type="Button" parent="Menu/Right/OptionsPanel/Box/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"CompactButton"
+text = "Close"
+
+[node name="SettingsPanel" parent="Menu/Right/OptionsPanel/Box" unique_id=294743626 instance=ExtResource("3")]
 layout_mode = 2
 size_flags_vertical = 3
 can_restart = true

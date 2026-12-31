@@ -25,6 +25,7 @@ shape = SubResource("Shape")
 
 [node name="Contact" type="Node" parent="."]
 script = ExtResource("3")
+kind = 7
 display_name = "Drone"
-description = "Fast and fragile. Attacks in dives with fixed guns."
+description = "Neutral until somebody shoots at it. Fast and fragile, dives at its target."
 blast = 6.0

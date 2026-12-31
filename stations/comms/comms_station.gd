@@ -204,7 +204,7 @@ func _update_list() -> void:
 			_rows[i].show_nothing()
 	%Scope.selected = _selected
 	%Count.text = str(found.size())
-	var hostiles := found.filter(ship.sensors.on_tracker).size()
+	var hostiles := found.filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE and ship.sensors.is_identified(c)).size()
 	%Hostiles.text = str(hostiles)
 	%Hostiles.color = Console.DANGER if hostiles > 0 else Console.BRIGHT
 

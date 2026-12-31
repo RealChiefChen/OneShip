@@ -1,7 +1,8 @@
 class_name TitanGuns
 extends Node3D
-## The guns on the hull of a titan. Each of them aims at the closest enemy that it can see
-## from where it stands, and fires as soon as it points there.
+## The guns on the hull of a titan. They rest until somebody has shot at the titan. Then each of them
+## aims at the closest of those that it can see from where it stands, and fires as soon as it points
+## there. See Titan.take_damage().
 ##
 ## What the guns aim at only depends on where everything is, so every player works that out
 ## alone. The shots come from the host like all others.
@@ -10,6 +11,8 @@ extends Node3D
 const RANGE := 1250.0
 const BOLT_SPEED := 600.0
 const DAMAGE := 34.0
+## The same for a shot that hits our ship. A few seconds of that are more than it can take.
+const DAMAGE_TO_SHIP := 14.0
 ## Seconds between two shots of the same gun.
 const RELOAD := Vector2(2.4, 3.8)
 ## How fast they turn, in radians per second.
@@ -34,7 +37,8 @@ class Gun:
 	## Where it stands on the ship, how it is turned there and how large it is.
 	var mount: Transform3D
 	var size := 1.0
-	var target: Contact
+	## Our own ship, or somebody else's.
+	var target: Node3D
 	var has_target := false
 	var yaw := 0.0
 	var pitch := 0.0
@@ -135,23 +139,41 @@ func _aim(gun: Gun, delta: float) -> bool:
 
 
 ## Which way a gun has to shoot to hit something that is moving, as seen from its mount.
-func _way_to(gun: Gun, enemy: Contact) -> Vector3:
+func _way_to(gun: Gun, enemy: Node3D) -> Vector3:
 	var from := _titan.global_transform * gun.mount * (PIVOT * gun.size)
-	var there := Weapons.lead_point(from, enemy.position, enemy.velocity() - _titan.contact.velocity(), BOLT_SPEED)
-	return (_titan.global_basis * gun.mount.basis).inverse() * from.direction_to(there)
+	return (_titan.global_basis * gun.mount.basis).inverse() * from.direction_to(_lead(from, enemy))
+
+
+## Where to shoot from here to hit it.
+func _lead(from: Vector3, enemy: Node3D) -> Vector3:
+	var speed: Vector3 = (enemy as PlayerShip).velocity if enemy is PlayerShip else (enemy.get_node("Contact") as Contact).velocity()
+	return Weapons.lead_point(from, enemy.global_position, speed - _titan.contact.velocity(), BOLT_SPEED)
+
+
+## Everybody who has it coming.
+func _enemies() -> Array[Node3D]:
+	var found: Array[Node3D] = []
+	var ship := Game.current.ship
+	if _titan.is_angry() and not ship.destroyed and not Game.current.mission.is_safe():
+		found.append(ship)
+	if _titan.contact.setup.get("shoots_at_others", false):
+		for contact in Game.current.hostiles():
+			if not contact.body is Titan:
+				found.append(contact.body)
+	return found
 
 
 ## The closest enemy that is not behind the hull. Torpedoes only count when there is no ship.
-func _closest_enemy(gun: Gun) -> Contact:
+func _closest_enemy(gun: Gun) -> Node3D:
 	var from := _titan.global_transform * gun.mount.origin
 	var up := _titan.global_basis * gun.mount.basis.y
-	var best: Contact = null
+	var best: Node3D = null
 	var best_distance := RANGE
 	var best_is_torpedo := true
-	for enemy in Game.current.hostiles():
-		var away := enemy.position - from
+	for enemy in _enemies():
+		var away := enemy.global_position - from
 		var distance := away.length()
-		var is_torpedo := enemy.body is Torpedo
+		var is_torpedo := enemy is Torpedo
 		if distance > RANGE or away.dot(up) < distance * LOWEST or (is_torpedo and not best_is_torpedo):
 			continue
 		if distance < best_distance or (best_is_torpedo and not is_torpedo):
@@ -165,6 +187,8 @@ func _closest_enemy(gun: Gun) -> Contact:
 
 ## Host only.
 func _physics_process(delta: float) -> void:
+	if not _titan.contact.setup.get("shoots_at_ship", false) and not _titan.contact.setup.get("shoots_at_others", false):
+		return
 	for gun in _guns:
 		gun.reload -= delta
 		if gun.reload <= 0.0 and gun.is_aimed and is_instance_valid(gun.target):
@@ -172,10 +196,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _fire(gun: Gun) -> void:
+	var at_ship := gun.target is PlayerShip
+	if at_ship and Net.difficulty == Net.PEACEFUL:
+		return
 	var barrels := _titan.global_transform * gun.barrels()
 	var muzzle := barrels * (Vector3(ASIDE * gun.barrel, 0, -BARREL) * gun.size)
 	_sight.from = muzzle
-	_sight.to = gun.target.position
+	_sight.to = gun.target.global_position
 	var hit := get_world_3d().direct_space_state.intersect_ray(_sight)
 	if not hit.is_empty():  # an asteroid or a part of the ship is in the way
 		gun.reload = 0.4
@@ -184,6 +211,5 @@ func _fire(gun: Gun) -> void:
 	gun.reload = randf_range(RELOAD.x, RELOAD.y)
 	gun.barrel = -gun.barrel
 	var error := deg_to_rad(SPREAD)
-	var there := Weapons.lead_point(muzzle, gun.target.position, gun.target.velocity() - _titan.contact.velocity(), BOLT_SPEED)
-	var direction := muzzle.direction_to(there).rotated(barrels.basis.x, randfn(0.0, error)).rotated(barrels.basis.y, randfn(0.0, error))
-	Game.current.bolts.fire(muzzle, _titan.contact.velocity() + direction * BOLT_SPEED, Bolts.Kind.TITAN, DAMAGE)
+	var direction := muzzle.direction_to(_lead(muzzle, gun.target)).rotated(barrels.basis.x, randfn(0.0, error)).rotated(barrels.basis.y, randfn(0.0, error))
+	Game.current.bolts.fire(muzzle, _titan.contact.velocity() + direction * BOLT_SPEED, Bolts.Kind.TITAN, DAMAGE_TO_SHIP if at_ship else DAMAGE, at_ship)

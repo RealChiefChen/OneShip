@@ -53,6 +53,7 @@ var _entities := {}               # id -> Contact
 ## while somebody is going through a list.
 var _contacts: Array[Contact] = []
 var _hostiles: Array[Contact] = []
+var _targets: Array[Contact] = []
 var _moving: Array[Contact] = []
 var _drifting: Array[Contact] = []
 var _next_id := 1
@@ -129,9 +130,9 @@ func _prepare() -> void:
 		hud.cover("Getting the ship ready")
 		await get_tree().process_frame
 		for key: String in ENTITY_SCENES:
-			_scene_of(key)
+			scene_of(key)
 		if multiplayer.is_server():
-			Titan.make_shapes(_scene_of("titan"))
+			Titan.make_shapes(scene_of("titan"))
 		var samples := WarmUp.new()
 		ship.add_child(samples)
 		var ours := Net.my_role()
@@ -239,9 +240,14 @@ func contacts() -> Array[Contact]:
 	return _contacts
 
 
-## Every hostile ship and torpedo. The list cannot be changed either.
+## Everybody who is after the ship, and their torpedoes. The list cannot be changed either.
 func hostiles() -> Array[Contact]:
 	return _hostiles
+
+
+## Everything that the guns can be aimed at, hostile or not. See Contact.is_target().
+func targets() -> Array[Contact]:
+	return _targets
 
 
 ## Sorts everything into lists again. Call this when a contact has become an enemy, or no longer
@@ -250,10 +256,12 @@ func update_lists() -> void:
 	_contacts = []
 	_contacts.assign(_entities.values())
 	_hostiles = _contacts.filter(func(c: Contact) -> bool: return c.kind == Contact.Kind.HOSTILE)
+	_targets = _contacts.filter(func(c: Contact) -> bool: return c.is_target())
 	_moving = _contacts.filter(func(c: Contact) -> bool: return c.moves)
 	_drifting = _contacts.filter(func(c: Contact) -> bool: return c.is_drifting())
 	_contacts.make_read_only()
 	_hostiles.make_read_only()
+	_targets.make_read_only()
 
 
 # ------------------------------------------------- creating and removing
@@ -280,7 +288,7 @@ func despawn(gone: Contact, exploded: bool) -> void:
 ## `cell` and `inside` are the origin that the position was measured from.
 @rpc("authority", "reliable")
 func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transform3D, frequency: float, extra: Dictionary) -> void:
-	var body: Node3D = _scene_of(key).instantiate()
+	var body: Node3D = scene_of(key).instantiate()
 	var new_contact: Contact = body.get_node("Contact")
 	new_contact.id = id
 	new_contact.scene_key = key
@@ -294,7 +302,8 @@ func _spawn(id: int, key: String, cell: Vector3i, inside: Vector3, where: Transf
 	_entity_root.add_child(body)
 
 
-func _scene_of(key: String) -> PackedScene:
+## One of ENTITY_SCENES.
+func scene_of(key: String) -> PackedScene:
 	if not _scenes.has(key):
 		_scenes[key] = load(ENTITY_SCENES[key])
 	return _scenes[key]

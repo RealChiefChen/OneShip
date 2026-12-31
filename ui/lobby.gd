@@ -11,7 +11,7 @@ func _ready() -> void:
 		%Cards.add_child(card)
 	for level in Net.DIFFICULTIES:
 		%Difficulty.add_item(level)
-	%Difficulty.set_item_tooltip(Net.PEACEFUL, "Enemies never fire")
+	%Difficulty.set_item_tooltip(Net.PEACEFUL, "Nobody ever fires at the ship")
 	%Difficulty.item_selected.connect(Net.choose_difficulty)
 	%Seed.max_length = Net.MAX_SEED
 	%Seed.text_submitted.connect(func(_text: String) -> void: %Seed.release_focus())

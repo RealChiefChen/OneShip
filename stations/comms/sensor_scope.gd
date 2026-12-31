@@ -11,7 +11,7 @@ signal pinged(place: Place)
 signal ping_cleared(number: int)
 
 ## How a contact is drawn: a dot until it has been scanned.
-enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION, TITAN, CREATURE }
+enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION, TITAN, CREATURE, NEUTRAL }
 
 ## Seen from straight above, TILT would be 1 and RISE 0.
 const TILT := 0.76
@@ -48,6 +48,8 @@ static func color_of(contact: Contact) -> Color:
 			return Color(1.0, 0.83, 0.40)
 		CREATURE:
 			return Color(0.80, 0.62, 1.0)
+		NEUTRAL:
+			return TargetMarkers.NEUTRAL
 	return Color(0.80, 0.86, 0.92)
 
 
@@ -65,6 +67,8 @@ static func symbol_of(contact: Contact) -> int:
 			return TITAN
 		Contact.Kind.CREATURE:
 			return CREATURE
+		Contact.Kind.NEUTRAL:
+			return NEUTRAL
 	return SUPPLY
 
 
@@ -72,6 +76,8 @@ static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Colo
 	match symbol:
 		HOSTILE:
 			Console.triangle(canvas, at + Vector2(0, 6), at + Vector2(6, -5), at + Vector2(-6, -5), tint)
+		NEUTRAL:
+			canvas.draw_polyline(PackedVector2Array([at + Vector2(0, 5), at + Vector2(5, -4), at + Vector2(-5, -4), at + Vector2(0, 5), at + Vector2(5, -4)]), tint, 2.0, true)
 		GATE:
 			canvas.draw_arc(at, 6.5, 0.0, TAU, 24, tint, 2.5, true)
 		STATION:

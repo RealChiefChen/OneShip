@@ -3,8 +3,8 @@ extends CharacterBody3D
 ## A guided torpedo. Used by both sides; hostile ones can be shot down.
 ##
 ## Ours are the clever ones. They leave in the direction the turret was aimed,
-## steer around asteroids, look for a new target if they have none, and catch
-## everything hostile that is close when they go off.
+## steer around asteroids, look for a hostile target if they have none, and catch
+## every ship that is close when they go off.
 
 @export var hostile := false
 @export var speed := 130.0
@@ -18,7 +18,7 @@ const ASTEROIDS := 4
 const LIMBS := 8  # the arms of the kraken
 ## Ours go off when they get this close to their target.
 const FUSE := 9.0
-## Hostiles within this distance of one of our torpedoes going off are hurt too,
+## Ships within this distance of one of our torpedoes going off are hurt too,
 ## less the farther away they are.
 const BLAST_RADIUS := 28.0
 ## How far, and how far off to the side, ours can find a target by themselves.
@@ -86,7 +86,8 @@ func _choose_heading() -> Vector3:
 	if hostile:
 		return global_position.direction_to(Game.current.ship.global_position)
 	if not is_instance_valid(_target):
-		_target = Weapons.closest_hostile(global_position, -global_basis.z, deg_to_rad(SEEKER_DEGREES), SEEKER_RANGE)
+		# It never picks a fight with somebody by itself.
+		_target = Weapons.closest_of(Game.current.hostiles(), global_position, -global_basis.z, deg_to_rad(SEEKER_DEGREES), SEEKER_RANGE)
 	if _target == null:
 		return -global_basis.z
 	var goal := Weapons.lead_point(global_position, _target.position, _target.velocity(), speed)
@@ -120,8 +121,10 @@ func _explode(struck: Object) -> void:
 		(struck as Asteroid).take_damage(damage)
 	elif struck is Kraken or struck is Kraken.Limb:
 		struck.call(&"take_damage", damage * Weapons.SCANNED_BONUS)
+	elif struck is Titan:
+		(struck as Titan).take_damage(damage, not hostile)
 	if not hostile:
-		for other in Game.current.hostiles():
+		for other in Game.current.targets():
 			if other.body is Kraken:
 				continue  # it only feels a direct hit
 			var distance := global_position.distance_to(other.position)

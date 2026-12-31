@@ -8,7 +8,7 @@ enum Kind {
 	TURRET,   ## The Gunner's lasers.
 	MINIGUN,  ## The Pilot's gun: smaller.
 	HOSTILE,
-	TITAN,    ## The guns of a titan. They are on our side.
+	TITAN,    ## The guns of a titan. They shoot at whoever has shot at it.
 }
 
 const LIFETIME := 2.2
@@ -36,6 +36,8 @@ class Bolt:
 	var velocity: Vector3
 	var kind: Kind
 	var damage: float
+	## Host only: whether it is meant for our ship.
+	var at_ship := false
 	var age := 0.0
 	## Which way it points, with the thickness and length for its kind.
 	var shape: Basis
@@ -65,10 +67,11 @@ func _ready() -> void:
 	multimesh.visible_instance_count = 0
 
 
-## Host only.
-func fire(from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float) -> void:
+## Host only. `at_ship` is for shots of titans, which can be meant for anybody.
+func fire(from: Vector3, bolt_velocity: Vector3, kind: Kind, damage: float, at_ship := false) -> void:
 	_next_id = (_next_id + 1) & 0xFFFF
 	if _add(_next_id, from, bolt_velocity, kind, damage):
+		_bolts[-1].at_ship = at_ship or kind == Kind.HOSTILE
 		_new_shots.append([_next_id, kind, Game.current.universe.place_of(from), bolt_velocity])
 
 
@@ -201,7 +204,7 @@ func _physics_process(delta: float) -> void:
 		var next := bolt.position + bolt.velocity * delta
 		_query.from = bolt.position
 		_query.to = next
-		_query.collision_mask = (SHIP if bolt.kind == Kind.HOSTILE else HOSTILES | LIMBS) | ASTEROIDS
+		_query.collision_mask = (SHIP if bolt.at_ship else HOSTILES | LIMBS) | ASTEROIDS
 		var hit := space.intersect_ray(_query)
 		bolt.position = next
 		if not hit.is_empty():
@@ -264,6 +267,9 @@ func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
 		spark = Spark.FLESH
 	elif collider is Torpedo:
 		(collider as Torpedo).take_damage(bolt.damage)
+	elif collider is Titan:
+		if bolt.kind != Kind.TITAN:
+			(collider as Titan).take_damage(bolt.damage, bolt.kind != Kind.HOSTILE)
 	elif collider is Asteroid:
 		(collider as Asteroid).take_damage(bolt.damage)
 		spark = Spark.ROCK

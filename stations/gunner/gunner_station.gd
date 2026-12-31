@@ -208,12 +208,12 @@ func read_instruments() -> void:
 	%Chasing.text = "No lock" if lock == null else ship.sensors.label_of(lock) if ship.sensors.is_identified(lock) else "Unknown"
 
 
-## The scanned hostile closest to the middle of the window, if one is in view.
+## The scanned ship closest to the middle of the window, if one is in view.
 func _in_the_sights() -> Contact:
 	var direction := -camera.global_basis.z
 	var best: Contact = null
 	var best_angle := deg_to_rad(camera.fov * 0.6)
-	for contact in game.hostiles():
+	for contact in game.targets():
 		if ship.sensors.on_tracker(contact):
 			var angle := direction.angle_to(contact.screen_position() - camera.global_position)
 			if angle < best_angle:

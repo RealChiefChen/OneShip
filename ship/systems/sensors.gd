@@ -80,15 +80,15 @@ func is_identified(contact: Contact) -> bool:
 
 
 ## Whether Comms can mark this for the Gunner. It has to be scanned first, because
-## until then nobody knows that it is hostile.
+## until then nobody knows what it is.
 func can_send_to_gunner(contact: Contact) -> bool:
-	return contact.kind == Contact.Kind.HOSTILE and is_identified(contact)
+	return contact.is_target() and is_identified(contact)
 
 
-## Whether the Gunner's instruments follow something: only scanned hostiles that
-## are still in range.
+## Whether the Gunner's instruments follow something: only scanned ships that are still in
+## range, and the kraken.
 func on_tracker(contact: Contact) -> bool:
-	return contact.kind == Contact.Kind.HOSTILE and is_identified(contact) and can_detect(contact)
+	return contact.is_target() and is_identified(contact) and can_detect(contact)
 
 
 func progress_of(contact: Contact) -> float:
@@ -221,7 +221,7 @@ func _clear_ping(number: int) -> void:
 func label_of(contact: Contact) -> String:
 	if not is_identified(contact):
 		return "%s %02d" % ["Beacon" if contact.is_beacon() else "Huge echo" if contact.is_huge() else "Unknown", contact.id % 100]
-	var has_number := contact.kind == Contact.Kind.HOSTILE and not contact.body is Kraken  # there is only one
+	var has_number := contact.body is Enemy or contact.body is Torpedo  # there is only one of everything else
 	return "%s %02d" % [contact.display_name, contact.id % 100] if has_number else contact.display_name
 
 

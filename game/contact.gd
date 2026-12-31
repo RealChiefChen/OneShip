@@ -5,13 +5,14 @@ extends Node
 ## the Comms sensors. The game refers to it by `id`.
 
 enum Kind {
-	HOSTILE,
+	HOSTILE,   ## Attacks the ship. Nobody does that unless the crew has shot at them first.
 	GATE,
 	SUPPLY,
 	FRIENDLY,  ## Our own torpedoes. Shared, but not shown on sensors.
 	STATION,
 	TITAN,
 	CREATURE,  ## The kraken, as long as nobody shoots at it. After that it is hostile.
+	NEUTRAL,   ## A ship that minds its own business. The same goes for that.
 }
 
 @export var kind := Kind.HOSTILE
@@ -79,6 +80,12 @@ func screen_position() -> Vector3:
 ## what they are or where they are, that takes a scan.
 func is_beacon() -> bool:
 	return kind == Kind.GATE or kind == Kind.STATION
+
+
+## Whether it makes sense to aim at it: at ships and their torpedoes, and at the kraken. They do
+## not have to be hostile. A titan does not even notice.
+func is_target() -> bool:
+	return (kind == Kind.HOSTILE or kind == Kind.NEUTRAL or kind == Kind.CREATURE) and not body is Titan
 
 
 ## Titans and the kraken. The echo of something that large comes back from far away. It shows

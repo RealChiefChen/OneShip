@@ -1,9 +1,9 @@
 class_name ThreatRing
 extends Control
-## The tracker: which way the scanned enemies are, as far as the edge of the fog.
-## The ship is in the middle with its nose up. The wedge shows what the turret
-## window can see, so swing it onto a dot to find that enemy. A line up or down
-## from a dot shows that it is above or below the ship.
+## The tracker: which way the scanned ships are, as far as the edge of the fog. Red ones are
+## hostile. Our ship is in the middle with its nose up. The wedge shows what the turret
+## window can see, so swing it onto a dot to find that ship. A line up or down
+## from a dot shows that it is above or below us.
 
 const REACH := 1000.0
 const GRID := Color(1.0, 0.55, 0.47)
@@ -55,12 +55,12 @@ func _draw() -> void:
 	draw_colored_polygon(wedge, Color(0.95, 0.98, 1.0, 0.13))
 	draw_line(middle, middle + Vector2.from_angle(facing) * radius, Color(0.95, 0.98, 1.0, 0.65), 1.0, true)
 
-	for contact in game.hostiles():
+	for contact in game.targets():
 		if not ship.sensors.on_tracker(contact):
 			continue
 		var local := into_ship * contact.position / REACH
 		var flat := Vector2(local.x, local.z)
-		var tint := TargetMarkers.HOSTILE
+		var tint := TargetMarkers.HOSTILE if contact.kind == Contact.Kind.HOSTILE else TargetMarkers.NEUTRAL
 		var beyond := flat.length() > 1.0
 		var foot := middle + flat.limit_length(1.0) * radius
 		var tip := foot - Vector2(0, clampf(local.y, -0.35, 0.35) * radius)

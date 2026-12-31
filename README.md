@@ -98,7 +98,8 @@ coast, and hold Space to fire the engines against your course until the ship sta
 still. There is no top speed, so start braking early. Shots keep the ship's speed.
 
 **Space stations:** every station has an opening with a barrier of energy in it. Fly
-through the barrier, at any speed, and the station takes over and brings the ship in.
+through the barrier, at any speed, and the station takes over and brings the ship in. Behind it
+the doors slide shut, and then they push forward until they lie flat against the barrier.
 Everyone sees the station from outside until somebody in the crew presses Space. Then it
 lets the ship go again. In the meantime you can visit the bar, see below. Nothing can hurt the
 ship in there, and whoever is after it gives up after a while. The station repairs everything:
@@ -111,7 +112,9 @@ mouse, run with Shift, hop with Space, wave with Q and use things with E. Enter,
 you came in through, leads back to the ship.
 
 - **The guests** are always the same in the same bar, and all of you see the same ones. Talk to
-  them. Some of them know where there is a kraken, a titan or a nest of drones, and that is true.
+  them. They only talk about themselves, so finding out what is around is still up to Comms.
+- **The window** shows the docking bay with your ship in it. Its doors are shut, and small robots
+  weld on the hull.
 - **The bartender** is a robot and mixes six drinks. Click to drink. Most of them do something to
   you for a while. Black coffee helps.
 - **The job board** hangs to the left of the door. The captain can take one job for the ship, and
@@ -273,17 +276,18 @@ Most numbers are constants at the top of the script they belong to.
 | How often ion storms come up, how fast they drift, how far they ionize space and what they do | `world/ion_storms.gd` |
 | The charged specks and the lightning in a storm | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
 | What stations are called and painted like | `world/space_station.gd` |
-| How docking works and how long it takes, for stations and titans | `world/dock.gd` |
+| How docking works, how long it takes and how the doors move, for stations and titans | `world/dock.gd` |
 | What titans are called and painted like, how much they put up with, and their guns | `world/titan.gd`, `titan_guns.gd` |
 | How strong, fast and hungry the kraken is, and how it moves its beak and its arms | `enemies/kraken.gd`, `kraken_arms.gd` |
 | The jobs on the board, and what the ship remembers about its own | `game/job.gd`, `take_job()` in `game/mission.gd` |
 | Who may go to the bar, and what the others get to know about it | `game/shore_leave.gd` |
 | The bar: its guests, drinks, what can be used, and what it sounds like | `bar/space_bar.gd` |
+| The docking bay behind the window of the bar | `bar/docking_bay.gd`, and `bay()` in `tools/build_bar.py` |
 | What the guests are called and what they say | `bar/small_talk.gd` |
 | How they look and move | `LOOKS` and the rest of `bar/folk.gd` |
 | How one walks | `bar/walker.gd` |
 | The shape of the stations, the titans, the kraken, the drone nests, the bar and its guests | `build_station.py`, `build_titan.py`, `build_kraken.py`, `build_nest.py`, `build_bar.py` and `build_folk.py` in `tools/`, which need Python with numpy |
-| The sounds of storms, titans, the kraken, the drone nests and the bar | `tools/build_sounds.py` and `build_bar_sounds.py`, which need Python with numpy |
+| The sounds of storms, titans, the kraken, the drone nests, the lock of the doors and the bar | `tools/build_sounds.py` and `build_bar_sounds.py`, which need Python with numpy |
 | The view of the station while docked | `ui/docking_view.gd` |
 | What can be set, the defaults and the quality levels | `autoload/settings.gd` |
 | The settings on the screen | `ui/settings_panel.gd` |
@@ -313,7 +317,9 @@ has, and every player knows it.
 
 **Change the bar:** its walls, its furniture and its lamps are all in `tools/build_bar.py`. It also works
 out where the light falls, which takes a few seconds, and writes down for the game where the lamps,
-the seats and everything solid are. To add another species, write a function for it in
+the seats and everything solid are. The symbols on the door in the corner are in `visitors()`. The game
+says that there are fourteen, so if you add one, change that in `bar/space_bar.gd` as well.
+To add another species, write a function for it in
 `tools/build_folk.py`, then add its name to `ALIENS` and its colors to `LOOKS` in `bar/folk.gd`, and
 what it says to `bar/small_talk.gd`. It gets the same bones as all others, so it knows how to sit, drink
 and dance.
@@ -400,7 +406,8 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   because it always flies straight on, and for the arms of the kraken.
 - **The bar has 38 lamps, and none of them is a real one.** Their light is painted on the room in
   advance, see `tools/build_bar.py`. Shaders only work out the reflections, and how much light
-  falls on those who move. The bar is a world of its own. While you are in there, nothing else is drawn.
+  falls on those who move. The bar is a world of its own, with a copy of the docking bay and the ship
+  behind its window. While you are in there, nothing else is drawn.
 - **There can be hundreds of asteroids.** Not every version of Godot has room for a shader value
   that is different for each of them. So how an asteroid turns follows from its size.
 

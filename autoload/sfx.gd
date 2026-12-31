@@ -8,7 +8,7 @@ const FOLDER := "res://assets/sounds/%s.wav"
 const NAMES: Array[String] = [
 	"laser", "enemy_laser", "minigun", "torpedo", "explosion", "shield_hit", "hull_hit",
 	"click", "deny", "message", "attention", "scan_done", "good", "perfect", "pickup",
-	"weld", "breaker", "jump", "turret", "barrier", "doors", "thunder", "cannon", "roar", "song",
+	"weld", "breaker", "jump", "turret", "barrier", "doors", "lock", "thunder", "cannon", "roar", "song",
 	"step", "pour", "sip", "glass", "beep", "voice_1", "voice_2", "voice_3",
 ]
 ## These repeat until they are told to stop.

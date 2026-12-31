@@ -3,7 +3,7 @@ extends Control
 ## The space bar in every station and titan, through the eyes of somebody from the crew who walks around in it.
 ## Game shows this instead of the view from outside while ShoreLeave says that we are in here.
 ##
-## The room is the same everywhere, see BarPlan. Its name, its guests and their stories come from the
+## The room is the same everywhere, see BarPlan. Its name, its guests and what they say come from the
 ## dock, so every bar has regulars of its own, and they are the same for all players. How they move only
 ## depends on the time. So all that has to be sent is where the crew walks, and what they order.
 ##
@@ -67,6 +67,7 @@ class Mate:
 class Spot:
 	var at := Vector3.ZERO
 	var reach := REACH
+	var aim := AIM
 	var text := ""
 	var action: Callable
 	## Whether one has to be on the north side of it, like in front of the door.
@@ -117,7 +118,6 @@ var _title_time := 0.0
 ## Counts frames, so that those whom nobody sees can take breaks.
 var _frame := 0
 var _pieces: Array[MeshInstance3D] = []
-var _traffic: Array[Node3D] = []
 var _in_hand: Node3D
 var _sweeper: MeshInstance3D
 
@@ -126,6 +126,7 @@ var _sweeper: MeshInstance3D
 @onready var bartender: Bartender = $View/Bartender
 @onready var board: JobBoard = $View/JobBoard
 @onready var _room: Node3D = $View/Room
+@onready var _bay: DockingBay = $View/DockingBay
 @onready var _picture: TextureRect = $Picture
 @onready var _eyes: ShaderMaterial = $Picture.material
 @onready var _environment: Environment = $View/WorldEnvironment.environment
@@ -173,8 +174,9 @@ func _follow_settings() -> void:
 	Settings.set_up(view)
 	view.scaling_3d_scale = Settings.resolution
 	_environment.glow_enabled = Settings.glow
-	var paint: ShaderMaterial = _room.get_node("Room").material_override
-	paint.set_shader_parameter(&"most_reflections", {Settings.LOW: 8, Settings.MEDIUM: 18}.get(Settings.detail, 32))
+	for part: String in ["Room", "Window"]:
+		var paint: ShaderMaterial = _room.get_node(part).material_override
+		paint.set_shader_parameter(&"most_reflections", {Settings.LOW: 8, Settings.MEDIUM: 18}.get(Settings.detail, 32))
 	%Dust.emitting = Settings.effects > Settings.LOW
 	%Dust.visible = Settings.effects > Settings.LOW
 	%Keys.visible = Settings.show_help
@@ -195,6 +197,11 @@ func _build_room() -> void:
 	tank.shader = preload("res://assets/shaders/bar_tank.gdshader")
 	BarPlan.light(tank)
 	(_room.get_node("Tank") as MeshInstance3D).material_override = tank
+	var glass := ShaderMaterial.new()
+	glass.shader = preload("res://assets/shaders/bar_window.gdshader")
+	BarPlan.light(glass)
+	(_room.get_node("Window") as MeshInstance3D).material_override = glass
+	_bay.build(dock, _room, paint)
 	for solid in BarPlan.solids():
 		_add_solid(solid[0], solid[1])
 
@@ -218,23 +225,6 @@ func _build_room() -> void:
 		sign_.material_override = glow
 		sign_.transform = Transform3D(Basis(Vector3.UP, side), BarPlan.spot(plan.counter) + Vector3(0.0, 4.02, 3.36 * cos(side)))
 		view.add_child(sign_)
-
-	# What is outside: the colors of space around here, a planet, our own ship, and some traffic.
-	var sky: ShaderMaterial = _environment.sky.sky_material
-	var colors := game.universe.background()
-	sky.set_shader_parameter(&"near_color", colors[0])
-	sky.set_shader_parameter(&"far_color", colors[1])
-	sky.set_shader_parameter(&"planet_color", Color.from_hsv(dice.randf(), 0.45, 0.75))
-	sky.set_shader_parameter(&"planet_direction", Vector3(dice.randf_range(-0.55, 0.45), dice.randf_range(0.03, 0.16), -1.0).normalized())
-	sky.set_shader_parameter(&"planet_size", dice.randf_range(0.10, 0.26))
-	sky.set_shader_parameter(&"offset", Vector3(dice.randf(), dice.randf(), dice.randf()) * 40.0)
-	var ship: Node3D = $View/OurShip
-	ship.position = BarPlan.spot(plan.pad) + Vector3(0.0, 4.3, 0.0)
-	ship.rotation.y = 2.45
-	for model: String in ["raider", "gunship", "drone"]:
-		var other: Node3D = (load("res://assets/models/%s.glb" % model) as PackedScene).instantiate()
-		view.add_child(other)
-		_traffic.append(other)
 
 	# Light in the smoke, below the lamps and the spots over the stage.
 	for spot: Array in plan.spots:
@@ -271,10 +261,13 @@ func _build_room() -> void:
 	_counter.action = _open_menu.bind(true)
 	_add_spot(BarPlan.spot(plan.board) + Vector3.RIGHT * 0.3, "Look at the jobs", func() -> void: _open_board(true), 3.6)
 	_add_spot(Vector3(10.6, 1.4, -8.1), "Look into the tank", _say_that.bind("A piece of a kraken. The sign says: please do not tap on the glass. It taps back."), 2.6)
-	_add_spot(Vector3(9.4, 1.4, 8.9), "Try the door", _say_that.bind("There are fourteen symbols on this door. None of them looks like you."), 2.2)
+	# Only at its handle, so that the words on the screen are not in front of the symbols.
+	_add_spot(Vector3(8.98, 1.19, 8.87), "Try the door", _say_that.bind("There are fourteen symbols on this door. None of them looks like you."), 2.2).aim = 0.2
 	for x: float in [-1.7, -0.6, 0.5]:
 		_add_spot(Vector3(x, 1.3, 8.4), "Play Tentacles", _open_game.bind(true), 1.9)
-	_add_spot(Vector3(0.6, 1.6, -9.6), "Look out of the window", _say_that.bind("Our ship. It looks small from here."), 2.6)
+	# One looks down for this, so that nothing is in front of the ship.
+	for x: float in [-3.0, 0.8, 5.5]:
+		_add_spot(Vector3(x, 0.85, -9.1), "Lean on the window sill", _say_that.bind("Our ship. It looks small from here."), 2.2).aim = 0.25
 	# The door from inside, and the far wall of the lock behind it.
 	for z: float in [0.0, 2.7]:
 		_add_spot(BarPlan.spot(plan.door) + Vector3(0, 1.4, z), "Back to the ship", func() -> void: game.shore_leave.go(false), 2.2).only_from_north = z == 0.0
@@ -335,13 +328,12 @@ func _invite_guests() -> void:
 		var card := deck[i]
 		deck[i] = deck[other]
 		deck[other] = card
-	var stories := SmallTalk.rumors(game.universe.place_of(dock.global_position))
 	var seats: Dictionary = BarPlan.PLAN.data.seats
 
 	# The band first, because not everybody can play everything.
 	for part: Array in [["drums", Folk.Doing.DRUMS, ["Squid", "Brute", "Mantis", "Grey"]], ["keys", Folk.Doing.KEYS, ["Grey", "Mantis", "Squid", "Crystal"]], ["horn", Folk.Doing.HORN, ["Toad", "Furry", "Squid", "Grey", "Brute"]]]:
 		var seat: Array = seats[part[0]]
-		var guest := _seat(_draw_from(deck, part[2]), BarPlan.spot(seat), PI + float(seat[3]), part[1], dice, stories)
+		var guest := _seat(_draw_from(deck, part[2]), BarPlan.spot(seat), PI + float(seat[3]), part[1], dice)
 		if part[1] == Folk.Doing.DRUMS:
 			guest.folk.seat = 0.50
 			for hand: int in [Folk.HAND_L, Folk.HAND_R]:
@@ -351,21 +343,21 @@ func _invite_guests() -> void:
 			guest.folk.attach(Folk.make_thing("Horn", ["d8a040", "d8a040", "888888", "888888", "ffb84a", "e0a03c"]), Folk.HEAD, Vector3(-0.14, -0.01, mouth - 0.15))
 		guest.lines.assign(["Not now. We are in the middle of a song.", "We play this one until somebody stops us."])
 	for seat: Array in seats.dance:
-		_seat(_draw_from(deck, ["Jelly", "Furry", "Mushroom", "Toad", "Crystal", "Grey"]), BarPlan.spot(seat), seat[3], Folk.Doing.DANCE, dice, stories).lines.assign(["Can't talk! Dancing!", "Move your legs! Or whatever you have!"])
+		_seat(_draw_from(deck, ["Jelly", "Furry", "Mushroom", "Toad", "Crystal", "Grey"]), BarPlan.spot(seat), seat[3], Folk.Doing.DANCE, dice).lines.assign(["Can't talk! Dancing!", "Move your legs! Or whatever you have!"])
 	for seat: Array in seats.game:
-		var guest := _seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STOOL, dice, stories)
+		var guest := _seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STOOL, dice)
 		guest.folk.seat = 0.52
 		guest.table = 10
 		guest.lines.push_front("Shh. I am three moves away from losing.")
 	for seat: Array in _some_of(seats.stools, 5, dice):
-		_seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STOOL, dice, stories).folk.seat = 0.80
+		_seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STOOL, dice).folk.seat = 0.80
 	for k in 3:
 		for seat: Array in _some_of((seats.booths as Array).filter(func(s: Array) -> bool: return int(s[4]) == k), 2 + dice.randi() % 2, dice):
-			var guest := _seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.BOOTH, dice, stories)
+			var guest := _seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.BOOTH, dice)
 			guest.folk.seat = 0.47
 			guest.table = k
 	for seat: Array in _some_of(seats.window, 2, dice):
-		_seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STAND, dice, stories)
+		_seat(deck.pop_back(), BarPlan.spot(seat), seat[3], Folk.Doing.STAND, dice)
 
 
 ## The next card with one of these species on it, or the next one of all.
@@ -384,7 +376,7 @@ static func _some_of(all: Array, count: int, dice: RandomNumberGenerator) -> Arr
 	return picked
 
 
-func _seat(card: Array, at: Vector3, turn: float, doing: Folk.Doing, dice: RandomNumberGenerator, stories: Array[String]) -> Guest:
+func _seat(card: Array, at: Vector3, turn: float, doing: Folk.Doing, dice: RandomNumberGenerator) -> Guest:
 	var guest := Guest.new()
 	guest.folk = Folk.make(card[0], card[1])
 	guest.folk.number = _guests.size() * 3 + dice.randi() % 3
@@ -400,8 +392,6 @@ func _seat(card: Array, at: Vector3, turn: float, doing: Folk.Doing, dice: Rando
 		lines[i] = lines[other]
 		lines[other] = line
 	guest.lines.assign(lines)
-	if not stories.is_empty() and dice.randf() < 0.6:
-		guest.lines.insert(dice.randi() % 2, "%s %s" % [SmallTalk.OPENERS[dice.randi() % SmallTalk.OPENERS.size()], stories[_guests.size() % stories.size()]])
 	if doing in [Folk.Doing.STAND, Folk.Doing.STOOL, Folk.Doing.BOOTH] and card[0] != "Jelly":
 		var drink := DRINKS[dice.randi() % DRINKS.size()]
 		guest.folk.hold(_glass(drink))
@@ -540,13 +530,7 @@ func _move_things(time: float, delta: float) -> void:
 			_sweeper.rotation.y = lerp_angle(_sweeper.rotation.y, goal + 0.25 * sin(time * 1.7), 1.0 - exp(-3.0 * delta)) if delta > 0.0 else goal
 			break
 		at -= long_
-	# Ships that pass by outside.
-	for i in _traffic.size():
-		var period := 46.0 + 17.0 * i
-		var share := fmod(time + 13.0 * i, period) / period
-		var side := 1.0 if i % 2 == 0 else -1.0
-		_traffic[i].position = Vector3(lerpf(-190.0, 190.0, share) * side, 14.0 + 11.0 * i + 6.0 * sin(share * 5.0), -110.0 - 46.0 * i)
-		_traffic[i].rotation = Vector3(0.05 * cos(share * 5.0), -PI / 2.0 * side, 0.12 * sin(share * 7.0))
+	_bay.update(time)
 
 
 static func _square(piece: int, turn: int) -> Vector3:
@@ -586,7 +570,7 @@ func _find_spot() -> void:
 		for spot in _spots:
 			var way := spot.at - eye
 			var off := ahead.angle_to(way)
-			if way.length() < spot.reach and off < best and not (spot.only_from_north and eye.z > spot.at.z):
+			if way.length() < spot.reach and off < minf(best, spot.aim) and not (spot.only_from_north and eye.z > spot.at.z):
 				best = off
 				_spot = spot
 		var counter := BarPlan.spot(BarPlan.PLAN.data.counter)

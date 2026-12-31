@@ -31,7 +31,9 @@ const MAP_SHADERS := {
 }
 ## And for the space bar. Those are only drawn once on every computer, so that the driver has them on the
 ## disk when somebody goes there.
-const BAR_SHADERS: Array[String] = ["bar_beam", "bar_board", "bar_folk", "bar_room", "bar_tank"]
+const BAR_SHADERS: Array[String] = ["bar_beam", "bar_board", "bar_folk", "bar_room", "bar_tank", "bar_window"]
+## What is in the docking bay behind its window, apart from the ship.
+const BAY_SHADERS: Array[String] = ["paint", "paint_with_lamps"]
 ## The ones among them that are also used for things that are drawn many at a time.
 const FOR_MANY: Array[String] = ["storm_arcs", "storm_motes", "titan_hull"]
 const FOLDER := "res://assets/shaders/%s.gdshader"
@@ -99,14 +101,24 @@ func draw_for(role: int) -> void:
 	await tree.process_frame
 
 
-## The same for the space bar.
+## The same for the space bar. The docking bay behind its window has lamps but no sun, which takes yet
+## another version of the shaders.
 func draw_bar() -> void:
-	_add_small_view(BAR_SHADERS)
+	var map := _add_small_view(BAR_SHADERS + BAY_SHADERS)
+	var air: Environment = preload("res://bar/bar_environment.tres").duplicate()
+	air.glow_enabled = false  # there is no room for that in such a small picture
+	map.camera.environment = air
+	var ship := Game.current.ship.visuals.copy()
+	ship.scale = Vector3.ONE / SpaceMap.SHIP_LENGTH
+	map.stage.add_child(ship)
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 10.0
+	map.stage.add_child(lamp)
 	await get_tree().process_frame
 
 
 ## Not everything is in the same space as the ship.
-func _add_small_view(shaders: Array) -> void:
+func _add_small_view(shaders: Array) -> SpaceMap:
 	var map := SpaceMap.new()
 	map.size = Vector2(16, 16)
 	add_child(map)
@@ -114,6 +126,7 @@ func _add_small_view(shaders: Array) -> void:
 		var material := ShaderMaterial.new()
 		material.shader = load(FOLDER % shader)
 		map.stage.add_child(SpaceMap.new_shape(QuadMesh.new(), material))
+	return map
 
 
 func _add(mesh: Mesh, material: Material = null) -> void:

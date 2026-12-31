@@ -12,6 +12,8 @@ render_mode unshaded, fog_disabled;
 
 // How many lamps show in the reflections. Fewer are quicker to draw.
 uniform int most_reflections = 32;
+// The color of the smoke in the air, and how much of it there is on every meter.
+uniform vec4 smoke = vec4(0.085, 0.045, 0.105, 0.017);
 
 const int TILES = 1;
 const int PANELS = 2;
@@ -212,8 +214,6 @@ void fragment() {
 	}
 	// What glows is brighter than anything else can be.
 	color *= kind == NEON ? 1.9 : 1.0;
-	// There is some smoke in the air.
-	float smoke = 1.0 - exp(-far * 0.017);
-	color = mix(color, vec3(0.085, 0.045, 0.105), smoke * (1.0 - glow * 0.7));
+	color = mix(color, smoke.rgb, (1.0 - exp(-far * smoke.a)) * (1.0 - glow * 0.7));
 	ALBEDO = to_albedo(as_seen(color) + (hash(FRAGCOORD.xy + fract(TIME)) - 0.5) / 255.0);
 }

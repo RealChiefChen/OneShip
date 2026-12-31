@@ -3,8 +3,9 @@ extends Node
 ## The map of the world: everywhere the ship has been, and what it has found on the way that
 ## stays where it is. Comms can look at it, see stations/comms/world_map.gd.
 ##
-## Space stations, jump gates and supply pods go on the map as soon as Comms has scanned them, or
-## when the ship has come close enough to see them. Clusters of asteroids only need to be seen.
+## Space stations, jump gates and supply pods go on the map when Comms has scanned them. Before that
+## nobody knows what they are, not even if the ship has been there. Only clusters of asteroids just
+## have to be seen.
 ##
 ## The host keeps the map and tells the others whenever there is something new on it.
 
@@ -36,8 +37,10 @@ var marks := {}
 ## Goes up whenever the track changes, for those who draw it.
 var version := 0
 
-## Host only: where the ship has been since the last point.
+## Host only: where the ship has been since the last point, and the keys of all stations and gates
+## that it has visited, whether they are on the map or not.
 var _since: Array[Place] = []
+var _visited := {}
 var _look_timer := 0.0
 
 
@@ -113,15 +116,12 @@ func _look_around() -> void:
 		if not contact.setup.has("site"):
 			continue
 		var key: String = contact.setup.site
-		var visited := _is_visiting(contact)
-		if marks.has(key) and (marks[key].visited or not visited):
-			continue
-		if visited or game.ship.sensors.is_identified(contact) or contact.distance_to_ship() < sight:
+		if not marks.has(key) and game.ship.sensors.is_identified(contact):
 			var mark := Mark.new()
 			mark.kind = {Contact.Kind.STATION: Kind.STATION, Contact.Kind.GATE: Kind.GATE}.get(contact.kind, Kind.SUPPLY)
 			mark.name = contact.display_name
 			mark.place = Place.new(contact.setup.cell, contact.setup.inside)
-			mark.visited = visited
+			mark.visited = _visited.has(key)
 			mark.region = contact.setup.get("region", Vector3i.ZERO)
 			_put(key, mark)
 	for middle: Place in game.universe.clusters():
@@ -134,27 +134,18 @@ func _look_around() -> void:
 			_put(key, mark)
 
 
-## Whether the ship is docked at a station right now, or in a gate.
-func _is_visiting(contact: Contact) -> bool:
-	var mission := Game.current.mission
-	if contact.kind == Contact.Kind.GATE:
-		return mission.gate_id == contact.id
-	return mission.dock_id == contact.id
-
-
 func _put(key: String, mark: Mark) -> void:
 	Game.current.broadcast(self, &"_add_mark", [key, mark.to_array()])
 
 
-## The ship has come out of a gate, so that has been visited as well.
-func visit_gate(site: Universe.Site) -> void:
-	var mark := Mark.new()
-	mark.kind = Kind.GATE
-	mark.name = "Jump gate %s" % site.extra.name
-	mark.place = site.place
-	mark.visited = true
-	mark.region = site.extra.region
-	_put(site.key, mark)
+## The ship is at a station or in a gate. That does not put it on the map, but if it is there it gets
+## a line below it.
+func visit(key: String) -> void:
+	_visited[key] = true
+	if marks.has(key) and not marks[key].visited:
+		var mark := Mark.from_array(marks[key].to_array())
+		mark.visited = true
+		_put(key, mark)
 
 
 ## Something has been used up.

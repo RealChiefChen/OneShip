@@ -196,8 +196,8 @@ func _charge_drive(gate: Contact, delta: float) -> void:
 func _jump_through(gate: Contact) -> void:
 	var other := Game.current.universe.gate_beyond(gate.setup.region)
 	gate_id = gate.id
-	Game.current.chart.visit_gate(Game.current.universe.gate_in(gate.setup.region))
-	Game.current.chart.visit_gate(other)
+	Game.current.chart.visit(gate.setup.site)
+	Game.current.chart.visit(other.key)
 	_jump(other.place.moved(other.facing.z * JumpGate.EXIT), Basis.looking_at(other.facing.z), Chart.Way.GATE)
 
 
@@ -230,6 +230,8 @@ func _look_for_docks(delta: float) -> void:
 			_entry_velocity = into_dock.basis * (ship.velocity - contact.velocity())
 			dock_id = contact.id
 			visits += 1
+			if contact.setup.has("site"):  # a titan does not stay where it is
+				Game.current.chart.visit(contact.setup.site)
 			ship.helm.hand_over()
 			ship.service()
 			_go_on_to(Phase.DOCKING)

@@ -15,6 +15,6 @@ void fragment() {
 	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
 	float down = UV.y * 2.0;  // the other half of the picture is for the lids, which it does not have
 	float fade = pow(clamp(1.0 - down, 0.0, 1.0), 1.4) * smoothstep(0.0, 0.04, down);
-	ALBEDO = to_albedo(dance(tint, does.x, does.y));
-	ALPHA = strength * fade * facing * facing;
+	// The light is in the color and not in ALPHA, or some renderers would add more of it than others.
+	ALBEDO = to_albedo(dance(tint, does.x, does.y) * strength * fade * facing * facing);
 }

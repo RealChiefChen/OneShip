@@ -591,7 +591,8 @@ func _on_crew_changed() -> void:
 func _wanted_view() -> View:
 	if not mission.is_docked():
 		return View.STATION
-	return View.BAR if mission.phase == Mission.Phase.DOCKED and shore_leave.am_inside() else View.DOCK
+	var is_open := mission.phase == Mission.Phase.DOCKED and contact(mission.dock_id) != null
+	return View.BAR if is_open and shore_leave.am_inside() else View.DOCK
 
 
 ## Shows the player's own station, the view from outside while the ship is docked, or the space bar.

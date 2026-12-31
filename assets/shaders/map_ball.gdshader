@@ -11,6 +11,6 @@ uniform vec2 strength = vec2(0.30, 0.02);
 
 void fragment() {
 	float facing = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
-	ALBEDO = to_albedo(from_picker(tint));
-	ALPHA = mix(strength.y, strength.x, pow(1.0 - facing, 3.0));
+	// The light is in the color and not in ALPHA, or some renderers would add more of it than others.
+	ALBEDO = to_albedo(from_picker(tint) * mix(strength.y, strength.x, pow(1.0 - facing, 3.0)));
 }

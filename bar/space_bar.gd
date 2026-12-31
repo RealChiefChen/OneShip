@@ -89,11 +89,15 @@ var _guests: Array[Guest] = []
 var _mates := {}  # peer id -> Mate
 var _spots: Array[Spot] = []
 var _orders: Array[Order] = []
+## What we would use right now, and the counter, which can be used from all around.
 var _spot: Spot
+var _counter := Spot.new()
+## Which drink is in our hand, how many sips are left, and how long the one that we take still lasts.
 var _drink := -1
 var _sips := 0
 var _sipping := 0.0
 var _waving := 0.0
+## How strongly we still feel each of the drinks, from 0 to 1. See bar_eyes.gdshader.
 var _effects := {&"colors": 0.0, &"shock": 0.0, &"dark": 0.0, &"frost": 0.0, &"light": 0.0, &"sway": 0.0}
 var _send_timer := 0.0
 var _quiet := 0.0
@@ -104,10 +108,13 @@ var _speaker: Folk
 var _said := 0.0
 var _voice := 1.0
 var _syllable := 0
+## How far the door is open, whether we have gone through it, and how far the camera is in front of the
+## board, all from 0 to 1.
 var _door := 0.0
 var _has_been_inside := false
 var _reading := 0.0
 var _title_time := 0.0
+## Counts frames, so that those whom nobody sees can take breaks.
 var _frame := 0
 var _pieces: Array[MeshInstance3D] = []
 var _traffic: Array[Node3D] = []
@@ -259,7 +266,9 @@ func _build_room() -> void:
 	_sweeper = Folk.make_thing("Sweeper", ["c9c4b8", "8a8578", "3a8fb0", "d0a040", "7affe0"])
 	view.add_child(_sweeper)
 
-	# Things that are worth a look.
+	# Things that can be used, or are worth a look.
+	_counter.text = "Order a drink"
+	_counter.action = _open_menu.bind(true)
 	_add_spot(BarPlan.spot(plan.board) + Vector3.RIGHT * 0.3, "Look at the jobs", func() -> void: _open_board(true), 3.6)
 	_add_spot(Vector3(10.6, 1.4, -8.1), "Look into the tank", _say_that.bind("A piece of a kraken. The sign says: please do not tap on the glass. It taps back."), 2.6)
 	_add_spot(Vector3(9.4, 1.4, 8.9), "Try the door", _say_that.bind("There are fourteen symbols on this door. None of them looks like you."), 2.2)
@@ -582,22 +591,12 @@ func _find_spot() -> void:
 				_spot = spot
 		var counter := BarPlan.spot(BarPlan.PLAN.data.counter)
 		var to_counter := Vector2(counter.x - eye.x, counter.z - eye.z)
-		if _spot == null and to_counter.length() < 4.6 and Vector2(ahead.x, ahead.z).angle_to(to_counter) < 0.8 and Vector2(ahead.x, ahead.z).angle_to(to_counter) > -0.8:
-			_spot = _bar_spot
+		if _spot == null and to_counter.length() < 4.6 and absf(Vector2(ahead.x, ahead.z).angle_to(to_counter)) < 0.8:
+			_spot = _counter
 	%Prompt.visible = _spot != null
 	if _spot:
 		%PromptText.text = _spot.text
 	%Dot.modulate.a = 0.0 if _mode != Mode.WALK else 0.9 if _spot else 0.35
-
-
-var _bar_spot := _new_bar_spot()
-
-
-func _new_bar_spot() -> Spot:
-	var spot := Spot.new()
-	spot.text = "Order a drink"
-	spot.action = func() -> void: _open_menu(true)
-	return spot
 
 
 func _input(event: InputEvent) -> void:
@@ -702,7 +701,7 @@ func _open_board(on: bool) -> void:
 		_mode = Mode.WALK
 	board.hovered = -1
 	%BoardHint.visible = _mode == Mode.BOARD
-	%BoardHint.text = "Click a job to take it, and once more to give it back.     E  Step back" if Net.am_captain() else "Only the captain can take a job. That is %s.     E  Step back" % Net.name_of(Net.captain())
+	%BoardText.text = "Click a job to take it, and once more to give it back.     E  Step back" if Net.am_captain() else "Only the captain can take a job. That is %s.     E  Step back" % Net.name_of(Net.captain())
 
 
 func _card_under(at: Vector2) -> int:

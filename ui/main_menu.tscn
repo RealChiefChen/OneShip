@@ -151,7 +151,7 @@ offset_right = 272.0
 offset_bottom = -20.0
 grow_vertical = 0
 theme_type_variation = &"Caption"
-text = "Version 1.8"
+text = "Version 1.9"
 
 [node name="Right" type="Container" parent="Menu"]
 layout_mode = 1

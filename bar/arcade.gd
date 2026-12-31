@@ -140,8 +140,8 @@ func _lose() -> void:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.01, 0.012, 0.03))
-	var large := size.y / FIELD.y
-	draw_set_transform(Vector2((size.x - FIELD.x * large) / 2.0, 0.0), 0.0, Vector2.ONE * large)
+	var large := minf(size.x / FIELD.x, size.y / FIELD.y)
+	draw_set_transform((size - FIELD * large) / 2.0, 0.0, Vector2.ONE * large)
 	var font := get_theme_default_font()
 	for i in 40:  # stars
 		draw_rect(Rect2(fmod(i * 97.3, FIELD.x), fmod(i * 53.7 + _clock * (4.0 + i % 3 * 5.0), FIELD.y), 1, 1), Color(1, 1, 1, 0.15 + 0.1 * (i % 3)))

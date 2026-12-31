@@ -60,7 +60,7 @@ func _request_visit(inside: bool) -> void:
 
 
 func _on_peer_disconnected(id: int) -> void:
-	if multiplayer.is_server() and guests.has(id):
+	if is_inside_tree() and multiplayer.is_server() and guests.has(id):  # not while the mission ends
 		_leave(id)
 
 

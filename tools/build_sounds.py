@@ -1,8 +1,8 @@
-"""Builds the sounds of the ion storms, the titans and the kraken.
+"""Builds the sounds of the ion storms, the titans, the kraken and the drone nests.
 
     python3 tools/build_sounds.py          (needs Python 3 with numpy)
 
-Overwrites thunder.wav, cannon.wav, roar.wav and song.wav in assets/sounds, so make
+Overwrites thunder.wav, cannon.wav, roar.wav, song.wav and nest.wav in assets/sounds, so make
 changes to them here. Godot picks up the result the next time its window gets focus.
 The other sounds are not made by this.
 """
@@ -52,15 +52,21 @@ def echo(sound, length, seed, share):
     return dry / np.max(np.abs(dry)) * (1 - share) + wet / np.max(np.abs(wet)) * share
 
 
-def write(name, sound, loudness=0.9):
+def write(name, sound, loudness=0.9, loops=False):
+    """`loops` is for a sound that ends exactly where it begins."""
     fade = int(0.02 * RATE)
     sound = sound - np.mean(sound)
+    if loops:
+        return save(name, np.tanh(sound / np.max(np.abs(sound)) * 1.1) * loudness)
     heard = np.nonzero(np.abs(sound) > np.max(np.abs(sound)) * 0.004)[0]
     sound = sound[:heard[-1] + fade]  # nobody can hear the rest of the echo
     sound[:32] *= np.linspace(0, 1, 32)
     sound[-fade:] *= np.linspace(1, 0, fade)
     sound = np.tanh(sound / np.max(np.abs(sound)) * 1.3)
-    sound = sound / np.max(np.abs(sound)) * loudness
+    save(name, sound / np.max(np.abs(sound)) * loudness)
+
+
+def save(name, sound):
     with wave.open(str(FOLDER / f"{name}.wav"), "wb") as file:
         file.setnchannels(1)
         file.setsampwidth(2)
@@ -112,7 +118,33 @@ def song():
     return echo(voice, 2.6, 14, 0.45)
 
 
+def around(length, low, high, seed):
+    """Noise between two pitches that ends where it begins."""
+    count = int(length * RATE)
+    pitch = np.fft.rfftfreq(count, 1 / RATE)
+    turn = np.random.default_rng(seed).uniform(0, 2 * np.pi, len(pitch))
+    sound = np.fft.irfft(np.exp(1j * turn) * ((pitch > low) & (pitch < high)), count)
+    return sound / np.max(np.abs(sound))
+
+
+def nest():
+    """The machines of a drone nest: a deep hum that throbs, and small motors. It has to repeat, so
+    every pitch in it fits into its length a whole number of times."""
+    length = 4.0
+    t = seconds(length)
+
+    def tone(pitch):
+        return np.sin(2 * np.pi * round(pitch * length) / length * t)
+
+    throb = 0.62 + 0.38 * tone(1.5)
+    deep = (tone(49) + 0.7 * tone(49.5) + 0.55 * tone(98) + 0.35 * tone(147.25) + 0.2 * tone(196)) * throb
+    motors = around(length, 900, 1500, 21) * (0.5 + 0.5 * tone(3.0)) * 0.16 + around(length, 2500, 3400, 22) * (0.5 + 0.5 * tone(0.75)) * 0.07
+    whine = (tone(622) + tone(624)) * 0.05 * (0.5 + 0.5 * tone(0.5))
+    return deep + motors + whine
+
+
 if __name__ == "__main__":
+    write("nest", nest(), 0.8, loops=True)
     write("thunder", thunder())
     write("cannon", cannon())
     write("roar", roar(), 0.95)

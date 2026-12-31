@@ -2,21 +2,21 @@ class_name Kraken
 extends CharacterBody3D
 ## The kraken: more than a kilometer long from the tips of its arms to the end of its body.
 ##
-## It minds its own business and glides past the ship, until somebody in the crew shoots at
-## it. Then it tries to eat the ship: it comes after it, gets hold of it with its arms and pulls
-## it into its beak. The crew can hurt it until it lets go, fly away from it at full boost, or
-## hide in a space station or a titan.
+## It minds its own business and swims in a wide circle around its home, until somebody in the crew
+## shoots at it. Then it tries to eat the ship: it comes after it, gets hold of it with its arms and
+## pulls it into its beak. The crew can hurt it until it lets go, fly away from it at full boost, or
+## hide in a space station or a titan. When it has lost interest, it goes back home.
 ##
 ## The host decides what it does and where it is. How it looks while it does that is up to
 ## everyone alone: they know its mood, and the rest follows from where the ship is. The model
 ## comes from tools/build_kraken.py.
 
 enum Mood {
-	CALM,     ## Swims past, tail first like a squid.
+	CALM,     ## Swims around its home, tail first like a squid.
 	HUNTING,  ## Comes after the ship with its arms spread.
 	HOLDING,  ## Has got the ship, pulls it in and bites.
 	HURT,     ## Has let go and backs away for a moment.
-	LEAVING,  ## Has lost interest and swims away.
+	LEAVING,  ## Has lost interest or something is in its way, so it swims away from there.
 	DYING,    ## Falls apart.
 }
 
@@ -26,6 +26,13 @@ const MAX_HEALTH := 3600.0
 ## radians per second.
 const CALM_SPEED := 40.0
 const CALM_TURN := 0.10
+## It hurries when it swims away from something, this many times as fast. It is calm again after so many
+## seconds, or later if the ship is still closer than this.
+const HURRY := 2.2
+const CALMS_DOWN_AFTER := Vector2(15.0, 60.0)
+const CALMS_DOWN_BEYOND := 1500.0
+## How much it recovers in a second while the ship is far away.
+const HEALS := 8.0
 ## The same while it hunts. It wants to be that much faster than the ship, but it cannot go
 ## faster than MAX_SPEED, and it takes some time to get there.
 const CLOSING_SPEED := 95.0
@@ -99,6 +106,10 @@ var health := 0.0
 var _clock := 0.0
 ## Which way it swims while it does not hunt.
 var _course := Vector3.FORWARD
+## Host only: the middle of the circle that it swims in, and the axis of that circle. That is as long
+## as the circle is wide.
+var _home: Place
+var _ring := Vector3.UP * 1000.0
 ## Host only: how much it has been hurt since it has got the ship, and how fast both of them fly.
 var _hurt := 0.0
 var _drift := Vector3.ZERO
@@ -137,14 +148,16 @@ class Limb:
 
 
 func _ready() -> void:
-	_course = contact.setup.get("way", global_basis.z)
+	_course = global_basis.z
 	mood = contact.setup.get("mood", Mood.CALM)
 	_rage = float(_is_angry())
 	_thrust = _rage
 	_dress()
 	set_physics_process(multiplayer.is_server())
 	if multiplayer.is_server():
-		health = MAX_HEALTH * _strength()
+		health = minf(contact.setup.get("health", INF), MAX_HEALTH * _strength())
+		_home = Place.new(contact.setup.home[0], contact.setup.home[1]) if contact.setup.has("home") else Game.current.universe.place_of(global_position)
+		_ring = contact.setup.home[2] if contact.setup.has("home") else _ring
 		_make_solid()
 	arms.pose(randf() * 60.0)
 	_show_mood()
@@ -230,14 +243,14 @@ func _physics_process(delta: float) -> void:
 		_become(Mood.LEAVING)
 	match mood:
 		Mood.CALM:
+			_course = Orbit.way(game.universe.to_scene(_home), _ring, global_position)
 			_swim(_course, delta)
-			# It goes on for as long as it takes to be out of sight.
-			if _clock > 20.0 and to_ship.dot(_course) < 0.0 and to_ship.length() > 1200.0:
-				_become(Mood.LEAVING)
 		Mood.LEAVING:
 			if _clock <= delta * 1.5:
 				_course = _way_out()
 			_swim(_course, delta)
+			if _clock > (CALMS_DOWN_AFTER.x if to_ship.length() > CALMS_DOWN_BEYOND else CALMS_DOWN_AFTER.y):
+				_become(Mood.CALM)
 		Mood.HUNTING:
 			_hunt(to_ship, ship, delta)
 		Mood.HOLDING:
@@ -269,7 +282,25 @@ func _physics_process(delta: float) -> void:
 ## Tail first, with the arms behind.
 func _swim(way: Vector3, delta: float) -> void:
 	_turn_mouth_to(-way, CALM_TURN if mood == Mood.CALM else HUNT_TURN * 0.5, delta)
-	velocity = velocity.move_toward(global_basis.z * CALM_SPEED * (1.0 if mood == Mood.CALM else 2.2), ACCELERATION * 0.5 * delta)
+	velocity = velocity.move_toward(global_basis.z * CALM_SPEED * (1.0 if mood == Mood.CALM else HURRY), ACCELERATION * 0.5 * delta)
+
+
+## Where one is now that nobody has seen for so many seconds, and which way it lies: it has gone back
+## home and around it. `home` is what it has been set up with. See Encounters.
+static func after_a_while(place: Place, home: Array, seconds: float) -> Array:
+	var middle := Place.new(home[0], home[1])
+	var ring: Vector3 = home[2]
+	var radius := ring.length()
+	var axis := ring / radius
+	var away := middle.to(place)
+	var out := Orbit.outwards(away, axis)
+	var back := out * radius - away
+	var needs := back.length() / (CALM_SPEED * HURRY)
+	if seconds < needs:
+		var way := -back.normalized()
+		return [place.moved(back * seconds / needs), Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.99 else Vector3.RIGHT)]
+	out = out.rotated(axis, (seconds - needs) * CALM_SPEED / radius)
+	return [middle.moved(out * radius), Basis.looking_at(-axis.cross(out))]
 
 
 func _hunt(to_ship: Vector3, ship: PlayerShip, delta: float) -> void:

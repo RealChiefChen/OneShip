@@ -99,7 +99,7 @@ func _around_asteroids(heading: Vector3, distance: float) -> Vector3:
 	_feeler.from = global_position
 	_feeler.to = global_position + heading * reach
 	var hit := get_world_3d().direct_space_state.intersect_ray(_feeler)
-	if hit.is_empty():
+	if hit.is_empty() or hit.collider == _target.body or (hit.collider is DroneNest.Part and hit.collider.nest == _target.body):
 		return heading
 	# Slide past on the side that is closest.
 	var rock: Node3D = hit.collider
@@ -115,6 +115,8 @@ func _around_asteroids(heading: Vector3, distance: float) -> Vector3:
 
 ## `struck` is whatever it ran into, or null.
 func _explode(struck: Object) -> void:
+	if struck is DroneNest.Part:
+		struck = (struck as DroneNest.Part).nest
 	if struck is PlayerShip:
 		(struck as PlayerShip).take_damage(damage, global_position)
 	elif struck is Asteroid:

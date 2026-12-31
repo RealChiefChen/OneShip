@@ -11,7 +11,7 @@ signal pinged(place: Place)
 signal ping_cleared(number: int)
 
 ## How a contact is drawn: a dot until it has been scanned.
-enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION, TITAN, CREATURE, NEUTRAL }
+enum { UNKNOWN, HOSTILE, GATE, SUPPLY, STATION, TITAN, CREATURE, NEUTRAL, NEST }
 
 ## Seen from straight above, TILT would be 1 and RISE 0.
 const TILT := 0.76
@@ -48,14 +48,16 @@ static func color_of(contact: Contact) -> Color:
 			return Color(1.0, 0.83, 0.40)
 		CREATURE:
 			return Color(0.80, 0.62, 1.0)
-		NEUTRAL:
-			return TargetMarkers.NEUTRAL
+		NEUTRAL, NEST:
+			return Color(1.0, 0.42, 0.34) if contact.kind == Contact.Kind.HOSTILE else TargetMarkers.NEUTRAL
 	return Color(0.80, 0.86, 0.92)
 
 
 static func symbol_of(contact: Contact) -> int:
 	if not Game.current.ship.sensors.is_identified(contact):
 		return UNKNOWN
+	if contact.body is DroneNest:
+		return NEST
 	match contact.kind:
 		Contact.Kind.HOSTILE:
 			return HOSTILE
@@ -92,6 +94,10 @@ static func draw_symbol(canvas: CanvasItem, symbol: int, at: Vector2, tint: Colo
 				canvas.draw_line(at + Vector2(i * 2.0 - 3.0, -1), at + Vector2(i * 4.4 - 6.6, 8), tint, 1.5)
 		SUPPLY:
 			canvas.draw_rect(Rect2(at - Vector2(4.5, 4.5), Vector2(9, 9)), tint)
+		NEST:
+			Console.dot(canvas, at, 3.0, tint)
+			for i in 3:
+				canvas.draw_arc(at, 7.0, i * TAU / 3.0, i * TAU / 3.0 + 1.3, 8, tint, 2.0, true)
 		_:
 			Console.dot(canvas, at, 4.0, tint)
 

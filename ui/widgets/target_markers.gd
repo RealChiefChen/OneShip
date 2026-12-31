@@ -137,7 +137,8 @@ func _draw_for_pilot(game: Game) -> void:
 	var sensors := game.ship.sensors
 	for contact in game.contacts():
 		# The kraken does not get any corners before it is angry.
-		var is_ship := contact.is_target() and contact.kind != Contact.Kind.CREATURE and sensors.can_detect(contact)
+		# And a beacon is somewhere, but only a scan shows where.
+		var is_ship := contact.is_target() and contact.kind != Contact.Kind.CREATURE and sensors.can_detect(contact) and (sensors.is_identified(contact) or not contact.is_beacon())
 		var on_course := sensors.nav_targets.has(contact.id)
 		if not is_ship and not on_course:
 			continue

@@ -6,9 +6,9 @@ extends StreamPeerBuffer
 ## digits than anybody could ever see. That is fine for things that only happen now and
 ## then. Everything else is written into one of these and read again in the same order.
 
-## The longest offset, in meters. Hostiles that are farther away have lost the ship. It is
-## sent in steps of 4 mm.
-const REACH := 4096.0
+## The longest offset, in meters. Whatever moves is gone when it is farther away than that, see
+## Encounters. It is sent in steps of 16 mm.
+const REACH := 16384.0
 ## The largest number that fits into 20 bits, and the bits of a number with its sign.
 const MOST := 0xFFFFF
 const BITS := 0x1FFFFF

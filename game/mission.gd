@@ -138,6 +138,7 @@ func _arrive(place: Place, facing: Basis, way: Chart.Way) -> void:
 	gate_id = 0
 	dock_id = 0
 	_go_on_to(Phase.FLY)
+	Game.current.encounters.leave_behind()
 	Game.current.move_ship_to(place, facing)
 	Game.current.chart.arrive(place, way)
 	Game.current.encounters.start_over()

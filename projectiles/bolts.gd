@@ -270,6 +270,8 @@ func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
 	elif collider is Titan:
 		if bolt.kind != Kind.TITAN:
 			(collider as Titan).take_damage(bolt.damage, bolt.kind != Kind.HOSTILE)
+	elif collider is DroneNest or collider is DroneNest.Part:
+		collider.call(&"take_damage", bolt.damage, bolt.kind != Kind.HOSTILE and bolt.kind != Kind.TITAN)
 	elif collider is Asteroid:
 		(collider as Asteroid).take_damage(bolt.damage)
 		spark = Spark.ROCK

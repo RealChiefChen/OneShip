@@ -31,6 +31,7 @@ const ENTITY_SCENES := {
 	"jump_gate": "res://world/jump_gate.tscn",
 	"space_station": "res://world/space_station.tscn",
 	"titan": "res://world/titan.tscn",
+	"drone_nest": "res://world/drone_nest.tscn",
 }
 const DOCKING_VIEW := preload("res://ui/docking_view.tscn")
 const ARRIVAL_FLASH := Color(0.75, 0.9, 1.0)

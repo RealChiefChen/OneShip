@@ -3,11 +3,12 @@ extends Node3D
 ## Space. It has no end, and it is the same for everyone who uses the same world seed.
 ##
 ## Everything that has a place of its own gets it from the seed: asteroids, jump
-## gates, space stations and supply pods, but also the color of the fog and where the
-## sun is. So nothing about the world has to be stored or sent. Every player builds
+## gates, space stations, drone nests and supply pods, but also the color of the fog and where
+## the sun is. So nothing about the world has to be stored or sent. Every player builds
 ## the asteroids around the ship from the same numbers. The host does the same with
-## the gates, stations and pods and shares them like other objects, because they can
-## be scanned, marked and used up.
+## the gates, stations, nests and pods and shares them like other objects, because they can
+## be scanned, marked and used up. Titans and krakens do not stay where they are, but the seed says
+## where each of them starts. See Encounters for what becomes of them.
 ##
 ## Far from the middle of a 3D scene positions get too coarse, and things start to
 ## flicker and shake. That is why the ship never gets there: as soon as it has moved
@@ -51,9 +52,30 @@ const FIRST_IN_CLUSTER := 100
 const LOOSE_ROCKS := Vector2i(1, 2)
 
 ## The world is divided into regions, cubes of this many kilometers. Each one has a
-## jump gate, and most have a space station.
+## jump gate, and most have a space station. Some also have a drone nest, a titan or a kraken. The
+## region where the crew starts has all of them.
 const REGION := 10
 const STATION_CHANCE := 0.7
+const NEST_CHANCE := 0.4
+const TITAN_CHANCE := 0.25
+const KRAKEN_CHANCE := 0.2
+## A nest keeps this far away from the gate and the station of its region, and from the edge of it, in
+## meters. Gates and stations stay 500 m away from the edge, so those next door are far away as well.
+const NEST_ROOM := 1900.0
+const NEST_MARGIN := 1500.0
+## The first one that the crew can meet is no farther away from the station than this.
+const NEST_NEAR_START := 4500.0
+## How many drones a nest has.
+const SWARM_SIZE := Vector2i(2, 10)
+## A titan starts close to a gate or a station and is going to pass it at this distance, or has just done
+## so: how far it still is until then, in meters. See Encounters for how much room it needs.
+const TITAN_PASSES_AT := Vector2(1000.0, 2500.0)
+const TITAN_STILL_HAS := Vector2(-1000.0, 3000.0)
+## A kraken circles around its home. That is this far away from a gate or a station, and the circle has
+## a radius between the other two numbers. It stays out of the way of everything else, if it can.
+const KRAKEN_LIVES_AT := Vector2(2800.0, 5200.0)
+const KRAKEN_CIRCLE := Vector2(1000.0, 1600.0)
+const KRAKEN_ROOM := 1000.0
 ## Supply pods: this many in every cube of so many kilometers.
 const PODS := 4
 const POD_FIELD := 4
@@ -85,9 +107,12 @@ const START_DISTANCE := 650.0
 const LANE := 1300.0
 
 ## What a set of random numbers is for, so that they have nothing to do with each other.
-enum { GATE, BEYOND, STATION, POD, ROCKS, CROWDED, HAZE, SUN_TURN, SUN_HEIGHT, CLUSTER, SWARM }
+enum { GATE, BEYOND, STATION, POD, ROCKS, CROWDED, HAZE, SUN_TURN, SUN_HEIGHT, CLUSTER, SWARM, NEST, TITAN, KRAKEN }
 
-var world_seed := 0
+var world_seed := 0:
+	set(new_seed):
+		world_seed = new_seed
+		_started_in = Vector3i.MIN
 ## The place that is at the middle of the scene right now.
 var origin := Place.new()
 ## Asteroids that have been shot to pieces: cell -> their numbers. For everyone, and
@@ -103,9 +128,13 @@ var _unfinished := {}
 var _rock_balls := PackedVector4Array()
 var _to_build: Array[Vector3i] = []
 var _looked_from: Place
-## Gates, stations and supply pods that have been worked out: region or field -> sites. And
-## where clusters are: field -> the middle of its cluster, or null if it has none.
+## See start_region().
+var _started_in := Vector3i.MIN
+## Gates, stations, nests and supply pods that have been worked out: region or field -> sites. The
+## same for titans and krakens. And where clusters are: field -> the middle of its cluster, or null if
+## it has none.
 var _regions := {}
+var _giants := {}
 var _fields := {}
 var _cluster_places := {}
 var _painted_at: Place
@@ -278,26 +307,34 @@ static func _divide(cell: Vector3i, by: int) -> Vector3i:
 
 # ----------------------------------------------------------- gates and stations
 
-## The jump gate of a region, and its space station if it has one. Gates stand in the
-## west of their region and stations in the east, so that they are never in each
-## other's way.
+## Everything in a region that stays where it is: its jump gate, and its space station and its
+## drone nest if it has them. Gates stand in the west of their region and stations in the east, so
+## that they are never in each other's way.
 func _sites_of(region: Vector3i) -> Array:
 	if _regions.has(region):
 		return _regions[region]
 	var sites := [gate_in(region)]
-	var dice := _dice(STATION, region)
-	if dice.randf() < STATION_CHANCE:
-		var station := Site.new()
-		station.key = "station %s" % region
-		station.scene = "space_station"
-		station.place = Place.new(region * REGION, Vector3(dice.randf_range(6000, 9000), dice.randf_range(500, 9500), dice.randf_range(500, 9500)))
-		station.facing = Basis(Vector3.UP, dice.randf() * TAU)
-		station.extra = {"look": dice.randi()}
-		sites.append(station)
-	if _regions.size() > 300:
+	for other: Site in [station_in(region), nest_in(region)]:
+		if other:
+			sites.append(other)
+	if _regions.size() > 600:
 		_regions.clear()
 	_regions[region] = sites
 	return sites
+
+
+## Null if there is none.
+func station_in(region: Vector3i) -> Site:
+	var dice := _dice(STATION, region)
+	if dice.randf() >= STATION_CHANCE:
+		return null
+	var station := Site.new()
+	station.key = "station %s" % region
+	station.scene = "space_station"
+	station.place = Place.new(region * REGION, Vector3(dice.randf_range(6000, 9000), dice.randf_range(500, 9500), dice.randf_range(500, 9500)))
+	station.facing = Basis(Vector3.UP, dice.randf() * TAU)
+	station.extra = {"look": dice.randi()}
+	return station
 
 
 func gate_in(region: Vector3i) -> Site:
@@ -320,6 +357,100 @@ func gate_beyond(region: Vector3i) -> Site:
 	var dice := _dice(BEYOND, Vector3i(region.x & ~BITS, region.y & ~BITS, region.z & ~BITS))
 	var flip := Vector3i(dice.randi_range(1, 7), dice.randi_range(0, 7), dice.randi_range(0, 7)) * 32
 	return gate_in(Vector3i(region.x ^ flip.x, region.y ^ flip.y, region.z ^ flip.z))
+
+
+## Null if there is none, or no room for one.
+func nest_in(region: Vector3i) -> Site:
+	var dice := _dice(NEST, region)
+	if dice.randf() >= NEST_CHANCE and region != start_region():
+		return null
+	var gate := gate_in(region)
+	var station := station_in(region)
+	var farthest := NEST_NEAR_START if region == start_region() else INF
+	for attempt in 60:
+		var place := Place.new(region * REGION, Vector3(dice.randf(), dice.randf(), dice.randf()) * (REGION * Place.KILOMETER - 2.0 * NEST_MARGIN) + Vector3.ONE * NEST_MARGIN)
+		var away := place.to(station.place).length() if station else NEST_ROOM + 1.0
+		if place.to(gate.place).length() > NEST_ROOM and away > NEST_ROOM and away < farthest:
+			var nest := Site.new()
+			nest.key = "nest %s" % region
+			nest.scene = "drone_nest"
+			nest.place = place
+			nest.facing = Basis.from_euler(Vector3(dice.randf(), dice.randf(), dice.randf()) * TAU)
+			nest.extra = {"look": dice.randi(), "swarm": dice.randi_range(SWARM_SIZE.x, SWARM_SIZE.y)}
+			return nest
+	return null
+
+
+## The gate of a region, and its station if it has one. Titans and krakens start close to one of them.
+## Where the crew starts that is the station, so that they are not far away.
+func _landmarks_in(region: Vector3i) -> Array:
+	if region == start_region():
+		return [station_in(region)]
+	return [gate_in(region), station_in(region)].filter(func(site: Site) -> bool: return site != null)
+
+
+## The titan and the kraken that start in a region, if it has them.
+func giants_in(region: Vector3i) -> Array:
+	if not _giants.has(region):
+		if _giants.size() > 600:
+			_giants.clear()
+		_giants[region] = [_titan_in(region), _kraken_in(region)].filter(func(giant: Site) -> bool: return giant != null)
+	return _giants[region]
+
+
+## A titan flies straight on, so its course has to be free for a long time.
+func _titan_in(region: Vector3i) -> Site:
+	var dice := _dice(TITAN, region)
+	if dice.randf() >= TITAN_CHANCE and region != start_region():
+		return null
+	var landmarks := _landmarks_in(region)
+	for attempt in 30:
+		var landmark: Site = landmarks[dice.randi() % landmarks.size()]
+		var way := Vector3.FORWARD.rotated(Vector3.UP, dice.randf() * TAU)
+		way.y = dice.randf_range(-0.15, 0.15)
+		var facing := Basis.looking_at(way.normalized())
+		way = -facing.z
+		var aside := facing.y.rotated(way, dice.randf() * TAU) * dice.randf_range(TITAN_PASSES_AT.x, TITAN_PASSES_AT.y)
+		var course := way * dice.randf_range(Encounters.TITAN_SPEED.x, Encounters.TITAN_SPEED.y)
+		var stern := landmark.place.moved(aside - way * (dice.randf_range(TITAN_STILL_HAS.x, TITAN_STILL_HAS.y) + Titan.LENGTH))
+		if is_way_clear(stern, course * Encounters.TITAN_FREE_FOR + way * Titan.LENGTH, Encounters.TITAN_ROOM):
+			var titan := Site.new()
+			titan.key = "titan %s" % region
+			titan.scene = "titan"
+			titan.place = stern.moved(-facing.y * Titan.MIDDLE.y)
+			titan.facing = facing
+			titan.extra = {"course": course, "look": dice.randi()}
+			return titan
+	return null
+
+
+func _kraken_in(region: Vector3i) -> Site:
+	var dice := _dice(KRAKEN, region)
+	if dice.randf() >= KRAKEN_CHANCE and region != start_region():
+		return null
+	var landmarks := _landmarks_in(region)
+	for attempt in 40:
+		var landmark: Site = landmarks[dice.randi() % landmarks.size()]
+		var way := Vector3(dice.randfn(), dice.randfn() * 0.6, dice.randfn()).normalized()
+		var home := landmark.place.moved(way * dice.randf_range(KRAKEN_LIVES_AT.x, KRAKEN_LIVES_AT.y))
+		var axis := Vector3.UP.rotated(Vector3.FORWARD, dice.randf_range(-0.6, 0.6)).rotated(Vector3.RIGHT, dice.randf_range(-0.6, 0.6))
+		var ring := axis * dice.randf_range(KRAKEN_CIRCLE.x, KRAKEN_CIRCLE.y)
+		var from := axis.cross(Vector3.FORWARD.rotated(Vector3.UP, dice.randf() * TAU)).normalized()
+		var room := ring.length() + KRAKEN_ROOM
+		if not _sites_around(home, ceili(room / Place.KILOMETER)).all(func(site: Site) -> bool: return home.to(site.place).length() > room):
+			continue
+		# It breaks asteroids, so it would be a pity about a cluster. But where they are everywhere, that
+		# cannot be helped.
+		if attempt < 25 and not _clusters_around(home, ring.length() + 200.0).is_empty():
+			continue
+		var kraken := Site.new()
+		kraken.key = "kraken %s" % region
+		kraken.scene = "kraken"
+		kraken.place = home.moved(from * ring.length())
+		kraken.facing = Basis.looking_at(-axis.cross(from))  # it swims tail first
+		kraken.extra = {"home": [home.cell, home.inside, ring]}
+		return kraken
+	return null
 
 
 func _pods_of(field: Vector3i) -> Array:
@@ -361,14 +492,14 @@ func _sites_around(place: Place, reach: int) -> Array:
 
 
 ## Whether something that is this wide can fly from a place all along `way` without getting
-## close to a gate or a station.
+## close to a gate, a station or a nest.
 func is_way_clear(from: Place, way: Vector3, radius: float) -> bool:
 	const STEP_KM := 5
 	var steps := ceili(way.length() / (STEP_KM * Place.KILOMETER))
 	for i in steps + 1:
 		for site: Site in _sites_around(from.moved(way * i / steps), STEP_KM):
 			var at := from.to(site.place)
-			var room := radius + (700.0 if site.scene == "space_station" else 150.0)
+			var room: float = radius + {"space_station": 700.0, "drone_nest": 350.0}.get(site.scene, 150.0)
 			if Geometry3D.get_closest_point_to_segment(at, Vector3.ZERO, way).distance_to(at) < room:
 				return false
 	return true
@@ -383,19 +514,25 @@ func is_way_open(from: Place, way: Vector3, radius: float) -> bool:
 	return true
 
 
+## The first region with a space station.
+func start_region() -> Vector3i:
+	if _started_in == Vector3i.MIN:
+		_started_in = Vector3i.ZERO
+		while station_in(_started_in) == null:
+			_started_in.x += 1
+	return _started_in
+
+
 ## Where a new crew starts, as a place and which way the ship is facing: in front of a
 ## space station, looking at its hangar.
 func start() -> Array:
-	var region := Vector3i.ZERO
-	while _sites_of(region).size() < 2:
-		region.x += 1
-	var station: Site = _sites_of(region)[1]
+	var station := station_in(start_region())
 	return [station.place.moved(station.facing.z * START_DISTANCE), station.facing]
 
 
 # ---------------------------------------------- host: what is there for the crew
 
-## Creates the gates, stations and pods that the ship gets close to and removes the
+## Creates the gates, stations, nests and pods that the ship gets close to and removes the
 ## ones that it leaves behind. Called every physics tick.
 func simulate(delta: float) -> void:
 	_site_timer -= delta
@@ -410,9 +547,11 @@ func _update_sites() -> void:
 	var closest := {}
 	for site: Site in _sites_around(here, REGION):
 		var away := here.to(site.place).length()
+		if _taken.has(site.key):
+			continue  # a nest that has been destroyed
 		if away < BEACON_RANGE:
 			wanted[site.key] = site
-		if not closest.has(site.scene) or away < closest[site.scene][0]:
+		if site.scene != "drone_nest" and (not closest.has(site.scene) or away < closest[site.scene][0]):
 			closest[site.scene] = [away, site]
 	for found: Array in closest.values():
 		wanted[found[1].key] = found[1]
@@ -464,7 +603,7 @@ func remember_scan(contact: Contact) -> void:
 		_scanned[contact.setup.site] = true
 
 
-## A supply pod is used up. It does not come back.
+## A supply pod is used up, or a nest has been destroyed. It does not come back.
 func take(contact: Contact) -> void:
 	if contact.setup.has("site"):
 		_taken[contact.setup.site] = true
@@ -474,8 +613,8 @@ func take(contact: Contact) -> void:
 # ------------------------------------------------------------------- asteroids
 
 ## Everything about the loose asteroids of one cubic kilometer, as [number, position in it,
-## radius, a number for how it looks]. The ones that would be in the way of a gate, a station
-## or a cluster are left out.
+## radius, a number for how it looks]. The ones that would be in the way of a gate, a station, a
+## nest or a cluster are left out.
 func rocks_in(cell: Vector3i) -> Array:
 	var dice := _dice(ROCKS, cell)
 	var rocks := []
@@ -542,12 +681,14 @@ func _is_clear_of_sites(place: Place, radius: float) -> bool:
 	return _sites_around(place, reach).all(func(site: Site) -> bool: return _is_clear_of(site, place, radius))
 
 
-## Whether something of this size is out of the way of a gate or a station. In front of
+## Whether something of this size is out of the way of a gate, a station or a nest. In front of
 ## a station there is a long lane that has to stay free as well.
 func _is_clear_of(site: Site, place: Place, radius: float) -> bool:
 	var at := site.place.to(place) * site.facing  # as seen from the site
 	if site.scene == "jump_gate":
 		return at.length() > 240.0 + radius
+	if site.scene == "drone_nest":
+		return at.length() > DroneNest.SWARM_REACH + radius
 	var lane := Vector3(at.x, at.y, at.z - clampf(at.z, 0.0, LANE))
 	return at.distance_to(Vector3(0, 0, -200)) > 680.0 + radius and lane.length() > 150.0 + radius
 

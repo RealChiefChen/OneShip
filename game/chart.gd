@@ -3,7 +3,7 @@ extends Node
 ## The map of the world: everywhere the ship has been, and what it has found on the way that
 ## stays where it is. Comms can look at it, see stations/comms/world_map.gd.
 ##
-## Space stations, jump gates and supply pods go on the map when Comms has scanned them. Before that
+## Space stations, jump gates, supply pods and drone nests go on the map when Comms has scanned them. Before that
 ## nobody knows what they are, not even if the ship has been there. Only clusters of asteroids just
 ## have to be seen.
 ##
@@ -12,7 +12,7 @@ extends Node
 ## How the ship got to a point of its track.
 enum Way { START, FLIGHT, GATE, HYPERDRIVE }
 ## What a mark stands for.
-enum Kind { STATION, GATE, SUPPLY, ASTEROIDS }
+enum Kind { STATION, GATE, SUPPLY, ASTEROIDS, NEST }
 
 ## Seconds between two looks at where the ship is and what is there.
 const LOOK_EVERY := 0.25
@@ -118,7 +118,7 @@ func _look_around() -> void:
 		var key: String = contact.setup.site
 		if not marks.has(key) and game.ship.sensors.is_identified(contact):
 			var mark := Mark.new()
-			mark.kind = {Contact.Kind.STATION: Kind.STATION, Contact.Kind.GATE: Kind.GATE}.get(contact.kind, Kind.SUPPLY)
+			mark.kind = Kind.NEST if contact.body is DroneNest else {Contact.Kind.STATION: Kind.STATION, Contact.Kind.GATE: Kind.GATE}.get(contact.kind, Kind.SUPPLY)
 			mark.name = contact.display_name
 			mark.place = Place.new(contact.setup.cell, contact.setup.inside)
 			mark.visited = _visited.has(key)

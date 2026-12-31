@@ -17,10 +17,10 @@ extends Node3D
 const SHADERS := {
 	Roles.PILOT: [
 		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "kraken_eye", "kraken_maw", "kraken_skin",
-		"paint", "paint_with_lamps", "shield_bubble", "storm_arcs", "storm_motes", "titan_hull",
+		"nest_core", "paint", "paint_with_lamps", "shield_bubble", "storm_arcs", "storm_motes", "titan_hull",
 	],
 	Roles.GUNNER: [
-		"asteroid", "drawn_explosion", "kraken_eye", "kraken_fill", "kraken_maw", "kraken_skin", "paint", "paint_with_lamps", "scanned_fill",
+		"asteroid", "drawn_explosion", "kraken_eye", "kraken_fill", "kraken_maw", "kraken_skin", "nest_core", "paint", "paint_with_lamps", "scanned_fill",
 		"storm_arcs", "titan_hull",
 	],
 }

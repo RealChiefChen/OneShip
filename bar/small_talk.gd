@@ -74,7 +74,7 @@ const LINES := {
 	],
 }
 
-const ADJECTIVES: Array[String] = ["Rusty", "Drunken", "Blind", "Last", "Broken", "Singing", "Crooked", "Floating", "Lucky", "Quiet", "Thirsty", "Burning", "Fat", "Loopy", "Horny", "First", "White", "Blue", "Red", "Quick", "Mended", "Negative", "Wasted", "Unwanted", "Lazy"]
+const ADJECTIVES: Array[String] = ["Rusty", "Drunken", "Blind", "Last", "Broken", "Singing", "Crooked", "Floating", "Lucky", "Quiet", "Thirsty", "Burning", "Fat", "Loopy", "Happy", "First", "White", "Blue", "Red", "Quick", "Mended", "Negative", "Wasted", "Unwanted", "Lazy"]
 const NOUNS: Array[String] = ["Airlock", "Kraken", "Asteroid", "Comet", "Thruster", "Nebula", "Tentacle", "Reactor", "Satellite", "Moon", "Wormhole", "Gunner", "Space Horse", "Bar", "Engine", "Pirate", "Space Mermaid", "Titan", "Wallet", "Figure", "Lamp", "Xeno", "Black Hole"]
 
 

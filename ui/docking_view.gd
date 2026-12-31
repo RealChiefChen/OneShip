@@ -12,8 +12,10 @@ extends Node3D
 const BESIDE := Vector3(66, 24, 92)
 ## In front of it and below, where the ship comes out and flies past.
 const AHEAD := Vector3(-52, -20, 196)
-## When the camera starts to back away from the opening.
-const BACK_AWAY := 3.9
+## The camera drifts towards the opening for as long as this. Then it waits there, until the doors have slid
+## shut and push forward, and after that it backs away.
+const DRIFTS := 3.9
+const BACK_AWAY := 6.2
 
 @onready var _camera: Camera3D = $Camera
 
@@ -39,8 +41,10 @@ func _process(_delta: float) -> void:
 		Mission.Phase.DOCKING:
 			# Stays beside the opening for a moment, then backs away to start on its way around.
 			var share := smoothstep(BACK_AWAY, Dock.DOCK_TIME, time)
-			at = (BESIDE + Vector3(0, 0, -4.0) * minf(time, BACK_AWAY)).lerp(dock.camera_at(time - Dock.DOCK_TIME), share)
-			look = ship.lerp(dock.camera_target(time - Dock.DOCK_TIME), share)
+			at = (BESIDE + Vector3(0, 0, -4.0) * minf(time, DRIFTS)).lerp(dock.camera_at(time - Dock.DOCK_TIME), share)
+			# First it follows the ship, then it looks at the doors.
+			look = ship.lerp(Vector3(0, 0, -4), smoothstep(Dock.DOORS_CLOSE, Dock.DOORS_CLOSE + Dock.DOORS_TIME, time))
+			look = look.lerp(dock.camera_target(time - Dock.DOCK_TIME), share)
 		Mission.Phase.LEAVING:
 			at = AHEAD
 			look = ship.lerp(Vector3.ZERO, 0.25)

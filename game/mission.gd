@@ -62,6 +62,12 @@ func synced() -> Array[StringName]:
 	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"eaten", &"elapsed", &"job", &"job_name"]
 
 
+## Before all others, so that nobody sees a new phase together with the clock of the last one. The doors
+## of a station would be shut for a moment when the ship comes in, for example.
+func _init() -> void:
+	process_priority = -1
+
+
 func _process(delta: float) -> void:
 	if _shown_phase != phase:
 		_shown_phase = phase

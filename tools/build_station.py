@@ -42,6 +42,7 @@ MATERIALS = {
 # The opening: half its width and height, and how much of each corner is cut off.
 OPENING = (54.0, 30.0, 10.0)
 FRONT = 8.0              # the front of the hangar sticks out this far
+SEAL = -0.3              # the back of the opening, where the doors press against it
 BAY = (71.0, 34.0)       # half the width and height of the room behind it
 BAY_END = -172.0
 SHELL = (76.0, 48.0, 12.0)
@@ -175,7 +176,7 @@ def front_of_hangar(part):
         # The inside of the opening, back to where the bay starts.
         a, b = ends[0]
         inward = -unit((a + b) / 2 * vec(1, 1, 0))
-        for z0, z1, material in ((FRONT, 4.0, "dark"), (4.0, 1.5, "hull2"), (1.5, -2.0, "dark")):
+        for z0, z1, material in ((FRONT, 4.0, "dark"), (4.0, 1.5, "hull2"), (1.5, SEAL, "dark")):
             deep = [p * vec(1, 1, 0) + vec(0, 0, z) for z in (z0, z1) for p in (a, b)]
             part.quad(material, deep[0], deep[1], deep[3], deep[2], inward)
 
@@ -222,8 +223,7 @@ def shell_of_hangar(part):
 def bay(part):
     """The room that ships park in."""
     w, h = BAY
-    deep = -2.0 - BAY_END
-    bays = cuts(0, deep, 8.5)
+    bays = [0.0] + [b + SEAL + 2.0 for b in cuts(0, -2.0 - BAY_END, 8.5)[1:]]
     lanes = [0, 26, 36, 40, 69, 73, 102, 106, 116, 2 * w]
 
     def floor(i, j):
@@ -241,10 +241,11 @@ def bay(part):
             return "lamp" if i % 4 in (1, 2) else "dark"
         return "accent" if j == 1 else "hull2" if (i // 4 + j) % 2 else "dark"
 
-    part.grid(vec(-w, -h, -2), vec(0, 0, -1), vec(1, 0, 0), bays, lanes, vec(0, 1, 0), floor)
-    part.grid(vec(-w, h, -2), vec(0, 0, -1), vec(1, 0, 0), bays, lanes, vec(0, -1, 0), ceiling)
+    part.grid(vec(-w, -h, SEAL), vec(0, 0, -1), vec(1, 0, 0), bays, lanes, vec(0, 1, 0), floor)
+    part.grid(vec(-w, h, SEAL), vec(0, 0, -1), vec(1, 0, 0), bays, lanes, vec(0, -1, 0), ceiling)
+    front_from_inside(part)
     for side in (-1, 1):
-        part.grid(vec(side * w, -h, -2), vec(0, 0, -1), vec(0, 1, 0), bays, [0, 14, 17, 38, 43, 2 * h], vec(-side, 0, 0), wall)
+        part.grid(vec(side * w, -h, SEAL), vec(0, 0, -1), vec(0, 1, 0), bays, [0, 14, 17, 38, 43, 2 * h], vec(-side, 0, 0), wall)
         for z in (-44, -78, -112, -146):  # pillars
             part.box("hull2", (side * (w - 2.5), 0, z), (5, 2 * h, 6), skip=("x" if side > 0 else "-x", "y", "-y"))
 
@@ -395,9 +396,22 @@ def solar():
     return part
 
 
+def front_from_inside(part):
+    """The wall around the opening, as seen from the bay. The doors close in front of it."""
+    w, h, cut = OPENING
+    wide, high = BAY
+    back = vec(0, 0, -1)
+    for side in (-1, 1):
+        part.grid(vec(side * w, -high, SEAL), vec(side, 0, 0), vec(0, 1, 0), [0, 8.5, wide - w], cuts(0, 2 * high, 8.5), back, lambda i, j: "dark" if (i + j) % 3 == 0 else "hull2")
+        part.grid(vec(-w, side * h, SEAL), vec(1, 0, 0), vec(0, side, 0), cuts(0, 2 * w, 12.0), [0, high - h], back, lambda i, j: "hull2" if i % 2 else "dark")
+        for up in (-1, 1):
+            corner = vec(side * w, up * h, SEAL)
+            part.quad("dark", corner, corner - vec(side * cut, 0, 0), corner - vec(0, up * cut, 0), corner - vec(0, up * cut, 0), back)
+
+
 def doors():
-    """Three leaves on each side that slide over each other. Each has its origin
-    in its own middle, and space_station.gd puts it in place."""
+    """Three leaves on each side that slide over each other. Then they are pushed against the opening,
+    side by side. Each has its origin in its own middle, and dock.gd puts it in place."""
     parts = []
     for name in ("DoorPort", "DoorStarboard"):
         for k in range(3):
@@ -413,7 +427,21 @@ def doors():
                 return "hull" if (j // 2 + i) % 3 == 0 else "hull2"
 
             part.grid(vec(-9.5, -32, 1), vec(1, 0, 0), vec(0, 1, 0), columns, rows, vec(0, 0, 1), paint)
-            part.box("dark", (0, 0, 0), (19, 64, 2), skip=("z",))
+            part.box("dark", (0, 0, 0), (19, 64, 2), skip=("z", "-z"))
+
+            # The side that one sees from inside: plates between strong ribs, lamps, and a stripe where the
+            # two sides of the door meet.
+            def inside(i, j, k=k, strip=strip):
+                if i == strip:
+                    return ("accent" if j % 2 else "dark") if k == 0 else "dark"
+                if j in (3, 6) and i == 1:
+                    return "lamp"
+                return "hull" if (j + i + k) % 3 == 0 else "hull2"
+
+            part.grid(vec(-9.5, -32, -1), vec(1, 0, 0), vec(0, 1, 0), columns, rows, vec(0, 0, -1), inside)
+            for y in (-25.6, -12.8, 0.0, 12.8, 25.6):
+                part.box("hull", (0, y, -1.45), (18.4, 1.7, 0.9), skip=("z",))
+            part.box("hull2", (edge * -7.6, 0, -1.35), (2.2, 63.0, 0.7), skip=("z",))
             parts.append(part)
     return parts
 

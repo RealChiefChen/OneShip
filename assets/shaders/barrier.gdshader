@@ -9,9 +9,11 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 uniform vec3 color : source_color = vec3(0.25, 0.80, 1.0);
 // Half the width and height of the opening in meters.
 uniform vec2 opening = vec2(54.0, 30.0);
-// Where a ship went through, in meters from the middle, and how many seconds ago.
+// Where a ship went through or the doors touched it, in meters from the middle, how many seconds ago, and
+// how hard.
 instance uniform vec2 ripple_middle = vec2(0.0);
 instance uniform float ripple_age = 100.0;
+instance uniform float ripple_strength = 1.0;
 
 varying vec2 at;
 
@@ -37,7 +39,7 @@ void fragment() {
 	float light = 0.06 + 0.09 * flow + 0.16 * cells * (0.35 + 0.65 * flow) + 0.42 * rim;
 
 	float away = distance(at, ripple_middle);
-	float fade = exp(-ripple_age * 1.1);
+	float fade = exp(-ripple_age * 1.1) * ripple_strength;
 	float front = ripple_age * 46.0;
 	float rings = exp(-pow((away - front) / 3.0, 2.0)) + 0.6 * exp(-pow((away - front + 13.0) / 4.0, 2.0)) * step(0.28, ripple_age);
 	float spot = exp(-away * away / 260.0) * exp(-ripple_age * 2.6);

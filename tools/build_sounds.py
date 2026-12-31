@@ -1,8 +1,8 @@
-"""Builds the sounds of the ion storms, the titans, the kraken and the drone nests.
+"""Builds the sounds of the ion storms, the titans, the kraken, the drone nests and the lock of the doors.
 
     python3 tools/build_sounds.py          (needs Python 3 with numpy)
 
-Overwrites thunder.wav, cannon.wav, roar.wav, song.wav and nest.wav in assets/sounds, so make
+Overwrites thunder.wav, cannon.wav, roar.wav, song.wav, nest.wav and lock.wav in assets/sounds, so make
 changes to them here. Godot picks up the result the next time its window gets focus.
 The other sounds are not made by this.
 """
@@ -143,7 +143,19 @@ def nest():
     return deep + motors + whine
 
 
+def lock():
+    """Several tons of door that come to rest against the frame."""
+    t = seconds(1.1)
+    thud = np.sin(2 * np.pi * np.cumsum(41 + 58 * np.exp(-t * 26)) / RATE) * np.exp(-t * 7.5)
+    metal = sum(loud * np.sin(2 * np.pi * pitch * t + pitch) * np.exp(-t * fade) for pitch, loud, fade in ((187, 0.50, 9), (263, 0.40, 11), (411, 0.30, 14), (655, 0.22, 19), (1013, 0.14, 26), (1670, 0.08, 34)))
+    rng = np.random.default_rng(31)
+    hit = band(rng.uniform(-1, 1, len(t)), 300, 3200) * np.exp(-t * 46)
+    air = band(rng.uniform(-1, 1, len(t)), 1800, 6000) * np.exp(-t * 6.0) * np.clip(t / 0.10, 0, 1) * 0.10
+    return echo(thud * 1.3 + metal * 0.55 + hit * 0.8 + air, 0.9, 32, 0.30)
+
+
 if __name__ == "__main__":
+    write("lock", lock())
     write("nest", nest(), 0.8, loops=True)
     write("thunder", thunder())
     write("cannon", cannon())

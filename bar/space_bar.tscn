@@ -1,26 +1,17 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bgun8e72nfwu"]
 
-[ext_resource type="Script" path="res://bar/space_bar.gd" id="1"]
-[ext_resource type="Script" path="res://bar/walker.gd" id="2"]
-[ext_resource type="Script" path="res://bar/bartender.gd" id="3"]
-[ext_resource type="Script" path="res://bar/job_board.gd" id="4"]
+[ext_resource type="Script" uid="uid://bwsq4n5odtcv7" path="res://bar/space_bar.gd" id="1"]
+[ext_resource type="Script" uid="uid://udyhj7qhbwkd" path="res://bar/walker.gd" id="2"]
+[ext_resource type="Script" uid="uid://h8orguibyyds" path="res://bar/bartender.gd" id="3"]
+[ext_resource type="Script" uid="uid://dxa33mtcii6mo" path="res://bar/job_board.gd" id="4"]
 [ext_resource type="Environment" path="res://bar/bar_environment.tres" id="5"]
-[ext_resource type="PackedScene" path="res://assets/models/space_bar.glb" id="6"]
-[ext_resource type="Script" path="res://bar/docking_bay.gd" id="7"]
-[ext_resource type="Shader" path="res://assets/shaders/bar_eyes.gdshader" id="8"]
-[ext_resource type="Script" path="res://bar/arcade.gd" id="9"]
-[ext_resource type="Theme" path="res://ui/theme.tres" id="theme"]
-
-[sub_resource type="ShaderMaterial" id="Eyes"]
-resource_local_to_scene = true
-shader = ExtResource("8")
-
-[sub_resource type="CapsuleShape3D" id="Body"]
-radius = 0.28
-height = 1.75
+[ext_resource type="PackedScene" uid="uid://dk84y0e7b7pq4" path="res://assets/models/space_bar.glb" id="6"]
+[ext_resource type="Script" uid="uid://c8eiryqjcofvq" path="res://bar/docking_bay.gd" id="7"]
+[ext_resource type="Shader" uid="uid://qbpu62tn1y8s" path="res://assets/shaders/bar_eyes.gdshader" id="8"]
+[ext_resource type="Script" uid="uid://5aorlsh5y7jx" path="res://bar/arcade.gd" id="9"]
+[ext_resource type="Theme" uid="uid://bbhxuuj7ir1rp" path="res://ui/theme.tres" id="theme"]
 
 [sub_resource type="Gradient" id="Round"]
-offsets = PackedFloat32Array(0, 1)
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture2D" id="Mote"]
@@ -36,14 +27,16 @@ transparency = 1
 blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
-albedo_color = Color(1, 0.85, 0.75, 0.40)
+albedo_color = Color(1, 0.85, 0.75, 0.4)
 albedo_texture = SubResource("Mote")
-proximity_fade_enabled = false
+billboard_mode = 3
+billboard_keep_scale = true
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
 distance_fade_mode = 1
 distance_fade_min_distance = 0.4
 distance_fade_max_distance = 1.4
-billboard_mode = 3
-billboard_keep_scale = true
 
 [sub_resource type="QuadMesh" id="DustMesh"]
 material = SubResource("DustPaint")
@@ -53,8 +46,20 @@ size = Vector2(0.016, 0.016)
 offsets = PackedFloat32Array(0, 0.25, 0.75, 1)
 colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
 
-[node name="SpaceBar" type="Control"]
-physics_interpolation_mode = 2
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.28
+height = 1.75
+
+[sub_resource type="ShaderMaterial" id="Eyes"]
+resource_local_to_scene = true
+shader = ExtResource("8")
+shader_parameter/sway = 0.0
+shader_parameter/colors = 0.0
+shader_parameter/shock = 0.0
+shader_parameter/dark = 0.0
+shader_parameter/frost = 0.0
+
+[node name="SpaceBar" type="Control" unique_id=512288969]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -65,7 +70,7 @@ mouse_filter = 2
 theme = ExtResource("theme")
 script = ExtResource("1")
 
-[node name="View" type="SubViewport" parent="."]
+[node name="View" type="SubViewport" parent="." unique_id=1153400408]
 physics_interpolation_mode = 2
 own_world_3d = true
 handle_input_locally = false
@@ -73,25 +78,25 @@ gui_disable_input = true
 positional_shadow_atlas_size = 0
 render_target_update_mode = 4
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="View"]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="View" unique_id=1177121396]
 environment = ExtResource("5")
 
-[node name="Room" parent="View" instance=ExtResource("6")]
+[node name="Room" parent="View" unique_id=21364634 instance=ExtResource("6")]
 
-[node name="Solids" type="StaticBody3D" parent="View"]
+[node name="Solids" type="StaticBody3D" parent="View" unique_id=984187029]
 
-[node name="DockingBay" type="Node3D" parent="View"]
+[node name="DockingBay" type="Node3D" parent="View" unique_id=1150521783]
 script = ExtResource("7")
 
-[node name="Folk" type="Node3D" parent="View"]
+[node name="Folk" type="Node3D" parent="View" unique_id=999725447]
 
-[node name="Bartender" type="Node3D" parent="View"]
+[node name="Bartender" type="Node3D" parent="View" unique_id=1461978880]
 script = ExtResource("3")
 
-[node name="JobBoard" type="Node3D" parent="View"]
+[node name="JobBoard" type="Node3D" parent="View" unique_id=780859431]
 script = ExtResource("4")
 
-[node name="Dust" type="CPUParticles3D" parent="View"]
+[node name="Dust" type="CPUParticles3D" parent="View" unique_id=1252264917]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 amount = 130
@@ -100,29 +105,29 @@ preprocess = 14.0
 mesh = SubResource("DustMesh")
 emission_shape = 3
 emission_box_extents = Vector3(11, 2, 8)
+direction = Vector3(1, 0.2, 0.3)
+spread = 180.0
 gravity = Vector3(0, 0.004, 0)
 initial_velocity_min = 0.02
 initial_velocity_max = 0.07
-direction = Vector3(1, 0.2, 0.3)
-spread = 180.0
 color_ramp = SubResource("Fade")
 
-[node name="Walker" type="CharacterBody3D" parent="View"]
+[node name="Walker" type="CharacterBody3D" parent="View" unique_id=26627955]
 floor_snap_length = 0.2
 script = ExtResource("2")
 
-[node name="Shape" type="CollisionShape3D" parent="View/Walker"]
+[node name="Shape" type="CollisionShape3D" parent="View/Walker" unique_id=1524537414]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.875, 0)
 shape = SubResource("Body")
 
-[node name="Camera" type="Camera3D" parent="View/Walker"]
+[node name="Camera" type="Camera3D" parent="View/Walker" unique_id=1021941145]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.64, 0)
 current = true
 fov = 70.0
 near = 0.04
 far = 600.0
 
-[node name="Picture" type="TextureRect" parent="."]
+[node name="Picture" type="TextureRect" parent="." unique_id=304364877]
 material = SubResource("Eyes")
 layout_mode = 1
 anchors_preset = 15
@@ -133,7 +138,7 @@ grow_vertical = 2
 mouse_filter = 2
 expand_mode = 1
 
-[node name="Dot" type="Label" parent="."]
+[node name="Dot" type="Label" parent="." unique_id=683226298]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 8
@@ -154,7 +159,7 @@ text = "·"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Prompt" type="PanelContainer" parent="."]
+[node name="Prompt" type="PanelContainer" parent="." unique_id=1855529226]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -166,24 +171,25 @@ anchor_bottom = 0.5
 offset_top = 54.0
 offset_bottom = 90.0
 grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 theme_type_variation = &"SolidPanel"
 
-[node name="Row" type="HBoxContainer" parent="Prompt"]
+[node name="Row" type="HBoxContainer" parent="Prompt" unique_id=726905501]
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="Key" type="Label" parent="Prompt/Row"]
+[node name="Key" type="Label" parent="Prompt/Row" unique_id=2039361960]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.78, 0.36, 1)
 text = "E"
 
-[node name="PromptText" type="Label" parent="Prompt/Row"]
+[node name="PromptText" type="Label" parent="Prompt/Row" unique_id=545876860]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Order a drink"
 
-[node name="Speech" type="PanelContainer" parent="."]
+[node name="Speech" type="PanelContainer" parent="." unique_id=485921084]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -201,18 +207,18 @@ grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"SolidPanel"
 
-[node name="Box" type="VBoxContainer" parent="Speech"]
+[node name="Box" type="VBoxContainer" parent="Speech" unique_id=561079847]
 layout_mode = 2
 theme_override_constants/separation = 2
 
-[node name="Speaker" type="Label" parent="Speech/Box"]
+[node name="Speaker" type="Label" parent="Speech/Box" unique_id=1093193955]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Caption"
 theme_override_colors/font_color = Color(1, 0.78, 0.36, 1)
 text = "The bartender"
 
-[node name="Words" type="Label" parent="Speech/Box"]
+[node name="Words" type="Label" parent="Speech/Box" unique_id=1697417528]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(620, 52)
 layout_mode = 2
@@ -220,7 +226,7 @@ theme_override_font_sizes/font_size = 19
 text = "Welcome!"
 autowrap_mode = 3
 
-[node name="Menu" type="PanelContainer" parent="."]
+[node name="Menu" type="PanelContainer" parent="." unique_id=1570576300]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -237,26 +243,26 @@ grow_horizontal = 0
 grow_vertical = 2
 theme_type_variation = &"SolidPanel"
 
-[node name="Box" type="VBoxContainer" parent="Menu"]
+[node name="Box" type="VBoxContainer" parent="Menu" unique_id=1875867640]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="Heading" type="Label" parent="Menu/Box"]
+[node name="Heading" type="Label" parent="Menu/Box" unique_id=1405452653]
 layout_mode = 2
 theme_type_variation = &"Heading"
 text = "Drinks"
 
-[node name="Drinks" type="VBoxContainer" parent="Menu/Box"]
+[node name="Drinks" type="VBoxContainer" parent="Menu/Box" unique_id=667134213]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="Note" type="Label" parent="Menu/Box"]
+[node name="Note" type="Label" parent="Menu/Box" unique_id=1186104642]
 layout_mode = 2
 theme_type_variation = &"Caption"
 text = "On the house.     E  Nothing, thanks"
 
-[node name="Machine" type="ColorRect" parent="."]
+[node name="Machine" type="ColorRect" parent="." unique_id=2016602517]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -268,7 +274,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.004, 0.004, 0.012, 0.86)
 
-[node name="Game" type="Control" parent="Machine"]
+[node name="Game" type="Control" parent="Machine" unique_id=277454953]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 13
@@ -284,7 +290,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("9")
 
-[node name="MachineKeys" type="Label" parent="Machine"]
+[node name="MachineKeys" type="Label" parent="Machine" unique_id=39470103]
 layout_mode = 1
 anchors_preset = 12
 anchor_top = 1.0
@@ -299,7 +305,7 @@ text = "A D  Move     Space  Fire     E  Step back"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Titles" type="VBoxContainer" parent="."]
+[node name="Titles" type="VBoxContainer" parent="." unique_id=74921091]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
@@ -311,7 +317,7 @@ grow_horizontal = 2
 mouse_filter = 2
 theme_override_constants/separation = -2
 
-[node name="Title" type="Label" parent="Titles"]
+[node name="Title" type="Label" parent="Titles" unique_id=157550927]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"Heading"
@@ -321,7 +327,7 @@ theme_override_font_sizes/font_size = 44
 text = "The Rusty Airlock"
 horizontal_alignment = 1
 
-[node name="Where" type="Label" parent="Titles"]
+[node name="Where" type="Label" parent="Titles" unique_id=1223480521]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.6)
@@ -330,7 +336,7 @@ theme_override_font_sizes/font_size = 20
 text = "Kestrel Station"
 horizontal_alignment = 1
 
-[node name="BoardHint" type="PanelContainer" parent="."]
+[node name="BoardHint" type="PanelContainer" parent="." unique_id=840458812]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -346,13 +352,13 @@ grow_vertical = 0
 mouse_filter = 2
 theme_type_variation = &"SolidPanel"
 
-[node name="BoardText" type="Label" parent="BoardHint"]
+[node name="BoardText" type="Label" parent="BoardHint" unique_id=708206540]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Click a job to take it."
 horizontal_alignment = 1
 
-[node name="Keys" type="Label" parent="."]
+[node name="Keys" type="Label" parent="." unique_id=1349300841]
 unique_name_in_owner = true
 layout_mode = 1
 anchors_preset = 12

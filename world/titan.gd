@@ -64,7 +64,7 @@ func _ready() -> void:
 	super()
 	var look: int = contact.setup.get("look", 0)
 	contact.display_name = "Titan %s" % NAMES[posmod(look, NAMES.size())]
-	contact.description = "A warship. It never shoots first. Dock at its stern."
+	contact.description = "A Titan battleship. It is patroling it's space. You may dock at its stern."
 	_paint(LIVERIES[posmod(look / NAMES.size(), LIVERIES.size())])
 	_light_engines()
 	set_physics_process(multiplayer.is_server())

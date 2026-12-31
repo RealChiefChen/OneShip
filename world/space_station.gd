@@ -21,6 +21,7 @@ const LIVERIES: Array[Array] = [
 const NAMES: Array[String] = [
 	"Kestrel", "Haven", "Meridian", "Lantern", "Osprey", "Harbor", "Solace", "Ironwood", "Tidewater", "Beacon Hill", "Halcyon",
 	"Juniper", "Northlight", "Quarry", "Saltmarsh", "Verity", "Windmill", "Ember", "Farpoint", "Gossamer", "Larkspur", "Mirador",
+	"Ironside", "Johnson", "Smith", "Brokenshire", "Brokenshower", "Green Egg", "Flathead", "Liberty", "Loss", "Heaven", "Deep Space 9",
 ]
 ## The middle of the station, and the circle around it that the camera follows.
 const MIDDLE := Vector3(0, 12, -205)
@@ -41,7 +42,7 @@ func _ready() -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = contact.setup.get("look", 0)
 	contact.display_name = "%s Station" % NAMES[dice.randi() % NAMES.size()]
-	contact.description = "A place to dock. Fly through the barrier to go in."
+	contact.description = "A place to dock and repair ships."
 	_turn_speed = dice.randf_range(0.02, 0.05) * (1.0 if dice.randf() < 0.5 else -1.0)
 	_paint(LIVERIES[dice.randi() % LIVERIES.size()])
 	var solid := ALWAYS_SOLID.duplicate()

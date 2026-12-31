@@ -63,8 +63,8 @@ class Part:
 
 func _ready() -> void:
 	swarm = contact.setup.get("swarm", 5)
-	contact.setup.patrol = contact.setup.get("site", "nest %d" % contact.id)
-	contact.description = "Home of %d drones. They are calm as long as nobody shoots at them or at the nest." % swarm
+	contact.setup.patrol = contact.setup.get("site", "Nest %d" % contact.id)
+	contact.description = "Drone nest, It holds %d drones. Only attacks when provoked." % swarm
 	_ring_b.reparent(_ring_a)  # the inner ring carries the outer one
 	var core: ShaderMaterial = _core.material_override.duplicate()  # it can be angry while others are calm
 	_core.material_override = core

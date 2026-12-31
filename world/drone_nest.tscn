@@ -1,11 +1,12 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://b4yrj8ong06g"]
 
-[ext_resource type="Script" path="res://world/drone_nest.gd" id="1"]
-[ext_resource type="PackedScene" path="res://assets/models/drone_nest.glb" id="2"]
-[ext_resource type="Script" path="res://game/contact.gd" id="3"]
-[ext_resource type="Shader" path="res://assets/shaders/nest_core.gdshader" id="4"]
+[ext_resource type="Script" uid="uid://cxknucda7rcgi" path="res://world/drone_nest.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://caemyrus8vok6" path="res://assets/models/drone_nest.glb" id="2"]
+[ext_resource type="Script" uid="uid://tbsb7kp7qwd" path="res://game/contact.gd" id="3"]
+[ext_resource type="Shader" uid="uid://bb0vulbi2y1h5" path="res://assets/shaders/nest_core.gdshader" id="4"]
 
 [sub_resource type="ShaderMaterial" id="CorePaint"]
+render_priority = 0
 shader = ExtResource("4")
 shader_parameter/rage = 0.0
 
@@ -15,25 +16,25 @@ height = 41.0
 radial_segments = 40
 rings = 20
 
-[node name="DroneNest" type="StaticBody3D"]
+[node name="DroneNest" type="StaticBody3D" unique_id=1729465467]
 physics_interpolation_mode = 2
 collision_layer = 4
 collision_mask = 0
 script = ExtResource("1")
 
-[node name="Model" parent="." instance=ExtResource("2")]
+[node name="Model" parent="." unique_id=1789390860 instance=ExtResource("2")]
 
-[node name="Core" type="MeshInstance3D" parent="."]
+[node name="Core" type="MeshInstance3D" parent="." unique_id=1298319070]
 material_override = SubResource("CorePaint")
 cast_shadow = 0
 mesh = SubResource("CoreMesh")
 
-[node name="Light" type="OmniLight3D" parent="."]
+[node name="Light" type="OmniLight3D" parent="." unique_id=1119542086]
 light_color = Color(0.25, 0.8, 1, 1)
 light_energy = 5.0
 omni_range = 230.0
 
-[node name="Contact" type="Node" parent="."]
+[node name="Contact" type="Node" parent="." unique_id=1551652608]
 script = ExtResource("3")
 kind = 8
 display_name = "Drone nest"

@@ -1,6 +1,6 @@
-[gd_resource type="Environment" format=3]
+[gd_resource type="Environment" format=3 uid="uid://diye56xl8o70s"]
 
-[ext_resource type="Shader" path="res://assets/shaders/fog_sky.gdshader" id="1"]
+[ext_resource type="Shader" uid="uid://c8o8n3wfuqwo8" path="res://assets/shaders/fog_sky.gdshader" id="1"]
 
 [sub_resource type="ShaderMaterial" id="SkyMaterial"]
 shader = ExtResource("1")
@@ -27,5 +27,4 @@ tonemap_white = 1.6
 glow_enabled = true
 glow_intensity = 0.55
 glow_strength = 0.9
-glow_blend_mode = 1
 glow_hdr_threshold = 1.05

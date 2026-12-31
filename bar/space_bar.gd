@@ -30,12 +30,12 @@ const SIPS_PER_DRINK := 4
 const WEARS_OFF := 26.0
 
 const DRINKS: Array[Dictionary] = [
-	{"name": "Nebula Fizz", "thing": "Glass", "tint": "c86aff", "taste": "It tastes like purple.", "effect": &"colors"},
-	{"name": "Ion Storm", "thing": "Cup", "tint": "6adcff", "taste": "Your teeth are humming.", "effect": &"shock"},
-	{"name": "Kraken Ink", "thing": "Mug", "tint": "6a2ad0", "taste": "Something in there has just moved.", "effect": &"dark"},
-	{"name": "Reactor Coolant", "thing": "Glass", "tint": "5aff8a", "taste": "Refreshing. Do not touch the glass for too long.", "effect": &"frost"},
-	{"name": "Low Gravity", "thing": "Cup", "tint": "ffd95a", "taste": "You feel very light. Try to hop.", "effect": &"light"},
-	{"name": "Black Coffee", "thing": "Mug", "tint": "b5713a", "taste": "Everything is clear again.", "effect": &"sober"},
+	{"name": "Nebula Fizz", "thing": "Glass", "tint": "c86aff", "taste": "It tastes like purple...?", "effect": &"colors"},
+	{"name": "Ion Storm", "thing": "Cup", "tint": "6adcff", "taste": "Your teeth are humming...uh oh.", "effect": &"shock"},
+	{"name": "Kraken Ink", "thing": "Mug", "tint": "6a2ad0", "taste": "Something squirmed it's way down your throat.", "effect": &"dark"},
+	{"name": "Reactor Coolant", "thing": "Glass", "tint": "5aff8a", "taste": "You're not sure if that's the drink name or the ingredients...", "effect": &"frost"},
+	{"name": "Low Gravity", "thing": "Cup", "tint": "ffd95a", "taste": "You feel lightheaded...and lightbodied?", "effect": &"light"},
+	{"name": "Milk", "thing": "Mug", "tint": "b5713a", "taste": "It's milk...", "effect": &"sober"},
 ]
 ## How the voice of each species sounds.
 const VOICES := {"Grey": 1.05, "Brute": 0.55, "Toad": 0.75, "Mantis": 1.7, "Mushroom": 1.45, "Squid": 0.65, "Furry": 1.95, "Crystal": 0.42, "Jelly": 2.3, "Robot": 1.3}
@@ -262,12 +262,12 @@ func _build_room() -> void:
 	_add_spot(BarPlan.spot(plan.board) + Vector3.RIGHT * 0.3, "Look at the jobs", func() -> void: _open_board(true), 3.6)
 	_add_spot(Vector3(10.6, 1.4, -8.1), "Look into the tank", _say_that.bind("A piece of a kraken. The sign says: please do not tap on the glass. It taps back."), 2.6)
 	# Only at its handle, so that the words on the screen are not in front of the symbols.
-	_add_spot(Vector3(8.98, 1.19, 8.87), "Try the door", _say_that.bind("There are fourteen symbols on this door. None of them looks like you."), 2.2).aim = 0.2
+	_add_spot(Vector3(8.98, 1.19, 8.87), "Use the bathroom", _say_that.bind("There are fourteen symbols on this door. None of them looks like you."), 2.2).aim = 0.2
 	for x: float in [-1.7, -0.6, 0.5]:
 		_add_spot(Vector3(x, 1.3, 8.4), "Play Tentacles", _open_game.bind(true), 1.9)
 	# One looks down for this, so that nothing is in front of the ship.
 	for x: float in [-3.0, 0.8, 5.5]:
-		_add_spot(Vector3(x, 0.85, -9.1), "Lean on the window sill", _say_that.bind("Our ship. It looks small from here."), 2.2).aim = 0.25
+		_add_spot(Vector3(x, 0.85, -9.1), "Lean on the window sill", _say_that.bind("Your ship. It's being fixed up"), 2.2).aim = 0.25
 	# The door from inside, and the far wall of the lock behind it.
 	for z: float in [0.0, 2.7]:
 		_add_spot(BarPlan.spot(plan.door) + Vector3(0, 1.4, z), "Back to the ship", func() -> void: game.shore_leave.go(false), 2.2).only_from_north = z == 0.0
@@ -341,7 +341,7 @@ func _invite_guests() -> void:
 		elif part[1] == Folk.Doing.HORN:
 			var mouth: float = MOUTHS.get(guest.folk.species, -0.14)
 			guest.folk.attach(Folk.make_thing("Horn", ["d8a040", "d8a040", "888888", "888888", "ffb84a", "e0a03c"]), Folk.HEAD, Vector3(-0.14, -0.01, mouth - 0.15))
-		guest.lines.assign(["Not now. We are in the middle of a song.", "We play this one until somebody stops us."])
+		guest.lines.assign(["Not now. We are in the middle of a song.", "We play this one until somebody stops us...We've been here for 18 days."])
 	for seat: Array in seats.dance:
 		_seat(_draw_from(deck, ["Jelly", "Furry", "Mushroom", "Toad", "Crystal", "Grey"]), BarPlan.spot(seat), seat[3], Folk.Doing.DANCE, dice).lines.assign(["Can't talk! Dancing!", "Move your legs! Or whatever you have!"])
 	for seat: Array in seats.game:
@@ -685,7 +685,7 @@ func _open_board(on: bool) -> void:
 		_mode = Mode.WALK
 	board.hovered = -1
 	%BoardHint.visible = _mode == Mode.BOARD
-	%BoardText.text = "Click a job to take it, and once more to give it back.     E  Step back" if Net.am_captain() else "Only the captain can take a job. That is %s.     E  Step back" % Net.name_of(Net.captain())
+	%BoardText.text = "Select a job to take it.     E  Step away" if Net.am_captain() else "Only the captain (%s) can pick a job.     E  Step away" % Net.name_of(Net.captain())
 
 
 func _card_under(at: Vector2) -> int:

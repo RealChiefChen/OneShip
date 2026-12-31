@@ -21,8 +21,8 @@ func _ready() -> void:
 	var universe := Game.current.universe
 	var other := universe.gate_beyond(contact.setup.region)
 	var kilometers := universe.place_of(global_position).to(other.place).length() / Place.KILOMETER
-	contact.display_name = "Jump gate %s" % contact.setup.name
-	contact.description = "Fly into the ring to come out of gate %s, %d km away." % [other.extra.name, roundi(kilometers)]
+	contact.display_name = "Jumpgate %s" % contact.setup.name
+	contact.description = "Legally distinct stargate. Fly through the ring to teleport %s, %d km away." % [other.extra.name, roundi(kilometers)]
 	for part: MeshInstance3D in $Model.find_children("*", "MeshInstance3D"):
 		if not _paint:
 			_paint = Paint.with_lamps(part.mesh.surface_get_material(0), [$Light])

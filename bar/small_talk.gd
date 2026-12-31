@@ -18,28 +18,28 @@ const NAMES := {
 
 const LINES := {
 	"Grey": [
-		"You are very short. Do not worry, it is fine here.",
-		"I have seen the end of the universe. The drinks were better there.",
+		"You are very short. Do not worry, I don't judge anymore.",
+		"I have traveled to the end of the universe. The drinks were better there.",
 		"Your thoughts are loud. Yes, that one too.",
-		"I used to abduct cows. Now I am retired.",
+		"I used to abduct cows but I am retired now.",
 	],
 	"Brute": [
-		"You look strong! For somebody with only two hearts. One? Oh.",
+		"You look strong! For somebody with only two hearts. One? Oh...",
 		"I cry at weddings. And at launches. Launches are beautiful.",
 		"My mother has bigger tusks. Everybody says so.",
-		"Somebody told me to smile more. I am smiling.",
+		"Somebody told me to smile more but I am smiling.",
 	],
 	"Toad": [
-		"Blorp. That means hello. Or fire. It depends.",
+		"Bluorp. That means you're tall...or ugly...I forget which.",
 		"The flies here are terrible. I have had eleven.",
 		"I am not swollen. I am comfortable.",
 		"Never dock on an empty stomach. Never do anything on an empty stomach.",
 	],
 	"Mantis": [
-		"I count four limbs on you. How do you manage?",
-		"My husband was delicious. Company! I said good company.",
+		"I count only four limbs on you. How do you manage?",
+		"My late husband was very delicious company...Uh I meant to say good company...",
 		"I have been waiting for my order since last week. I am good at waiting.",
-		"With these eyes I can see you from behind as well.",
+		"With these eyes I can see you behind me as well.",
 	],
 	"Mushroom": [
 		"I came for one drink. Then I put down roots.",
@@ -49,7 +49,7 @@ const LINES := {
 	],
 	"Squid": [
 		"I have read your future. You will ask for the bill.",
-		"In the deep, nobody hears you order.",
+		"In the space, no one can hear you order.",
 		"I have eight arms under this coat. Please do not ask how I put it on.",
 		"You have only one brain? How do you win an argument with yourself?",
 	],
@@ -68,13 +68,14 @@ const LINES := {
 	"Jelly": [
 		"...",
 		"We are happy. All of us. There are nine hundred in here.",
-		"Your bones must be so heavy. Let go. Float.",
+		"Your bones must be so heavy. Let go. Float away.",
 		"I heard you with my edges.",
+		"I have killed 37 people but the charges never stick.",
 	],
 }
 
-const ADJECTIVES: Array[String] = ["Rusty", "Drunken", "Blind", "Last", "Broken", "Singing", "Crooked", "Floating", "Lucky", "Quiet", "Thirsty", "Burning"]
-const NOUNS: Array[String] = ["Airlock", "Kraken", "Asteroid", "Comet", "Thruster", "Nebula", "Tentacle", "Reactor", "Satellite", "Moon", "Wormhole", "Gunner"]
+const ADJECTIVES: Array[String] = ["Rusty", "Drunken", "Blind", "Last", "Broken", "Singing", "Crooked", "Floating", "Lucky", "Quiet", "Thirsty", "Burning", "Fat", "Loopy", "Horny", "First", "White", "Blue", "Red", "Quick", "Mended", "Negative", "Wasted", "Unwanted", "Lazy"]
+const NOUNS: Array[String] = ["Airlock", "Kraken", "Asteroid", "Comet", "Thruster", "Nebula", "Tentacle", "Reactor", "Satellite", "Moon", "Wormhole", "Gunner", "Space Horse", "Bar", "Engine", "Pirate", "Space Mermaid", "Titan", "Wallet", "Figure", "Lamp", "Xeno", "Black Hole"]
 
 
 static func name_for(species: String, dice: RandomNumberGenerator) -> String:

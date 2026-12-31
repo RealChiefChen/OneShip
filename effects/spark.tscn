@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bca58wnbifsel"]
 
 [sub_resource type="StandardMaterial3D" id="SparkMaterial"]
 shading_mode = 0
@@ -14,7 +14,7 @@ size = Vector3(0.3, 0.3, 0.3)
 _data = [Vector2(0, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), -1.2, 0.0, 0, 0]
 point_count = 2
 
-[node name="Spark" type="CPUParticles3D"]
+[node name="Spark" type="CPUParticles3D" unique_id=964114171]
 physics_interpolation_mode = 2
 cast_shadow = 0
 emitting = false

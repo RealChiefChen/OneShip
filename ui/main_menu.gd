@@ -8,6 +8,13 @@ const WIDE := 1070.0
 ## Command-line options are only used once, not every time we come back here.
 static var _started := false
 
+const SPLASH_TEXTS = [
+	"One Ship! One Trip!",
+	"OneShip, TwoShip, RedShip, BlueShip",
+	"The only game made with no soul!",
+	"This amount of AI would kill a victorian child!",
+	"One Trip! One Ship!",
+	]
 
 func _ready() -> void:
 	%Version.text = "Version %s" % ProjectSettings.get_setting("application/config/version")
@@ -26,6 +33,7 @@ func _ready() -> void:
 	if not _started:
 		_started = true
 		Net.run_command_line.call_deferred()
+	%SplashText.text = SPLASH_TEXTS[randi_range(0, len(SPLASH_TEXTS)-1)]
 
 
 func _host() -> void:

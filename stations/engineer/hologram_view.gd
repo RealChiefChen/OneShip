@@ -86,11 +86,10 @@ func _process(delta: float) -> void:
 	for i in _surfaces.size():
 		var health := ship.damage_control.health_of(i)
 		var runs := i < 4 or ship.engines.online[i - 4] == 1
-		var heat := smoothstep(0.70, 1.0, ship.engines.heat[i - 4] / 100.0) if i >= 4 else 0.0
-		var state := [health, runs, heat, i == selected, _disturbance]
+		var state := [health, runs, i == selected, _disturbance]
 		if state != _shown[i]:
 			_shown[i] = state
-			_show_part(i, health, runs, heat)
+			_show_part(i, health, runs)
 
 	var blend := 1.0 - exp(-4.0 * delta)
 	_yaw = lerp_angle(_yaw, deg_to_rad(VIEWS[selected].x) + _nudge.x, blend)
@@ -105,10 +104,10 @@ func _process(delta: float) -> void:
 	$Projector.rotate_y(delta * 0.35)
 
 
-func _show_part(part: int, health: float, runs: bool, heat: float) -> void:
+func _show_part(part: int, health: float, runs: bool) -> void:
 	var tint := ShipDiagram.health_color(health) if runs else Color(0.45, 0.50, 0.58)
 	for material: ShaderMaterial in [_surfaces[part], _lines[part]]:
-		material.set_shader_parameter(&"tint", tint.lerp(Color(1.0, 0.36, 0.10), heat))
+		material.set_shader_parameter(&"tint", tint)
 		material.set_shader_parameter(&"damage", 1.0 - health / 100.0)
 		material.set_shader_parameter(&"selected", 1.0 if part == selected else 0.0)
 		material.set_shader_parameter(&"disturbance", _disturbance)

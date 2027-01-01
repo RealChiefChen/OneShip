@@ -178,9 +178,14 @@ them. They send out a beacon like stations and gates. The drones leave everybody
 somebody shoots at the nest or at one of them. Then all of them attack, and the nest builds new
 ones until it is destroyed. It takes a few torpedoes.
 
-**Asteroid clusters** are two kilometers wide. More than 150 asteroids circle around each other in
-there, from small rocks to a giant in the middle that can be 300 m across. None of them ever
-gets farther than a kilometer from the middle. So you can fly around a cluster, or look for a gap.
+**Asteroids** break if you keep shooting at them, all of them. A small one takes five shots of the Gunner, one
+that is 60 m across two dozen, and a giant of 250 m almost two hundred. Torpedoes do a lot more. Pieces fly off when a third of
+it is gone and then again, so you can tell that it is not for nothing. What you have shot to pieces stays gone.
+
+**Asteroid clusters** are four to five kilometers across, and tens of thousands of asteroids are packed into
+one, from small rocks to giants of 300 m. In there you can hardly see farther than a kilometer, and nobody gets through
+in a straight line. Fly around the cluster, or take your time and look for the gaps, or let the Gunner make
+some. Other ships keep out of it.
 
 **Ion storms** are 20,000 km wide. They come up by chance somewhere around the ship and drift
 past it, or right over it, which takes a few minutes. Inside, charged specks fly past the
@@ -300,7 +305,8 @@ Most numbers are constants at the top of the script they belong to.
 | When other ships get angry, how they fight and when they give up | `enemies/enemy.gd` |
 | How many asteroids, stations, gates, pods, titans, krakens and drone nests there are, and fog colors | `world/universe.gd` |
 | How strong a drone nest is, how many drones it has, and how soon it builds new ones | `world/drone_nest.gd`, and `SWARM_SIZE` in `world/universe.gd` |
-| How large a cluster of asteroids is, what is in it, and how fast they fly | `world/asteroid_cluster.gd` |
+| How large a cluster of asteroids is, how densely it is packed and with what | `GRADES` and the rest of `world/asteroid_cluster.gd` |
+| How much it takes to break an asteroid, and the pieces that fly off | `world/asteroid.gd`, `effects/rubble.gd` |
 | How often ion storms come up, how fast they drift, how far they ionize space and what they do | `world/ion_storms.gd` |
 | The charged specks and the lightning in a storm | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
 | What stations are called and painted like | `world/space_station.gd` |
@@ -316,6 +322,7 @@ Most numbers are constants at the top of the script they belong to.
 | How they look and move | `LOOKS` and the rest of `bar/folk.gd` |
 | How one walks | `bar/walker.gd` |
 | The shape of the stations, the titans, the kraken, the drone nests, the bar and its guests | `build_station.py`, `build_titan.py`, `build_kraken.py`, `build_nest.py`, `build_bar.py` and `build_folk.py` in `tools/`, which need Python with numpy |
+| The simpler asteroids that one sees from farther away | `tools/build_gravel.py`, which makes them from the others. Run it if you change one |
 | The sounds of storms, titans, the kraken, the drone nests, the lock of the doors and the bar | `tools/build_sounds.py` and `build_bar_sounds.py`, which need Python with numpy |
 | The view of the station while docked | `ui/docking_view.gd` |
 | What can be set, the defaults and the quality levels | `autoload/settings.gd` |
@@ -379,8 +386,8 @@ turrets can aim is worked out from the ship's model, so that adapts by itself.
 Everything that has a place of its own gets it from the world seed, so nothing about the
 world is stored or sent. `world/universe.gd` turns the seed and a place into the same
 random numbers every time, builds what is near the ship and forgets what is far behind.
-Asteroids in a cluster move, but where they are only depends on the seed and on the clock of
-the mission.
+The same goes for every single one of the asteroids in a cluster. Only the numbers of those that have been shot
+to pieces are sent.
 
 The seed also says where titans and krakens start and where the drone nests are. There are some of
 each in a part of space that is 10 km wide, and always one of each where the crew starts. But they move,
@@ -426,10 +433,16 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   each instrument is drawn in one go, and `ui/console/solid.gd` does the same for what is solid,
   so that each plate is. What never changes goes on a layer of its own, see
   `ui/console/layer.gd`.
-- **A cluster of asteroids is a lot of work to build.** So it is spread over several frames while
-  the cluster is still hidden in the fog, see `build()` in `world/asteroid_cluster.gd`. Large
-  asteroids are as solid as they look, bump by bump. There are only five models, and all that
-  have the same one share that shape.
+- **There are up to 80,000 asteroids in a cluster.** None of them is a node. They come in chunks: everything of one
+  size in a part of the cluster is drawn in one go and is a single body for the physics. Only chunks within two
+  kilometers are there, and only those within one are solid. Where an asteroid is can be worked out without
+  knowing any other part of the cluster, so they are built one chunk after the other, a few in every frame, while
+  they are still hidden in the fog. See `world/asteroid_cluster.gd`.
+- **Nobody can tell how many triangles a distant rock has.** So every asteroid has four models, from 1280
+  triangles to 20, see `SHARP` in the same file. Model detail in the settings decides from where on the simpler ones
+  are good enough.
+- **Large asteroids are as solid as they look,** bump by bump. There are only five shapes, and all that look the
+  same share one. Small ones count as balls.
 - **Nobody can read a number 144 times a second.** What a station shows on its
   instruments belongs in `read_instruments()`, which runs as often as the settings say.
   Only what has to move smoothly belongs in `update()`.
@@ -440,7 +453,7 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   advance, see `tools/build_bar.py`. Shaders only work out the reflections, and how much light
   falls on those who move. The bar is a world of its own, with a copy of the docking bay and the ship
   behind its window. While you are in there, nothing else is drawn.
-- **There can be hundreds of asteroids.** Not every version of Godot has room for a shader value
+- **There can be thousands of asteroids.** Not every version of Godot has room for a shader value
   that is different for each of them. So how an asteroid turns follows from its size.
 
 ## What keeps it from flickering
@@ -503,8 +516,9 @@ godot --headless --path . -- --server
 
 Add `--port=9000` to use another port and `--seed=42` to choose the world.
 
-Nobody wants to wait for the kraken to test it. With `--meet=patrol,titan,kraken,storm`, or only
-some of them, they are there soon after the mission begins:
+Nobody wants to wait for the kraken to test it. With `--meet=patrol,titan,kraken,storm,cluster`, or only
+some of them, they are there soon after the mission begins. With `cluster`, the ship starts in front of the
+closest cluster of asteroids:
 
 ```
 -- --host --role=pilot --launch --meet=kraken

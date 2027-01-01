@@ -40,7 +40,7 @@ var mission_running := false
 var dedicated := false
 ## Why we were sent back to the main menu, if it was not our own choice.
 var last_error := ""
-## Who has to be there when a mission begins, for testing: patrol, titan, kraken or storm. See
+## What has to be there when a mission begins, for testing: patrol, titan, kraken, storm or cluster. See
 ## run_command_line().
 var meet := PackedStringArray()
 
@@ -380,7 +380,7 @@ func _enter_lobby() -> void:
 ## Reads options given after "--", which makes it quick to start several copies
 ## for testing:
 ##   godot --path . -- --host --name=Ana --role=pilot --seed=42 --launch
-##   godot --path . -- --host --launch --meet=patrol,titan,kraken,storm
+##   godot --path . -- --host --launch --meet=patrol,titan,kraken,storm,cluster
 ##   godot --path . -- --join=127.0.0.1 --name=Ben --role=gunner
 ##   godot --path . --headless -- --server
 func run_command_line() -> void:

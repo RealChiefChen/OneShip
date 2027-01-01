@@ -72,7 +72,7 @@ func _physics_process(delta: float) -> void:
 	if struck == null and is_instance_valid(_target) and global_position.distance_to(_target.position) < FUSE:
 		struck = _target.body
 	if struck:
-		_explode(struck)
+		_explode(struck, hit.get("shape", 0))
 
 
 ## Called when a laser hits it.
@@ -102,8 +102,8 @@ func _around_asteroids(heading: Vector3, distance: float) -> Vector3:
 	if hit.is_empty() or hit.collider == _target.body or (hit.collider is DroneNest.Part and hit.collider.nest == _target.body):
 		return heading
 	# Slide past on the side that is closest.
-	var rock: Node3D = hit.collider
-	var away: Vector3 = hit.position - rock.global_position
+	var is_rock := hit.collider is Asteroid or hit.collider is AsteroidCluster.Chunk
+	var away: Vector3 = hit.position - (hit.collider.call(&"middle_of", hit.shape) if is_rock else hit.collider.global_position)
 	var sideways := away - heading * away.dot(heading)
 	if sideways.length_squared() < 0.01:
 		sideways = global_basis.x
@@ -113,14 +113,14 @@ func _around_asteroids(heading: Vector3, distance: float) -> Vector3:
 
 # ------------------------------------------------------------- explosion
 
-## `struck` is whatever it ran into, or null.
-func _explode(struck: Object) -> void:
+## `struck` is whatever it ran into, or null, and `shape` the number of the part of it.
+func _explode(struck: Object, shape := 0) -> void:
 	if struck is DroneNest.Part:
 		struck = (struck as DroneNest.Part).nest
 	if struck is PlayerShip:
 		(struck as PlayerShip).take_damage(damage, global_position)
-	elif struck is Asteroid:
-		(struck as Asteroid).take_damage(damage)
+	elif struck is Asteroid or struck is AsteroidCluster.Chunk:
+		struck.call(&"hit", shape, damage * Asteroid.BLASTING, global_position)
 	elif struck is Kraken or struck is Kraken.Limb:
 		struck.call(&"take_damage", damage * Weapons.SCANNED_BONUS)
 	elif struck is Titan:

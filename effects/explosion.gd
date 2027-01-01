@@ -7,6 +7,7 @@ const DURATION := 1.1
 const DRAWN := "res://assets/shaders/drawn_explosion.gdshader"
 
 var size := 6.0
+## The less opaque it is, the less fire there is in it. See fireball.gdshader.
 var tint := Color(1.0, 0.62, 0.28)
 
 var _age := 0.0
@@ -22,10 +23,10 @@ func _ready() -> void:
 		drawing.shader = load(DRAWN)
 		_fireball.material_override = drawing
 	_light.visible = Settings.effects == Settings.HIGH
-	_light.light_color = tint
+	_light.light_color = Color(tint, 1.0)
 	_light.omni_range = size * 9.0
 	_debris.amount = [1, 8, 16, 26][Settings.effects]
-	_debris.color = tint
+	_debris.color = Color(tint, 1.0)
 	_debris.initial_velocity_min = size * 0.9
 	_debris.initial_velocity_max = size * 3.2
 	_debris.scale_amount_min = size * 0.03
@@ -48,4 +49,4 @@ func _update() -> void:
 	_fireball.visible = progress < 1.0
 	_fireball.scale = Vector3.ONE * size * (0.3 + 1.7 * pow(progress, 0.4))
 	_fireball.set_instance_shader_parameter(&"progress", progress)
-	_light.light_energy = 7.0 * pow(1.0 - progress, 2.0)
+	_light.light_energy = 7.0 * tint.a * pow(1.0 - progress, 2.0)

@@ -208,7 +208,7 @@ func _physics_process(delta: float) -> void:
 		var hit := space.intersect_ray(_query)
 		bolt.position = next
 		if not hit.is_empty():
-			_strike(bolt, hit.collider, hit.position)
+			_strike(bolt, hit.collider, hit.position, hit.shape)
 	_age(delta)
 
 
@@ -247,7 +247,7 @@ func _age(delta: float) -> void:
 			_changed = true
 
 
-func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
+func _strike(bolt: Bolt, collider: Object, at: Vector3, shape: int) -> void:
 	var spark := Spark.HULL
 	if collider is PlayerShip:
 		var ship := collider as PlayerShip
@@ -272,8 +272,8 @@ func _strike(bolt: Bolt, collider: Object, at: Vector3) -> void:
 			(collider as Titan).take_damage(bolt.damage, bolt.kind != Kind.HOSTILE)
 	elif collider is DroneNest or collider is DroneNest.Part:
 		collider.call(&"take_damage", bolt.damage, bolt.kind != Kind.HOSTILE and bolt.kind != Kind.TITAN)
-	elif collider is Asteroid:
-		(collider as Asteroid).take_damage(bolt.damage)
+	elif collider is Asteroid or collider is AsteroidCluster.Chunk:
+		collider.call(&"hit", shape, bolt.damage, at)
 		spark = Spark.ROCK
 	_hit(bolt.id, at, spark)
 	if _new_hits.size() < MAX_BOLTS:

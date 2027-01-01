@@ -128,7 +128,7 @@ func job_line() -> String:
 func begin() -> void:
 	var game := Game.current
 	game.universe.world_seed = Net.world_number()
-	var start := game.universe.start()
+	var start := game.universe.start_at_cluster() if Net.meet.has("cluster") else game.universe.start()
 	_arrive(start[0], start[1], Chart.Way.START)
 
 

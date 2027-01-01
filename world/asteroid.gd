@@ -1,7 +1,9 @@
 class_name Asteroid
 extends StaticBody3D
 ## A rock. Every player builds the same ones from the world seed, so only the news
-## that one was destroyed has to be sent. Small ones can be shot to pieces.
+## that one was destroyed has to be sent. All of them can be shot to pieces, but large ones take a lot more.
+##
+## The ones in a cluster are not one of these, because there are too many of them. See AsteroidCluster.
 
 const MESHES: Array[Mesh] = [
 	preload("res://assets/models/asteroid_1.obj"),
@@ -10,6 +12,7 @@ const MESHES: Array[Mesh] = [
 	preload("res://assets/models/asteroid_4.obj"),
 	preload("res://assets/models/asteroid_5.obj"),
 ]
+const PAINT: ShaderMaterial = preload("res://world/asteroid_material.tres")
 ## How far the highest bump of all of them sticks out, for a radius of one.
 const BUMP := 1.46
 
@@ -17,8 +20,13 @@ const BUMP := 1.46
 ## an asteroid turns, so it has to be certain which step that is.
 const STEPS := 64.0
 
-## Rocks bigger than this shrug off gunfire.
-const BREAKABLE_RADIUS := 11.0
+## How much damage a small rock takes for every meter of its radius. From the second number on, in meters, it is
+## more, and the last one says how much more. A bolt of the Gunner does 9.
+const TOUGHNESS := 6.0
+const TOUGHER_FROM := 22.0
+const TOUGHER := 0.45
+## A torpedo that hits a rock does this many times as much damage as to a ship.
+const BLASTING := 3.0
 ## Small ones count as balls. On those that are larger than this, in meters, one can tell the
 ## difference, so ships and shots run into exactly what can be seen. The shader has the same
 ## number, because it does not turn these: they have to be where the shape is.
@@ -27,6 +35,8 @@ const EXACT_RADIUS := 25.0
 ## The exact shape of each of the MESHES. Making one takes a moment, so all asteroids that look the
 ## same share it.
 static var _shapes := {}
+## The same for small ones: a radius in whole meters -> a ball.
+static var _balls := {}
 
 ## The cubic kilometer it belongs to, and its number there. The same for every player.
 var cell := Vector3i.ZERO
@@ -43,8 +53,8 @@ var _spin := 0.0
 func setup(new_cell: Vector3i, new_number: int, new_radius: float, look: int, solid := true) -> void:
 	cell = new_cell
 	number = new_number
-	radius = (floorf(new_radius * STEPS) - 0.5) / STEPS  # never larger, and safely between two steps
-	health = radius * 6.0
+	radius = exact_size(new_radius)
+	health = health_of(radius)
 	var dice := RandomNumberGenerator.new()
 	dice.seed = look
 	var mesh: MeshInstance3D = $Mesh
@@ -58,40 +68,57 @@ func setup(new_cell: Vector3i, new_number: int, new_radius: float, look: int, so
 		$Shape.free()
 		process_mode = Node.PROCESS_MODE_DISABLED
 	elif is_large():
-		$Shape.shape = _shape_of(mesh.mesh)
+		$Shape.shape = shape_of(mesh.mesh)
 		$Shape.transform = mesh.transform
 	else:
-		var shape := SphereShape3D.new()
-		shape.radius = radius * 1.06
-		$Shape.shape = shape
+		$Shape.shape = ball_of(radius)
 
 
 func is_large() -> bool:
 	return radius > EXACT_RADIUS
 
 
-static func _shape_of(mesh: Mesh) -> ConcavePolygonShape3D:
+## The closest size that is safely between two steps. It is never larger.
+static func exact_size(size: float) -> float:
+	return (floorf(size * STEPS) - 0.5) / STEPS
+
+
+static func health_of(size: float) -> float:
+	return size * TOUGHNESS * maxf(1.0, pow(size / TOUGHER_FROM, TOUGHER))
+
+
+## A ball that is as large as a small rock, or up to half a meter larger or smaller.
+static func ball_of(size: float) -> SphereShape3D:
+	var whole := roundi(size * 1.06)
+	if not _balls.has(whole):
+		var ball := SphereShape3D.new()
+		ball.radius = whole
+		_balls[whole] = ball
+	return _balls[whole]
+
+
+static func shape_of(mesh: Mesh) -> ConcavePolygonShape3D:
 	if not _shapes.has(mesh):
 		_shapes[mesh] = mesh.create_trimesh_shape()
 	return _shapes[mesh]
 
 
-## Everyone: turns a large one to where it is at this time of the mission. Those in a cluster turn
-## with it instead.
+## Everyone: turns a large one to where it is at this time of the mission. The shader turns small ones.
 func turn_to(time: float) -> void:
 	basis = Basis(_axis, fposmod(_spin * time, TAU))
 
 
-## How fast it is flying. Only those in a cluster do.
-func velocity() -> Vector3:
-	var shell := get_parent() as AsteroidCluster.Shell
-	return (shell.axis * shell.speed).cross(global_position - shell.global_position) if shell else Vector3.ZERO
+## Where the rock is that a ray has hit, and what Universe.break_asteroid() needs to know to break it. A chunk of a
+## cluster has the same functions, see AsteroidCluster.
+func middle_of(_shape: int) -> Vector3:
+	return global_position
 
 
-## Host only.
-func take_damage(amount: float) -> void:
-	if radius > BREAKABLE_RADIUS or health <= 0.0:
-		return
-	health -= amount
-	if health <= 0.0:
-		Game.current.broadcast(Game.current.universe, &"break_asteroid", [cell, number])
+func name_of(_shape: int) -> Array:
+	return [cell, number]
+
+
+## Host only: something has hit it at this point. A chunk of a cluster has the same function.
+func hit(_shape: int, amount: float, at: Vector3) -> void:
+	if health > 0.0:
+		health = Game.current.universe.wear_down(cell, number, radius, health, amount, at)

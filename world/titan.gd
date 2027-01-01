@@ -51,6 +51,8 @@ const FORGETS_AFTER := 40.0
 
 static var _paints := {}
 static var _flames := {}
+## The BOXES as shapes, and where the middle of each of them is. See Universe.crush().
+static var _box_shapes: Array[BoxShape3D] = []
 
 var _look_timer := 0.0
 ## Host only, first for the crew of our ship and then for everybody else: how much damage they have
@@ -126,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_look_timer = LOOK_EVERY
 	if contact.is_in_sight():
-		Game.current.universe.crush(touches)
+		_crush_asteroids()
 	var course: Vector3 = contact.setup.course
 	for other in Game.current.contacts():
 		if (other.kind == Contact.Kind.GATE or other.kind == Contact.Kind.STATION) and course != Vector3.ZERO and touches(other.position - course * LOOK_AHEAD, 700.0):
@@ -134,6 +136,16 @@ func _physics_process(delta: float) -> void:
 			var place := contact.place_at(time)
 			Game.current.broadcast(self, &"_set_course", [place.cell, place.inside, Vector3.ZERO, time])
 			return
+
+
+func _crush_asteroids() -> void:
+	var parts: Array[Array] = []
+	for i in BOXES.size():
+		if _box_shapes.size() <= i:
+			_box_shapes.append(BoxShape3D.new())
+			_box_shapes[i].size = BOXES[i].size
+		parts.append([_box_shapes[i], global_transform * Transform3D(Basis.IDENTITY, BOXES[i].get_center())])
+	Game.current.universe.crush(self, parts)
 
 
 ## Everyone: from now on it flies like this. See Contact.setup.

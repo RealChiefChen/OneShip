@@ -146,8 +146,11 @@ func _prepare() -> void:
 		await get_tree().process_frame
 		for key: String in ENTITY_SCENES:
 			scene_of(key)
+		AsteroidCluster.meshes()
 		if multiplayer.is_server():
 			Titan.make_shapes(scene_of("titan"))
+			for mesh in Asteroid.MESHES:
+				Asteroid.shape_of(mesh)
 		var samples := WarmUp.new()
 		ship.add_child(samples)
 		var ours := Net.my_role()

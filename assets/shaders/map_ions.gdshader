@@ -1,7 +1,8 @@
 shader_type spatial;
 // How much space is ionized on a disc through the ion map. The lighter, the more. It is the same sum
 // as in IonStorms.ionization_at(): one inside of a storm, and half as much with every step away from
-// its edge. Every line is where it has halved once more. One unit is as far as the map reaches.
+// its edge. Every line is where it has halved once more. One unit is as far as the map reaches. The edge moves,
+// because there are waves on the surface of a storm.
 render_mode unshaded, cull_disabled, shadows_disabled, fog_disabled;
 
 #include "res://assets/shaders/color.gdshaderinc"
@@ -32,9 +33,9 @@ void fragment() {
 	float edge = 1000.0;
 	vec3 middle = vec3(0.0);
 	for (int i = 0; i < storm_count; i++) {
-		float to_edge = length(place - storms[i]) - storm_radius;
-		if (to_edge < edge) {
-			edge = to_edge;
+		float gap = to_edge(place, i);
+		if (gap < edge) {
+			edge = gap;
 			middle = storms[i];
 		}
 	}
@@ -44,7 +45,7 @@ void fragment() {
 	vec3 color = color_of(sqrt(amount));
 	if (edge < 0.0) {
 		// Inside it is all the same. It only churns, so that it does not look like a flat disc.
-		vec2 drift = (place.xz - middle.xz) * 4.6;
+		vec2 drift = (place.xz - middle.xz) * 11.5;
 		float churn = 0.0;
 		float size = 0.52;
 		for (int i = 0; i < 4; i++) {

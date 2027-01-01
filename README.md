@@ -187,13 +187,14 @@ one, from small rocks to giants of 300 m. In there you can hardly see farther th
 in a straight line. Fly around the cluster, or take your time and look for the gaps, or let the Gunner make
 some. Other ships keep out of it.
 
-**Ion storms** are 20,000 km wide. They come up by chance somewhere around the ship and drift
-past it, or right over it, which takes a few minutes. Inside, charged specks fly past the
-windows and lightning flashes in the fog. You cannot see farther than 300 m, and every scan
-takes twice as long. The space around a storm is ionized, too, and twice as much with every
-1000 km that it gets closer. So there is hardly anything to see on the ion map at first, and
-then it goes fast. From 10% on, when the panel of Comms makes a sound, it takes about half a
-minute. Only a jump gets the ship out of the way in time.
+**Ion storms** are clouds that are 100 km wide. They are full of bumps, and waves roll over them all the time, so no
+two of them look the same. Two or three times in an hour, one comes up somewhere around the ship and drifts past
+it, or right over it, which takes a few minutes. At its edge, the fog comes and goes with the waves. Inside, charged
+particles in white and pink buzz and swirl around the ship like a swarm of insects, and lightning flashes in the fog. You
+cannot see farther than 300 m, and every scan takes twice as long. The space around a storm is ionized, too, and
+twice as much with every 5 km that it gets closer. So there is hardly anything to see on the ion map at
+first, and then it goes fast. From 10% on, when the panel of Comms makes a sound, it takes about half a minute. Storms
+fly at up to 600 m/s, so the safest way out is a jump.
 
 **The kraken** is more than a kilometer long, and there is more than one of them. Each has a home
 and swims in a wide circle around that. It stays there, no matter how far away you go, so you can
@@ -307,8 +308,9 @@ Most numbers are constants at the top of the script they belong to.
 | How strong a drone nest is, how many drones it has, and how soon it builds new ones | `world/drone_nest.gd`, and `SWARM_SIZE` in `world/universe.gd` |
 | How large a cluster of asteroids is, how densely it is packed and with what | `GRADES` and the rest of `world/asteroid_cluster.gd` |
 | How much it takes to break an asteroid, and the pieces that fly off | `world/asteroid.gd`, `effects/rubble.gd` |
-| How often ion storms come up, how fast they drift, how far they ionize space and what they do | `world/ion_storms.gd` |
-| The charged specks and the lightning in a storm | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
+| How often ion storms come up, how large and how fast they are, how far they ionize space and what they do | `world/ion_storms.gd` |
+| The bumps and the waves of a storm | `bumps()` and `waves()` in the same file, and exactly the same in `assets/shaders/storm_shape.gdshaderinc`. How that looks on the maps is up to `map_storm.gdshader` |
+| The charged particles and the lightning in a storm, and their colors | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
 | What stations are called and painted like | `world/space_station.gd` |
 | How docking works, how long it takes and how the doors move, for stations and titans | `world/bay.gd` |
 | What titans are called and painted like, how much they put up with, and their guns | `world/titan.gd`, `titan_guns.gd` |

@@ -74,7 +74,7 @@ var nests := {}
 func start_over() -> void:
 	_patrol_in = 0.0 if Net.meet.has("patrol") else randf_range(PATROL_SOON.x, PATROL_SOON.y)
 	if Net.meet.has("storm") and not Game.current.storms.is_inside():
-		Game.current.storms.spawn(-IonStorms.RADIUS * 0.5, 0.0)
+		Game.current.storms.spawn(-IonStorms.RADIUS * 0.7, 0.0)
 	if Net.meet.has("titan"):
 		spawn_titan()
 	if Net.meet.has("kraken"):

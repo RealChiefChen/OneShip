@@ -25,6 +25,10 @@ const LETTERS := Color(0.88, 0.96, 0.92)
 ## How many kilometers it can be from the middle to the edge of the disc, and how many it is at first.
 const CLOSEST := 2.0
 const WIDEST := 60000.0
+## How much of an ion storm there is to see, because other things may be in it, and how large it is at least, compared
+## to the map. See MapStorm.
+const STORM_SOLID := 0.5
+const SMALLEST_STORM := 0.02
 const AT_FIRST := 10.0
 const ZOOM_STEP := 1.35
 ## The map writes names next to all marks as long as the disc reaches no farther than this, in
@@ -65,7 +69,7 @@ var _card := Rect2()
 var _grid: MapLines
 var _track: MapLines
 var _ship: Node3D
-var _storms: Array[MeshInstance3D] = []
+var _storms: Array[MapStorm] = []
 
 
 func set_up() -> void:
@@ -82,9 +86,9 @@ func set_up() -> void:
 		_grid.line(Vector3(-LINES, 0, i), Vector3(LINES, 0, i), tint)
 	_grid.finish()
 	for i in IonStorms.MOST:
-		var ball := new_ball(IonStorms.TINT, Vector2(0.55, 0.06))
-		_storms.append(ball)
-		stage.add_child(ball)
+		var storm := MapStorm.new(1000.0)
+		_storms.append(storm)
+		stage.add_child(storm)
 	_track = new_lines()
 	_track.fade_out(1.8, 3.2)
 	_ship = new_ship(0.17)
@@ -177,7 +181,7 @@ func update(delta: float) -> void:
 		# From close by, its edge would only be a wall.
 		_storms[i].visible = i < ways.size() and size_of_storm < 2.4
 		if _storms[i].visible:
-			_storms[i].transform = Transform3D(Basis.from_scale(Vector3.ONE * size_of_storm), here + ways[i] / _shown_reach)
+			_storms[i].show_storm(i, here + ways[i] / _shown_reach, maxf(size_of_storm, SMALLEST_STORM), Basis.IDENTITY, STORM_SOLID)
 
 	if game.chart.point_count() > 0:
 		if _drawn_version != game.chart.version:

@@ -28,7 +28,20 @@ func _add_general() -> void:
 	_add_slider(&"volume", "Volume", 0.0, 1.0, 0.05, "%d%%", 100.0)
 	_add_slider(&"mouse_sensitivity", "Mouse sensitivity", 0.2, 3.0, 0.1, "%.1f")
 	_add_check(&"invert_pitch", "Invert pitch", "Mouse up pitches down")
+	if Trackpad.is_there:
+		_add_trackpad()
 	_add_slider(&"menu_scale", "Menu size", 0.6, 1.4, 0.05, "%d%%", 100.0, "Of this menu and all the others. The control panels on the ship always fill the window.", true)
+
+
+func _add_trackpad() -> void:
+	var why := "Linux switches the trackpad off for as long as a letter key is down. "
+	if Trackpad.can_help:
+		_add_check(&"trackpad", "Trackpad", "Works while you hold keys", why + "The game turns that off during a mission, and back on afterwards.")
+	else:
+		var advice := Label.new()
+		advice.text = "Ask your desktop"
+		advice.mouse_filter = Control.MOUSE_FILTER_PASS
+		_add_row(&"trackpad", "Trackpad", advice, why + "The game cannot change that on this desktop. Look for \"Disable while typing\" in its settings.", func(_on: bool) -> void: pass)
 
 
 func _add_display() -> void:

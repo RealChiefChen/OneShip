@@ -39,7 +39,8 @@ They are on the home screen and in the menu (Esc). Every setting has a **Reset**
 that puts it back to its default, and a tip that shows up when the mouse rests on its name.
 
 - **General:** volume, mouse, and **Menu size**, which makes all menus smaller or larger. The
-  control panels on the ship always fill the window.
+  control panels on the ship always fill the window. On a laptop with Linux there is also
+  **Trackpad**, see below.
 - **Display:** window mode, monitor, V-Sync, frame rate limits, brightness, a frame rate
   counter, the renderer and, on Linux, the display server.
 - **Graphics:** one **Quality** level for all of it, or each part by itself: 3D resolution,
@@ -54,6 +55,14 @@ those, set Model detail to Low, which gives them a simpler light.
 stays out of the way. On a Wayland desktop, try Wayland as the display server. If the
 settings say that the processor has to draw everything, the driver of the graphics card is
 missing. For AMD and Intel it is part of Mesa.
+
+**With a trackpad:** Linux switches it off for as long as a letter key is down, so that the palm of your
+hand does not move the mouse while you write. That way nobody can hold W and steer at the same time. So
+the game turns that off during a mission. It turns it back on when you go to another window, after the
+mission, and when the game ends, in whatever way. It knows how to do that on GNOME, KDE, Cinnamon, MATE,
+sway and Hyprland, and on every desktop that uses X11, like Xfce. On any other, look for *Disable while
+typing* in its settings. On Windows, set the *Touchpad sensitivity* to *Most sensitive* in the settings
+for the touchpad.
 
 **Renderer:** Compatibility uses OpenGL. It runs on older laptops too and is the quickest
 on most computers. Mobile and Forward+ use Vulkan or something like it. They look nearly
@@ -311,6 +320,7 @@ Most numbers are constants at the top of the script they belong to.
 | The view of the station while docked | `ui/docking_view.gd` |
 | What can be set, the defaults and the quality levels | `autoload/settings.gd` |
 | The settings on the screen | `ui/settings_panel.gd` |
+| How the trackpad keeps working while keys are held down, on each desktop | `autoload/trackpad.gd` |
 | How large each menu can get | `Most` of its `Menu` in the Inspector, see `ui/menu_scale.gd` |
 | The version number on the home screen | **Project > Project Settings > Application > Config > Version** |
 | Where the fog starts and ends | `assets/shaders/fog.gdshaderinc`, and `FOG_END` in `world/universe.gd` |

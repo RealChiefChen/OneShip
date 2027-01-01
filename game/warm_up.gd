@@ -16,7 +16,7 @@ extends Node3D
 ## something new with a shader of its own, add that here.
 const SHADERS := {
 	Roles.PILOT: [
-		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "kraken_eye", "kraken_maw", "kraken_skin",
+		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "jump_tunnel", "kraken_eye", "kraken_maw", "kraken_skin",
 		"nest_core", "paint", "paint_with_lamps", "shield_bubble", "storm_arcs", "storm_motes", "titan_hull",
 	],
 	Roles.GUNNER: [

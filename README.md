@@ -153,7 +153,8 @@ of kilometers away. That one always leads back.
 **Hyperdrive:** it charges all by itself. That takes 60 seconds while the Engineer has 100% power,
 longer with less and not as long with more. Without any power it waits, but it keeps what it has.
 Once it is charged, the Engineer presses J, and it takes the ship 10,000 km away, the way its
-nose points.
+nose points. Everybody hears a jump, but only the Pilot sees something of it: the ship goes through a tunnel
+of light and comes out somewhere else. That is the same with jump gates.
 
 **Other ships** fly around in small groups. They come from more than three kilometers away, and
 most of the time they just fly past. Nobody out here wants anything from you. But as soon as the
@@ -320,6 +321,7 @@ Most numbers are constants at the top of the script they belong to.
 | The plate along the top of the stations, and the Pilot's overhead panel | `ui/crew_panel.gd`, `stations/pilot/crew_page.gd` |
 | The outlines in the Gunner's window | `stations/gunner/outline_view.gd`, `assets/shaders/outline_view.gdshader` |
 | The white ship in that window, and how close to it the guns can aim | `stations/gunner/ship_shape_material.tres`, `ship/systems/firing_arc.gd` |
+| What the Pilot sees during a jump | `stations/pilot/jump_tunnel.gd`, `assets/shaders/jump_tunnel.gdshader` |
 | The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_map.gd`, `radar_page.gd`, `nav_arrows.gd`, `nav_page.gd` in `stations/pilot/` |
 | The cockpit's shape, buttons, and which lights blink | `tools/build_cockpit.py`, which needs Python with numpy. It tells you if something covers something else |
 | The reactor's lightning | `stations/power/lightning.gd` |

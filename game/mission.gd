@@ -218,7 +218,7 @@ func _jump(to: Place, facing: Basis, way: Chart.Way) -> void:
 	_target_facing = facing
 	_target_way = way
 	_go_on_to(Phase.JUMP)
-	Game.current.broadcast(Game.current, &"start_jump", [])
+	Game.current.broadcast(Game.current, &"start_jump", [way])
 
 
 # ------------------------------------------------------------- host: docking

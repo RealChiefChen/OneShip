@@ -13,6 +13,8 @@ const DEAD_ZONE := 0.07
 const SHADOWS := 6.0
 ## How far the view leans into a full turn, in radians. Only for show.
 const LEAN := 0.15
+## How wide the view is, in degrees. In a jump it gets a little wider.
+const VIEW := 72.0
 
 ## Where the mouse has pushed the stick. x is right, y is down, each -1 to 1.
 var stick := Vector2.ZERO
@@ -67,6 +69,10 @@ func update(delta: float, active: bool) -> void:
 		ship.minigun.hold_trigger(firing)
 	if ship.minigun.firing:
 		_shake = maxf(_shake, 0.1)
+	var tunnel: JumpTunnel = $Camera/JumpTunnel
+	var deep := tunnel.update(delta)
+	camera.fov = VIEW + JumpTunnel.WIDER * deep * deep
+	_shake = maxf(_shake, JumpTunnel.RATTLE * deep)
 	_place_camera(delta)
 	var cockpit: Cockpit = $Camera/Cockpit
 	cockpit.turn = turn

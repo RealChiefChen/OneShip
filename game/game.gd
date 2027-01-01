@@ -41,6 +41,9 @@ const ARRIVAL_FLASH := Color(0.75, 0.9, 1.0)
 ## What a player can look at: the own station, a dock from outside, or the space bar from inside.
 enum View { STATION, DOCK, BAR }
 
+## The ship is somewhere else, and everything around it is there.
+signal arrived
+
 ## The mission being played, or null.
 static var current: Game
 
@@ -52,6 +55,8 @@ var input_blocked := false
 var prepared := false
 ## Set by the host to send the ship's systems at once. See ShipSystem.changed().
 var systems_changed := false
+## What has taken the ship on its last jump.
+var jump_way := Chart.Way.HYPERDRIVE
 
 var _entities := {}               # id -> Contact
 ## The same things as lists, because they are needed all the time. These are never changed.
@@ -390,6 +395,7 @@ func _receive_world(world: Dictionary) -> void:
 	arrive(world.arrivals, world.cell, world.inside, world.facing)
 	for item: Array in world.entities:
 		_spawn.callv(item)
+	hud.flash(ARRIVAL_FLASH, 1.4)
 	if mission.is_over():
 		hud.show_result()
 
@@ -493,13 +499,14 @@ func arrive(arrivals: int, cell: Vector3i, inside: Vector3, facing: Basis) -> vo
 	universe.go_to(place)
 	ship.arrive(Transform3D(facing, universe.to_scene(place)))
 	storms.settle()
-	hud.flash(ARRIVAL_FLASH, 1.4)
+	arrived.emit()
 
 
+## Everybody hears it, but only the Pilot sees something, see JumpTunnel.
 @rpc("authority", "reliable")
-func start_jump() -> void:
+func start_jump(way: Chart.Way) -> void:
+	jump_way = way
 	Sfx.play("jump", -2.0)
-	hud.charge_flash(Mission.JUMP_TIME)
 
 
 @rpc("authority", "reliable")

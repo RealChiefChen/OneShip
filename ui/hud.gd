@@ -166,12 +166,6 @@ func flash(tint: Color, seconds: float, strength := 1.0) -> void:
 	_flash_tween.tween_callback(%Flash.hide)
 
 
-## Builds up to white while the ship jumps.
-func charge_flash(seconds: float) -> void:
-	_start_flash(Color(0.75, 0.9, 1.0), 0.0)
-	_flash_tween.tween_property(%Flash, "color:a", 1.0, seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
-
-
 func _start_flash(tint: Color, strength: float) -> void:
 	if _flash_tween:
 		_flash_tween.kill()

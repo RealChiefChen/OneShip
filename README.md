@@ -179,13 +179,14 @@ somebody shoots at the nest or at one of them. Then all of them attack, and the 
 ones until it is destroyed. It takes a few torpedoes.
 
 **Asteroids** break if you keep shooting at them, all of them. A small one takes five shots of the Gunner, one
-that is 60 m across two dozen, and a giant of 250 m almost two hundred. Torpedoes do a lot more. Pieces fly off when a third of
-it is gone and then again, so you can tell that it is not for nothing. What you have shot to pieces stays gone.
+that is 60 m across two dozen, and a giant of 250 m almost two hundred. Torpedoes do a lot more. Pieces fly off
+when a third of it is gone and then again, so you can tell that it is not for nothing. What you have shot to
+pieces stays gone.
 
 **Asteroid clusters** are four to five kilometers across, and tens of thousands of asteroids are packed into
-one, from small rocks to giants of 300 m. In there you can hardly see farther than a kilometer, and nobody gets through
-in a straight line. Fly around the cluster, or take your time and look for the gaps, or let the Gunner make
-some. Other ships keep out of it.
+one, from small rocks to giants of 300 m. In there you can hardly see farther than a kilometer, and nobody gets
+through in a straight line. Fly around the cluster, or take your time and look for the gaps, or let the Gunner
+make some. Other ships keep out of it, unless they are after you.
 
 **Ion storms** are clouds that are 100 km wide. They are full of bumps, and waves roll over them all the time, so no
 two of them look the same. Two or three times in an hour, one comes up somewhere around the ship and drifts past

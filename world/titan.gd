@@ -51,8 +51,8 @@ const FORGETS_AFTER := 40.0
 
 static var _paints := {}
 static var _flames := {}
-## The BOXES as shapes, and where the middle of each of them is. See Universe.crush().
-static var _box_shapes: Array[BoxShape3D] = []
+## The BOXES for Universe.crush(), as [shape, middle].
+static var _pieces: Array[Array] = []
 
 var _look_timer := 0.0
 ## Host only, first for the crew of our ship and then for everybody else: how much damage they have
@@ -139,12 +139,19 @@ func _physics_process(delta: float) -> void:
 
 
 func _crush_asteroids() -> void:
+	# In a cluster there are thousands of asteroids around a titan, but Godot only looks at the first 2048 that are
+	# anywhere near a shape. So none of the shapes may be too long.
+	const LONGEST := 450.0
+	if _pieces.is_empty():
+		for box in BOXES:
+			var count := ceili(box.size.z / LONGEST)
+			var shape := BoxShape3D.new()
+			shape.size = Vector3(box.size.x, box.size.y, box.size.z / count)
+			for k in count:
+				_pieces.append([shape, box.get_center() + Vector3.BACK * shape.size.z * (k - (count - 1) * 0.5)])
 	var parts: Array[Array] = []
-	for i in BOXES.size():
-		if _box_shapes.size() <= i:
-			_box_shapes.append(BoxShape3D.new())
-			_box_shapes[i].size = BOXES[i].size
-		parts.append([_box_shapes[i], global_transform * Transform3D(Basis.IDENTITY, BOXES[i].get_center())])
+	for piece in _pieces:
+		parts.append([piece[0], global_transform * Transform3D(Basis.IDENTITY, piece[1])])
 	Game.current.universe.crush(self, parts)
 
 

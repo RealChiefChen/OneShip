@@ -1,7 +1,7 @@
 class_name JobBoard
 extends Node3D
 ## The board on the wall of the space bar where the captain can take a job for the ship. See Job for what is on
-## it, which is nothing yet, and ShoreLeave.choose_job() for what happens then.
+## it, and ShoreLeave.choose_job() for what happens then.
 ##
 ## What it shows is drawn in two dimensions, on a screen in the frame that the room has for it.
 
@@ -11,7 +11,6 @@ const PIXELS := Vector2i(1368, 752)
 const COLUMNS := 3
 const INK := Color(0.55, 0.95, 0.72)
 const FAINT := Color(0.34, 0.60, 0.47)
-const TAKEN := Color(1.0, 0.78, 0.36)
 const DARK := Color(0.012, 0.030, 0.024)
 
 var dock: Dock
@@ -53,7 +52,7 @@ func _ready() -> void:
 ## Draws it again if anything on it has changed.
 func update() -> void:
 	var mission := Game.current.mission
-	var now := [mission.job, mission.job_name, Net.captain(), Net.name_of(Net.captain()), dock]
+	var now := [mission.job, mission.job_line(), Net.captain(), Net.name_of(Net.captain()), dock]
 	if now != _shown:
 		_shown = now
 		_paper.queue_redraw()
@@ -94,20 +93,16 @@ func _draw_paper() -> void:
 		var job := jobs[i]
 		var card := _card(i)
 		var is_ours := job.id == mission.job
-		var tint := TAKEN if is_ours else INK
+		var tint := Job.COLOR if is_ours else INK
 		var light := 0.20 if is_ours else 0.13 if i == hovered else 0.055
 		_paper.draw_rect(card, Color(tint, light))
 		_paper.draw_rect(card, Color(tint, 0.95 if is_ours or i == hovered else 0.40), false, 3.0)
 		_paper.draw_string(font, card.position + Vector2(20, 62), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 58, tint)
-		_paper.draw_string(font, card.position + Vector2(74, 44), job.title if job.title else "Job %d" % (i + 1), HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 32, tint)
+		_paper.draw_string(font, card.position + Vector2(74, 54), job.name, HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 84, 32, tint)
+		_paper.draw_multiline_string(font, card.position + Vector2(20, 110), job.details, HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 40, 25, 3, FAINT.lightened(0.3))
 		if is_ours:
-			_paper.draw_string(font, card.position + Vector2(74, 74), "Taken by our ship", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 90, 22, TAKEN)
-		if job.details:
-			_paper.draw_multiline_string(font, card.position + Vector2(20, 112), job.details, HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 40, 22, 3, FAINT.lightened(0.3))
-		else:  # still blank
-			for k in 3:
-				_paper.draw_rect(Rect2(card.position + Vector2(20, 104 + k * 28), Vector2((card.size.x - 40) * [1.0, 0.92, 0.55][k], 3)), Color(tint, 0.16))
-		_paper.draw_string(font, card.position + Vector2(20, card.size.y - 18), job.reward if job.reward else "—", HORIZONTAL_ALIGNMENT_LEFT, card.size.x - 40, 24, Color(tint, 0.7))
+			_paper.draw_string(font, card.position + Vector2(20, card.size.y - 20), "Taken by our ship", HORIZONTAL_ALIGNMENT_LEFT, -1, 26, Job.COLOR)
+			_paper.draw_string(font, card.position + Vector2(20, card.size.y - 20), mission.job_progress, HORIZONTAL_ALIGNMENT_RIGHT, card.size.x - 40, 26, Job.COLOR)
 	var foot := float(PIXELS.y) - 34.0
-	_paper.draw_string(font, Vector2(38, foot), "Our job: %s" % mission.job_name if mission.job else "Our ship has no job", HORIZONTAL_ALIGNMENT_LEFT, wide * 0.6, 28, TAKEN if mission.job else FAINT)
+	_paper.draw_string(font, Vector2(38, foot), "Our job: %s" % mission.job_line() if mission.job else "Our ship has no job", HORIZONTAL_ALIGNMENT_LEFT, wide * 0.6, 28, Job.COLOR if mission.job else FAINT)
 	_paper.draw_string(font, Vector2(0, foot), "Captain: %s" % Net.name_of(Net.captain()), HORIZONTAL_ALIGNMENT_RIGHT, wide - 38, 28, FAINT)

@@ -39,9 +39,13 @@ var kills := 0
 var distance := 0.0
 ## Whether it was the kraken that got the ship in the end.
 var eaten := false
-## The job that the captain has taken for the ship, and what it is called, or nothing. See Job.
+## The job that the captain has taken for the ship, what it is called, and how far the crew is with it. Or
+## nothing. See Job.
 var job := ""
 var job_name := ""
+var job_progress := ""
+## How many jobs the crew has done.
+var jobs_done := 0
 ## Mission time in seconds.
 var elapsed := 0.0
 
@@ -56,10 +60,15 @@ var _target_way := Chart.Way.START
 var _entry := Transform3D.IDENTITY
 var _entry_velocity := Vector3.ZERO
 var _shown_phase := Phase.FLY
+## Host only: the job, and how much of it is done. The same for those that the captain has given back:
+## id -> how much. If they take one again, it goes on from there.
+var _job: Job
+var _done := 0.0
+var _left_behind := {}
 
 
 func synced() -> Array[StringName]:
-	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"eaten", &"elapsed", &"job", &"job_name"]
+	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"eaten", &"elapsed", &"job", &"job_name", &"job_progress", &"jobs_done"]
 
 
 ## Before all others, so that nobody sees a new phase together with the clock of the last one. The doors
@@ -102,6 +111,11 @@ func damage_scale() -> float:
 	return lerpf(0.6, 1.0, threat())
 
 
+## Our job and how far we are with it, in one line. Nothing if there is none.
+func job_line() -> String:
+	return "%s   (%s)" % [job_name, job_progress] if job_progress else job_name
+
+
 # --------------------------------------------------------- host: flying around
 
 func begin() -> void:
@@ -124,7 +138,9 @@ func simulate(delta: float) -> void:
 		Phase.DOCKING, Phase.DOCKED, Phase.LEAVING:
 			_stay_docked(delta)
 		_:
-			distance += Game.current.ship.velocity.length() * delta
+			var meters := Game.current.ship.velocity.length() * delta
+			distance += meters
+			count(Job.Task.FLY, meters / Place.KILOMETER)
 			_look_for_gates(delta)
 			if phase == Phase.FLY:
 				_look_for_docks(delta)
@@ -248,21 +264,71 @@ func _stay_docked(delta: float) -> void:
 		_go_on_to(Phase.FLY)
 
 
-## The captain has picked something from the board in the bar. The ship has one job at a time.
-func take_job(new_job: Job) -> void:
-	job = new_job.id
-	job_name = new_job.name
-	Game.current.systems_changed = true
-
-
-func drop_job() -> void:
-	job = ""
-	job_name = ""
-	Game.current.systems_changed = true
-
-
 ## Somebody in the crew pressed Space.
 func undock() -> void:
 	if phase == Phase.DOCKED and clock >= SHORTEST_STAY:
 		Game.current.ship.service()  # the reactor may have become hot in the meantime
 		_go_on_to(Phase.LEAVING)
+
+
+# ------------------------------------------------------------- host: the job
+
+## The captain has picked something from the board in the bar. The ship has one job at a time.
+func take_job(new_job: Job) -> void:
+	drop_job()
+	_job = new_job
+	_done = _left_behind.get(_job.id, 0.0)
+	job = _job.id
+	job_name = _job.name
+	job_progress = _job.progress(_done)
+
+
+func drop_job() -> void:
+	if _job:
+		_left_behind[_job.id] = _done
+	_job = null
+	job = ""
+	job_name = ""
+	job_progress = ""
+	Game.current.systems_changed = true
+
+
+## The type of ship that the job is about, or nothing. See Encounters.spawn_patrol().
+func wanted() -> String:
+	return _job.target if _job else ""
+
+
+## The crew has destroyed something.
+func count_kill(what: Contact) -> void:
+	kills += 1
+	match what.scene_key:
+		"kraken":
+			count(Job.Task.KRAKEN)
+		"drone_nest":
+			count(Job.Task.NEST)
+		_:
+			count(Job.Task.SHIP, 1.0, what.scene_key)
+
+
+## The crew has done something. If that is what its job is about, it has come a bit further. And when
+## there is nothing left to do, the ship does not have that job any more.
+func count(task: Job.Task, amount := 1.0, target := "") -> void:
+	if _job == null or _job.task != task or _job.target != target:
+		return
+	_done += amount
+	var is_done := _done >= _job.amount
+	job_progress = _job.progress(_done)
+	if is_done or task != Job.Task.FLY:
+		Game.current.broadcast(self, &"_tell_progress", [job_name, "" if is_done else job_progress])
+	if is_done:
+		jobs_done += 1
+		drop_job()
+		_left_behind.clear()  # from now on, there are other jobs on the boards
+
+
+@rpc("authority", "reliable")
+func _tell_progress(name_: String, progress: String) -> void:
+	if progress.is_empty():
+		Game.current.hud.announce("Job done", name_, "There are more in every space bar", Job.COLOR)
+	else:
+		Game.current.hud.show_progress(name_, progress)

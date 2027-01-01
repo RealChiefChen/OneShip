@@ -57,4 +57,4 @@ func _process(_delta: float) -> void:
 	%Hints.modulate.a = 0.70 + 0.30 * sin(time * 3.0)
 	var away := game.shore_leave.others()
 	%Away.text = "" if away.is_empty() else "%s %s in the bar" % [" and ".join(away) if away.size() < 3 else "%d of the crew" % away.size(), "is" if away.size() == 1 else "are"]
-	%Job.text = "" if mission.job.is_empty() else "Our job: %s" % mission.job_name
+	%Job.text = "" if mission.job.is_empty() else "Our job: %s" % mission.job_line()

@@ -326,6 +326,10 @@ func _keep_renderer() -> void:
 	if RENDERERS[renderer][1]:
 		file.set_value("rendering", "gl_compatibility/driver", RENDERERS[renderer][1])
 		file.set_value("rendering", "gl_compatibility/driver.linuxbsd", RENDERERS[renderer][1])
+	if renderer == "forward_plus":
+		# The project does without this, because with Compatibility it can make surfaces flicker, and it is
+		# no faster. Forward+ is made for it.
+		file.set_value("rendering", "driver/depth_prepass/enable", true)
 	if display_server != "default":
 		file.set_value("display", "display_server/driver", display_server)
 		file.set_value("display", "display_server/driver.linuxbsd", display_server)

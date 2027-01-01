@@ -69,6 +69,8 @@ func build(dock: Dock, room: Node3D, paint: ShaderMaterial) -> void:
 		hall.add_child(port)
 		hall.add_child(starboard)
 		Dock.place_leaves(port, starboard, k, Dock.doors_at(Mission.Phase.DOCKED, 0.0))
+		for leaf: MeshInstance3D in [port, starboard]:
+			leaf.layers = 1  # in here the lamps shine on them
 	for lamp: String in ["FrontLight", "BackLight"]:
 		hall.add_child(dock.get_node(lamp).duplicate())
 

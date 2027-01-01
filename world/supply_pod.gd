@@ -23,6 +23,7 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if contact.distance_to_ship() < PICKUP_DISTANCE and not Game.current.ship.destroyed:
 		_collect(Game.current.ship)
+		Game.current.mission.count(Job.Task.PODS)
 		Game.current.universe.take(contact)
 		Game.current.despawn(contact, false)
 

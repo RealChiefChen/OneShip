@@ -16,7 +16,8 @@ Everything is in meters. The middle of the hangar's opening is at the origin, an
   DoorStarboard0..2     are the farthest in
 
 Details are never laid on top of a surface, where they would flicker from far away.
-Walls are cut into cells instead, and each cell gets its own material.
+Walls are cut into cells instead, and each cell gets its own material. Where a wall with many cells
+meets one with few, stitch() makes sure that no gaps open between them, which would flicker as well.
 """
 import json
 import math
@@ -470,6 +471,43 @@ def buoys():
 
 # ------------------------------------------------------------------------ writing
 
+def stitch(points, normals, owners):
+    """Sews the walls of a part together. A corner in the middle of somebody else's edge never lies on that
+    edge exactly, so now and then one can look through between them for a moment, always somewhere else. So
+    every edge gets a corner wherever there is one. Takes and returns triangles: their corners, the normals
+    there, and a number for each of them that is kept."""
+    while True:
+        corners = np.unique(points.reshape(-1, 3), axis=0)
+        done, again = [], False
+        for triangle, normal, owner in zip(points, normals, owners):
+            extra = []
+            for k in range(3):
+                a, along = triangle[k], triangle[(k + 1) % 3] - triangle[k]
+                low, high = np.minimum(a, a + along) - 0.003, np.maximum(a, a + along) + 0.003
+                near = corners[((corners >= low) & (corners <= high)).all(1)]
+                share = (near - a) @ along / (along @ along)
+                away = np.linalg.norm(near - a - share[:, None] * along, axis=1)
+                found = (away < 0.003) & (share * np.linalg.norm(along) > 0.01) & ((1 - share) * np.linalg.norm(along) > 0.01)
+                extra.append(sorted(zip(share[found], map(tuple, near[found]))))
+            again = again or any(extra)
+            waiting = [(triangle, normal, extra)]
+            while waiting:
+                (a, b, c), (na, nb, nc), (ab, bc, ca) = waiting.pop()
+                if ab:  # cut it in two at a corner in the middle of this edge
+                    share, middle = ab[len(ab) // 2]
+                    before = [(s / share, p) for s, p in ab if s < share]
+                    after = [((s - share) / (1 - share), p) for s, p in ab if s > share]
+                    middle, n = np.array(middle), unit(na + (nb - na) * share)
+                    waiting += [((a, middle, c), (na, n, nc), (before, [], ca)), ((middle, b, c), (n, nb, nc), (after, bc, []))]
+                elif bc or ca:  # the same for the next edge
+                    waiting.append(((b, c, a), (nb, nc, na), (bc, ca, ab)))
+                else:
+                    done.append(((a, b, c), (na, nb, nc), owner))
+        points, normals, owners = np.array([d[0] for d in done]), np.array([d[1] for d in done]), [d[2] for d in done]
+        if not again:
+            return points, normals, owners
+
+
 def write_model(path, parts, paints=MATERIALS, title="SpaceStation", tool="tools/build_station.py", spots=()):
     """Writes a binary glTF file with a node for each part. `spots` are empty nodes that only
     mark a place: a name, where it is, which way it is turned and how large it is."""
@@ -499,10 +537,15 @@ def write_model(path, parts, paints=MATERIALS, title="SpaceStation", tool="tools
     total = 0
     for part in parts:
         primitives = []
+        owners = [name for name in names for _ in range(len(part.points.get(name, [])) // 3)]
+        points, normals, owners = stitch(np.round(np.array([p for name in names for p in part.points.get(name, [])], np.float64), 3).reshape(-1, 3, 3),
+                                         np.array([n for name in names for n in part.normals.get(name, [])], np.float64).reshape(-1, 3, 3), owners)
+        owners = np.array(owners)
         for name in names:
-            if name not in part.points:
+            mine = owners == name
+            if not mine.any():
                 continue
-            rows = np.hstack([np.round(np.array(part.points[name], np.float32), 3), np.round(np.array(part.normals[name], np.float32), 4)])
+            rows = np.hstack([points[mine].reshape(-1, 3).astype(np.float32), np.round(normals[mine].reshape(-1, 3).astype(np.float32), 4)])
             table, order = np.unique(rows, axis=0, return_inverse=True)
             attributes = {"POSITION": store(table[:, :3].copy(), "VEC3", 5126, 34962), "NORMAL": store(table[:, 3:].copy(), "VEC3", 5126, 34962)}
             indices = store(order.reshape(-1).astype(np.uint32), "SCALAR", 5125, 34963)

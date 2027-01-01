@@ -5,7 +5,7 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabl
 #include "res://assets/shaders/color.gdshaderinc"
 #include "res://assets/shaders/fog.gdshaderinc"
 
-instance uniform float power : hint_range(0.0, 1.0) = 0.25;
+uniform float power : hint_range(0.0, 1.0) = 0.25;
 uniform vec3 color : source_color = vec3(0.28, 0.85, 0.95);
 
 void fragment() {

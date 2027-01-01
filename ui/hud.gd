@@ -101,6 +101,13 @@ func announce(caption: String, text: String, hint: String, tint: Color) -> void:
 	Sfx.play("attention", -8.0)
 
 
+## Shows for a moment how far the crew is with its job, without a sound. That is never more important than a
+## question about swapping stations.
+func show_progress(text: String, progress: String) -> void:
+	if _swap_role == Roles.NONE:
+		_show_banner("Our job", text, progress, Job.COLOR, 2.5)
+
+
 ## True while the holder of this station is waiting for our answer to a swap.
 func is_offered(role: int) -> bool:
 	return _swap_role == role

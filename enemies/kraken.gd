@@ -132,9 +132,9 @@ var _horns: Array[CollisionShape3D] = []
 @onready var contact: Contact = $Contact
 @onready var arms: KrakenArms = $Arms
 @onready var _eyes: Array[MeshInstance3D] = [$Model/Eye0, $Model/Eye1]
-## What its body, its arms, its large and its small eyes and its mouth are painted with, and
-## what fills in its body, its arms and its mouth in the Gunner's window.
-@onready var _skins: Array[ShaderMaterial] = [_paint("kraken_skin"), _paint("kraken_skin"), _paint("kraken_eye"), _paint("kraken_eye"), _paint("kraken_maw")]
+## What its body, its arms, one of its large eyes, all small ones, its mouth and the other large eye are
+## painted with, and what fills in its body, its arms and its mouth in the Gunner's window.
+@onready var _skins: Array[ShaderMaterial] = [_paint("kraken_skin"), _paint("kraken_skin"), _paint("kraken_eye"), _paint("kraken_eye"), _paint("kraken_maw"), _paint("kraken_eye")]
 @onready var _fills: Array[ShaderMaterial] = [_paint("kraken_fill"), _paint("kraken_fill"), _paint("kraken_fill")]
 
 
@@ -224,7 +224,7 @@ func take_damage(amount: float, by_crew := true) -> void:
 	_hurt += amount
 	if health <= 0.0:
 		if by_crew:
-			Game.current.mission.kills += 1
+			Game.current.mission.count_kill(contact)
 		_become(Mood.DYING)
 	elif by_crew and not _is_angry():
 		_become(Mood.HUNTING)
@@ -499,8 +499,8 @@ func _dress() -> void:
 	$Model/Eyes.material_override = _skins[3]
 	$Model/Maw.material_override = _skins[4]
 	for i in 2:
-		_eyes[i].material_override = _skins[2]
-		_eyes[i].set_instance_shader_parameter(&"side", 1.0 - 2.0 * i)
+		_eyes[i].material_override = _skins[[2, 5][i]]
+		(_eyes[i].material_override as ShaderMaterial).set_shader_parameter(&"side", 1.0 - 2.0 * i)
 	arms.custom_aabb = AABB(-Vector3.ONE * contact.reach, Vector3.ONE * contact.reach * 2.0)
 	$Model/Body.custom_aabb = AABB(Vector3(-320, -260, -40), Vector3(640, 520, 740))
 	$Model/Maw.custom_aabb = AABB(Vector3(-90, -130, -110), Vector3(180, 260, 280))
@@ -543,7 +543,7 @@ func _process(delta: float) -> void:
 		# It follows the ship, as far as an eye can turn.
 		var look := eye.to_local(ship).normalized()
 		var off := Vector3.FORWARD.angle_to(look)
-		eye.set_instance_shader_parameter(&"look", Vector3.FORWARD.slerp(look, minf(1.0, 0.75 / maxf(off, 0.001))) if off < 3.0 else Vector3.FORWARD)
+		(eye.material_override as ShaderMaterial).set_shader_parameter(&"look", Vector3.FORWARD.slerp(look, minf(1.0, 0.75 / maxf(off, 0.001))) if off < 3.0 else Vector3.FORWARD)
 	_make_noise(delta)
 
 

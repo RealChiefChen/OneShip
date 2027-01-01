@@ -256,6 +256,7 @@ func _identify(contact: Contact) -> void:
 	progress.erase(contact.id)
 	identified.append(contact.id)
 	Game.current.universe.remember_scan(contact)
+	Game.current.mission.count(Job.Task.SCAN)
 	Game.current.broadcast(Game.current, &"play_sound", ["scan_done"])
 	changed()
 

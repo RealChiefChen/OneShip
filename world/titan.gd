@@ -185,15 +185,16 @@ func _paint(livery: Array) -> void:
 		var machines: ShaderMaterial = hull.duplicate()
 		machines.set_shader_parameter(&"with_windows", false)
 		_paints[livery] = _light_paints(livery[1])
-		_paints[livery].merge({"": hull, "Engines": machines, "Hangar": Paint.with_lamps(plain, [$FrontLight, $BackLight])})
+		_paints[livery].merge({"": hull, "Engines": machines, "Hangar": Paint.with_lamps(plain, [$FrontLight, $BackLight], WINDOWS)})
+		var doors := Paint.with_lamps(plain, [], WINDOWS)
 		for k in 3:
-			_paints[livery].merge({"DoorPort%d" % k: plain, "DoorStarboard%d" % k: plain})
+			_paints[livery].merge({"DoorPort%d" % k: doors, "DoorStarboard%d" % k: doors})
 	var paints: Dictionary = _paints[livery]
 	guns.set_up($Model, paints.Engines)
 	for part in $Model.get_children():
 		if part is MeshInstance3D:
 			part.material_override = paints.get(String(part.name), paints[""])
-	$Model/Hangar.layers = Paint.LAMPS_LAYER
+			part.layers = Paint.LAMPS_LAYER
 	_set_up_lights()
 
 

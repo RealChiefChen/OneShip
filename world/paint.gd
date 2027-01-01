@@ -3,7 +3,8 @@ extends RefCounted
 ## Changes the paint of models that went through tools/one_surface.gd.
 
 const WITH_LAMPS := preload("res://assets/shaders/paint_with_lamps.gdshader")
-## Real lights leave out models on this layer, because their paint already has the light in it.
+## The lamps of docks and gates leave out models on this layer. Either their light is already in the paint,
+## or it would have to go through walls.
 const LAMPS_LAYER := 4
 
 
@@ -25,16 +26,20 @@ static func tinted(material: ShaderMaterial, tints: Dictionary) -> ShaderMateria
 	return copy
 
 
-## A copy of a material that adds the light of one or two lamps by itself. They have to
-## stay where they are in the model, and need to be alike.
-static func with_lamps(material: ShaderMaterial, lamps: Array[OmniLight3D]) -> ShaderMaterial:
+## A copy of a material that adds the light of up to two lamps by itself. They have to stay where they
+## are in the model, and need to be alike. Put the model on LAMPS_LAYER as well. `thinnest` is how thick
+## the thinnest stripes are that glow, in meters, so that they never flicker.
+static func with_lamps(material: ShaderMaterial, lamps: Array[OmniLight3D], thinnest := 0.0) -> ShaderMaterial:
 	var copy: ShaderMaterial = material.duplicate()
+	copy.shader = WITH_LAMPS
+	copy.set_shader_parameter(&"thinnest", thinnest)
+	copy.set_shader_parameter(&"lamp_count", lamps.size())
+	if lamps.is_empty():
+		return copy
 	var places := PackedVector3Array()
 	for lamp in lamps:
 		places.append(lamp.position)
 	var light := lamps[0].light_color.srgb_to_linear() * lamps[0].light_energy
-	copy.shader = WITH_LAMPS
-	copy.set_shader_parameter(&"lamp_count", places.size())
 	copy.set_shader_parameter(&"lamps", places)
 	copy.set_shader_parameter(&"lamp_light", Vector3(light.r, light.g, light.b))
 	copy.set_shader_parameter(&"lamp_reach", lamps[0].omni_range)

@@ -13,8 +13,8 @@ uniform float decay : hint_range(0.0, 1.0) = 0.0;
 // How far the lids are open.
 uniform float open : hint_range(0.0, 1.0) = 0.7;
 // Where a large eye looks, as seen from the eye, and on which side of the head it is.
-instance uniform vec3 look = vec3(0.0, 0.0, -1.0);
-instance uniform float side = 1.0;
+uniform vec3 look = vec3(0.0, 0.0, -1.0);
+uniform float side = 1.0;
 
 varying vec3 local;
 

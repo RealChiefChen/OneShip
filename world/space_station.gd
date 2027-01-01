@@ -82,14 +82,11 @@ func _paint(livery: Array) -> void:
 	if not _paints.has(livery):
 		var plain := Paint.tinted($Model/Hangar.mesh.surface_get_material(0), {"accent": livery[0], "glow": livery[1]})
 		_paints[livery] = _light_paints(livery[1])
-		_paints[livery].merge({"": plain, "lamps": Paint.with_lamps(plain, [$FrontLight, $BackLight])})
+		_paints[livery].merge({"": Paint.with_lamps(plain, [], WINDOWS), "lamps": Paint.with_lamps(plain, [$FrontLight, $BackLight], WINDOWS)})
 	var paints: Dictionary = _paints[livery]
 	for part: MeshInstance3D in $Model.get_children():
-		if part.name in UNDER_LAMPS:
-			part.material_override = paints.lamps
-			part.layers = Paint.LAMPS_LAYER
-		else:
-			part.material_override = paints.get(String(part.name), paints[""])
+		part.material_override = paints.lamps if part.name in UNDER_LAMPS else paints.get(String(part.name), paints[""])
+		part.layers = Paint.LAMPS_LAYER
 	_set_up_lights()
 
 

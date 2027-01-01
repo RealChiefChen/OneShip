@@ -40,6 +40,10 @@ const LEAF := 19.0
 const SLIDES_AT := 6.0
 const NEXT_SLIDES := 3.5
 const FLAT_AT := 1.35
+## How thick the thinnest rows of windows on a hangar and a station are, in meters.
+const WINDOWS := 3.0
+## For so many seconds one can see rings on the barrier.
+const RIPPLES := 12.0
 ## What can be heard of them: when, which sound, how loud, and its pitch.
 const DOOR_SOUNDS := {
 	Mission.Phase.DOCKING: [
@@ -62,9 +66,9 @@ var _ship_was := 0.0
 ## How many of DOOR_SOUNDS have been heard in this phase.
 var _heard := 0
 var _phase := Mission.Phase.FLY
+var _barrier: ShaderMaterial
 
 @onready var contact: Contact = $Contact
-@onready var _barrier: MeshInstance3D = $Model/Barrier
 
 
 func _ready() -> void:
@@ -95,7 +99,9 @@ func _process(delta: float) -> void:
 		_heard += 1
 
 	# Rings spread from wherever the ship goes through the barrier.
-	_ripple += delta
+	if _ripple < RIPPLES:
+		_ripple += delta
+		_barrier.set_shader_parameter(&"ripple_age", _ripple)
 	var ship := to_local(Game.current.ship.shown().origin)
 	var side := ship.z + (-NOSE if ship.z < _ship_was else NOSE)  # its nose, going either way
 	var was := _ship_was + (-NOSE if ship.z < _ship_was else NOSE)
@@ -103,7 +109,6 @@ func _process(delta: float) -> void:
 		_touch_barrier(Vector2(ship.x, ship.y))
 		Sfx.play_at("barrier", Game.current.ship.global_position.distance_to(to_global(Vector3(ship.x, ship.y, 0))), -3.0)
 	_ship_was = ship.z
-	_barrier.set_instance_shader_parameter(&"ripple_age", _ripple)
 
 
 ## What tells it apart from all others. It is the same whenever the ship comes back.
@@ -208,8 +213,9 @@ static func place_leaves(port: Node3D, starboard: Node3D, k: int, doors: Vector2
 ## Rings spread over the barrier from there.
 func _touch_barrier(at: Vector2, strength := 1.0) -> void:
 	_ripple = 0.0
-	_barrier.set_instance_shader_parameter(&"ripple_middle", at)
-	_barrier.set_instance_shader_parameter(&"ripple_strength", strength)
+	_barrier.set_shader_parameter(&"ripple_age", 0.0)
+	_barrier.set_shader_parameter(&"ripple_middle", at)
+	_barrier.set_shader_parameter(&"ripple_strength", strength)
 
 
 ## The barrier and the lights that lead to it, all in one color.
@@ -225,6 +231,8 @@ static func _light_paints(color: Color) -> Dictionary:
 
 ## The barrier and the lights are not solid, and the Gunner does not see them.
 func _set_up_lights() -> void:
+	_barrier = $Model/Barrier.material_override.duplicate()  # every dock has rings of its own on it
+	$Model/Barrier.material_override = _barrier
 	for part: MeshInstance3D in [$Model/Barrier, $Model/Buoys]:
 		part.layers = OutlineView.HIDDEN_LAYER
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

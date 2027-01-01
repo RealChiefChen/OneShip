@@ -87,6 +87,7 @@ func _draw_many(sample: MeshInstance3D, paint: Material) -> MultiMesh:
 	var all := MultiMeshInstance3D.new()
 	all.multimesh = many
 	all.material_override = paint
+	all.layers = Paint.LAMPS_LAYER
 	all.custom_aabb = AABB(Vector3(-420, -120, -2900), Vector3(840, 620, 2950))
 	add_child(all)
 	sample.free()

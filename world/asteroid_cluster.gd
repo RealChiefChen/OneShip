@@ -219,10 +219,15 @@ class Chunk:
 		PhysicsServer3D.body_set_collision_mask(body, 0)
 		PhysicsServer3D.body_attach_object_instance_id(body, get_instance_id())
 		for i in spots.size():
-			var radius := radii[i]
-			var is_gone := radius <= 0.0
-			var shape: Shape3D = Asteroid.ball_of(maxf(radius, 1.0)) if grade.most <= Asteroid.EXACT_RADIUS else Asteroid.shape_of(Asteroid.MESHES[look])
-			var size := Basis.IDENTITY if grade.most <= Asteroid.EXACT_RADIUS or is_gone else turned[i].scaled(Vector3.ONE * radius)
+			# Those that are gone need a shape as well, because the shapes are counted, but it does nothing.
+			var is_gone := radii[i] <= 0.0
+			var shape: Shape3D
+			var size := Basis.IDENTITY
+			if grade.most > Asteroid.EXACT_RADIUS and not is_gone:
+				shape = Asteroid.shape_of(Asteroid.MESHES[look])
+				size = turned[i].scaled(Vector3.ONE * radii[i])
+			else:
+				shape = Asteroid.ball_of(maxf(radii[i], 1.0))
 			PhysicsServer3D.body_add_shape(body, shape.get_rid(), Transform3D(size, spots[i]), is_gone)
 		follow()
 		PhysicsServer3D.body_set_space(body, get_world_3d().space)
@@ -455,9 +460,11 @@ func build_next(here: Vector3, solid: bool) -> void:
 	chunk.key = key
 	chunk.position = middle
 	chunk.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_dice.seed = Universe._stir(_seed - chunk.numbers[0] - 1)
+	# What they look like must not depend on what is left of them, or it would be different for players who join later.
+	_dice.seed = Universe._stir(_seed - 1 - which - 4 * (key.x + 100 * (key.y + 100 * key.z)))
 	chunk.look = _dice.randi() % Asteroid.MESHES.size()
-	for i in chunk.numbers.size():
+	for number in chunk.numbers:
+		_dice.seed = Universe._stir(_seed ^ -1 - number)
 		chunk.turned.append(Basis.from_euler(Vector3(_dice.randf(), _dice.randf(), _dice.randf()) * TAU))
 	var away := grade.gap(key, here)
 	if not Settings.is_headless():

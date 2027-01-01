@@ -39,7 +39,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _game.mission.phase == Mission.Phase.DOCKED and event.is_action_pressed(&"visit_bar"):
 		_game.shore_leave.go(not _game.shore_leave.am_inside())
 	elif _game.mission.phase == Mission.Phase.DOCKED and event.is_action_pressed(&"undock") and not _game.shore_leave.am_inside():
-		_game.undock()
+		_game.shore_leave.queue_up(not _game.shore_leave.am_queued())
+		Sfx.play("click")
 	elif event.is_action_pressed(&"toggle_help"):
 		Settings.show_help = not Settings.show_help
 		Settings.save()

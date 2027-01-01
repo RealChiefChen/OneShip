@@ -10,7 +10,7 @@ enum Phase {
 	CHARGE,   ## Inside a jump gate, charging the jump drive. Skipped if CHARGE_TIME is 0.
 	JUMP,     ## On the way somewhere else. Nothing can hurt the ship.
 	DOCKING,  ## A station or a titan has the ship and brings it in.
-	DOCKED,   ## Inside, until somebody in the crew presses Space.
+	DOCKED,   ## Inside, until everybody in the crew has pressed Space.
 	LEAVING,  ## On the way out again.
 	LOST,
 }
@@ -264,7 +264,7 @@ func _stay_docked(delta: float) -> void:
 		_go_on_to(Phase.FLY)
 
 
-## Somebody in the crew pressed Space.
+## Everybody in the crew is ready. See ShoreLeave.queue_up().
 func undock() -> void:
 	if phase == Phase.DOCKED and clock >= SHORTEST_STAY:
 		Game.current.ship.service()  # the reactor may have become hot in the meantime

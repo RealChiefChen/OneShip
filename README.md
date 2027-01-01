@@ -100,8 +100,9 @@ still. There is no top speed, so start braking early. Shots keep the ship's spee
 **Space stations:** every station has an opening with a barrier of energy in it. Fly
 through the barrier, at any speed, and the station takes over and brings the ship in. Behind it
 the doors slide shut, and then they push forward until they lie flat against the barrier.
-Everyone sees the station from outside until somebody in the crew presses Space. Then it
-lets the ship go again. In the meantime you can visit the bar, see below. Nothing can hurt the
+Everyone sees the station from outside until the whole crew has queued for undocking: press Space for
+that, and once more if you would rather stay. As soon as the last one is ready, it lets the ship go
+again. In the meantime you can visit the bar, see below. Nothing can hurt the
 ship in there, and whoever is after it gives up after a while. The station repairs everything:
 hull, engines, shields, breakers and the reactor. Nothing has to cool down or load any more
 either. Torpedoes still come from supply pods, and the hyperdrive keeps the charge that it has.
@@ -121,8 +122,8 @@ you came in through, leads back to the ship.
   nobody else can. See below.
 - The machines at the wall can be played, and the ship keeps the best score of its crew. Whoever
   stands still on the tiles of light dances.
-- Space only undocks for those who are on the ship. They can see who is still in the bar, and take
-  everybody along when they leave.
+- The ship waits for everybody. You can only queue for undocking while you are on the ship. There you see
+  who is still missing and who is in the bar, and in the bar you see how many are ready.
 
 **Jobs:** every board has one of each kind, with other numbers on every board:
 

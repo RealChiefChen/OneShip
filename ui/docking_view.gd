@@ -1,7 +1,7 @@
 class_name DockingView
 extends Node3D
 ## What everyone sees while a space station or a titan has the ship: first how it goes in,
-## then the whole thing from outside until somebody presses Space, then how it comes out
+## then the whole thing from outside until everybody has pressed Space, then how it comes out
 ## again. Game shows this instead of the crew's own stations. Whoever presses Enter goes to the space
 ## bar in the meantime, see ShoreLeave.
 ##
@@ -55,6 +55,9 @@ func _process(_delta: float) -> void:
 	%Name.text = contact.display_name
 	%Hints.visible = mission.phase == Mission.Phase.DOCKED and time > Mission.SHORTEST_STAY
 	%Hints.modulate.a = 0.70 + 0.30 * sin(time * 3.0)
-	var away := game.shore_leave.others()
-	%Away.text = "" if away.is_empty() else "%s %s in the bar" % [" and ".join(away) if away.size() < 3 else "%d of the crew" % away.size(), "is" if away.size() == 1 else "are"]
+	%Hint.text = "Press Space to undock" if Net.crew.size() == 1 else "Press Space to stay a little longer" if game.shore_leave.am_queued() else "Press Space to queue for undocking"
+	%Away.text = game.shore_leave.waiting_for() if mission.phase == Mission.Phase.DOCKED else ""
+	if %Away.text.is_empty():
+		var away := game.shore_leave.others()
+		%Away.text = "" if away.is_empty() else "%s %s in the bar" % [" and ".join(away) if away.size() < 3 else "%d of the crew" % away.size(), "is" if away.size() == 1 else "are"]
 	%Job.text = "" if mission.job.is_empty() else "Our job: %s" % mission.job_line()

@@ -447,6 +447,7 @@ func _process(delta: float) -> void:
 	_title_time += delta
 	%Titles.modulate.a = smoothstep(0.6, 1.6, _title_time) * (1.0 - smoothstep(5.0, 6.5, _title_time)) * (1.0 - _reading)
 	%Keys.modulate.a = 1.0 - _reading if _mode != Mode.GAME else 0.0
+	%Ready.text = game.shore_leave.waiting_for()
 
 
 ## The camera is in our head, or in front of the board while we read it.

@@ -507,17 +507,6 @@ func play_sound(sound: String) -> void:
 	Sfx.play(sound)
 
 
-## Asks the station to let the ship go. Everybody in the crew may do that.
-func undock() -> void:
-	_request_undock.rpc_id(1)
-
-
-@rpc("any_peer", "call_local", "reliable")
-func _request_undock() -> void:
-	if Net.crew.has(multiplayer.get_remote_sender_id()):
-		mission.undock()
-
-
 ## Host only.
 func end_mission() -> void:
 	systems_changed = true

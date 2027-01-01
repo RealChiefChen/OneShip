@@ -116,14 +116,29 @@ you came in through, leads back to the ship.
 - **The window** shows the docking bay with your ship in it. Its doors are shut, and small robots
   weld on the hull.
 - **The bartender** is a robot and mixes six drinks. Click to drink. Most of them do something to
-  you for a while. Black coffee helps.
+  you for a while. Milk helps.
 - **The job board** hangs to the left of the door. The captain can take one job for the ship, and
-  nobody else can. The jobs are still blank, but the ship already remembers which one it has. You
-  can read it from outside the dock, in the menu (Esc), and at the end of the mission.
+  nobody else can. See below.
 - The machines at the wall can be played, and the ship keeps the best score of its crew. Whoever
   stands still on the tiles of light dances.
 - Space only undocks for those who are on the ship. They can see who is still in the bar, and take
   everybody along when they leave.
+
+**Jobs:** every board has one of each kind, with other numbers on every board:
+
+1. Kill some drones, raiders or gunships.
+2. Kill a kraken.
+3. Collect some supply pods.
+4. Scan some objects. What you have scanned before does not count.
+5. Fly some kilometers. Jumps do not count.
+6. Kill a drone nest.
+
+Whatever anybody in the crew does counts from the moment when the captain takes the job. Every step
+shows up for a moment, and how far you are is also in the menu (Esc) and below the name of the dock. As
+soon as the job is done, the ship does not have it any more, and the captain can pick the next one in any
+bar. The captain can also give a job back with another click. If they take it again, it goes on from
+where it was. As long as the job is about one type of ship, there is at least one of them in every group
+that comes by.
 
 **Titans** are warships, three kilometers long. Comms hears them as a huge echo from far away, and a
 scan tells what it is. You can dock at a titan as well. Its hangar is at the stern, below the
@@ -279,7 +294,8 @@ Most numbers are constants at the top of the script they belong to.
 | How docking works, how long it takes and how the doors move, for stations and titans | `world/dock.gd` |
 | What titans are called and painted like, how much they put up with, and their guns | `world/titan.gd`, `titan_guns.gd` |
 | How strong, fast and hungry the kraken is, and how it moves its beak and its arms | `enemies/kraken.gd`, `kraken_arms.gd` |
-| The jobs on the board, and what the ship remembers about its own | `game/job.gd`, `take_job()` in `game/mission.gd` |
+| The jobs on the board, their numbers and what they say | `game/job.gd` |
+| What counts for a job, and what happens when it is done | `count()` in `game/mission.gd` |
 | Who may go to the bar, and what the others get to know about it | `game/shore_leave.gd` |
 | The bar: its guests, drinks, what can be used, and what it sounds like | `bar/space_bar.gd` |
 | The docking bay behind the window of the bar | `bar/docking_bay.gd`, and `bay()` in `tools/build_bar.py` |
@@ -311,9 +327,10 @@ Most numbers are constants at the top of the script they belong to.
 Inspector, list it in `ENTITY_SCENES` in `game/game.gd`, then use its name in
 `PATROLS` in `game/encounters.gd`.
 
-**Fill in the jobs:** give each of them a `title`, `details` and a `reward` in `at()` in
-`game/job.gd`. The board in the bar shows all of that. `Mission.job` is the id of the one that the ship
-has, and every player knows it.
+**Change the jobs:** all numbers and texts are in `game/job.gd`. For another kind, add it to `Task` and to
+the list in `at()`, and call `Game.current.mission.count()` on the host wherever the crew does something
+for it. The board has room for six cards, see `_card()` in `bar/job_board.gd`. There is no reward yet.
+What comes of a finished job would go into `count()` as well.
 
 **Change the bar:** its walls, its furniture and its lamps are all in `tools/build_bar.py`. It also works
 out where the light falls, which takes a few seconds, and writes down for the game where the lamps,
@@ -410,6 +427,22 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   behind its window. While you are in there, nothing else is drawn.
 - **There can be hundreds of asteroids.** Not every version of Godot has room for a shader value
   that is different for each of them. So how an asteroid turns follows from its size.
+
+## What keeps it from flickering
+
+- **Compatibility has room for 16 things with an `instance uniform`.** All others read whatever comes
+  after that in memory. Explosions and the shield of the ship have some. Give everything else a material
+  of its own, like the barrier of a dock in `world/dock.gd`.
+- **It also adds up colors, and not light.** So something see-through that glows is much brighter there
+  than with the other renderers, above all in front of something bright. See
+  `assets/shaders/barrier.gdshader`.
+- **Nothing gets drawn twice there.** Godot can fill in all distances first and the colors after that, but
+  with some graphics cards the two do not match, and speckles appear. So that is off in the project
+  settings. Only Forward+ still does it, see `autoload/settings.gd`.
+- **Stripes of light sparkle when they are thinner than a pixel.** On stations they get darker before
+  that, see `thinnest` in `assets/shaders/paint_with_lamps.gdshader`.
+- **Two walls have to share all corners along the edge where they meet.** Otherwise one can see through
+  between them now and then. `stitch()` in `tools/build_station.py` takes care of that.
 
 ## How the multiplayer works
 

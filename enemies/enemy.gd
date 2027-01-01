@@ -121,7 +121,7 @@ func take_damage(amount: float, by_crew := true, has_been_shot := true) -> void:
 	health -= amount
 	if health <= 0.0:
 		if by_crew:
-			Game.current.mission.kills += 1
+			Game.current.mission.count_kill(contact)
 		Game.current.despawn(contact, true)
 
 

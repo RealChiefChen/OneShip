@@ -173,4 +173,4 @@ func _tell_job(name_: String) -> void:
 	if name_.is_empty():
 		Game.current.hud.announce("The captain has given it back", "No job", "There are more on the board", Color(0.80, 0.86, 0.92))
 	else:
-		Game.current.hud.announce("The captain has taken a job", name_, "", Color(1.0, 0.78, 0.36))
+		Game.current.hud.announce("The captain has taken a job", name_, "", Job.COLOR)

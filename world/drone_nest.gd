@@ -117,7 +117,7 @@ func take_damage(amount: float, by_crew := true) -> void:
 	Enemy.raise_alarm(contact)
 	health -= amount
 	if health <= 0.0:
-		Game.current.mission.kills += 1
+		Game.current.mission.count_kill(contact)
 		Game.current.broadcast(self, &"_fall_apart", [])
 		Game.current.universe.take(contact)
 		Game.current.despawn(contact, true)

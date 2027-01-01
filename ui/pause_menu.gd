@@ -15,7 +15,8 @@ func _ready() -> void:
 
 func open() -> void:
 	%Seed.text = "World seed: %s" % Net.world_seed
-	%Job.text = "Our job: %s" % (Game.current.mission.job_name if Game.current.mission.job else "none yet")
+	var mission := Game.current.mission
+	%Job.text = "Our job: %s" % (mission.job_line() if mission.job else "none" if mission.jobs_done else "none yet")
 	%Lobby.visible = Net.am_captain()
 	%Leave.text = "Close the ship and leave" if Net.my_id() == 1 else "Leave the game"
 	show()

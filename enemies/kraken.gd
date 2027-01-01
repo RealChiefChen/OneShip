@@ -224,7 +224,7 @@ func take_damage(amount: float, by_crew := true) -> void:
 	_hurt += amount
 	if health <= 0.0:
 		if by_crew:
-			Game.current.mission.kills += 1
+			Game.current.mission.count_kill(contact)
 		_become(Mood.DYING)
 	elif by_crew and not _is_angry():
 		_become(Mood.HUNTING)

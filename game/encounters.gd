@@ -45,7 +45,7 @@ const PATROL_FROM := 3400.0
 const PATROL_ROOM := 200.0
 const PATROL_LEFT_BEHIND := 4300.0
 ## Who flies together, one line for every jump that the ship has made, up to the last one. Small
-## crews meet fewer of them.
+## crews meet fewer of them. If the job of the ship is about one type, every patrol has at least one of it.
 const PATROLS: Array[Array] = [
 	["drone", "drone", "drone"],
 	["drone", "drone", "raider"],
@@ -275,8 +275,11 @@ func spawn_kraken() -> bool:
 ## A few ships come by on their way to somewhere else. Returns false if there is no room for them.
 func spawn_patrol() -> bool:
 	var game := Game.current
-	var types: Array = PATROLS[mini(game.mission.jumps, PATROLS.size() - 1)]
+	var types: Array = PATROLS[mini(game.mission.jumps, PATROLS.size() - 1)].duplicate()
 	var count := maxi(1, roundi(types.size() * game.mission.threat()))
+	var wanted := game.mission.wanted()
+	if wanted and not types.slice(0, count).has(wanted):
+		types[0] = wanted
 	# The slowest one decides how fast they are, and that is 80% of what it can do.
 	var pace := INF
 	for i in count:

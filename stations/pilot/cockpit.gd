@@ -88,7 +88,7 @@ func _process(delta: float) -> void:
 
 func _read(ship: PlayerShip) -> Dictionary:
 	return {
-		"Speed": ship.velocity.length(),
+		"Speed": ship.helm.speed(),
 		"Throttle": throttle * 100.0,
 		"HelmPower": ship.power.level(Roles.PILOT) * 100.0,
 	}

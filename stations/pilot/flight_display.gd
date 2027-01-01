@@ -70,7 +70,7 @@ func _draw() -> void:
 	var view: Basis = _station.camera.global_basis.orthonormalized()
 
 	_draw_compass(ship, view)
-	_draw_tape(LEFT, ship.velocity.length(), 1.1, 10, "M/S", 0.0, INF)
+	_draw_tape(LEFT, ship.helm.speed(), 1.1, 10, "M/S", 0.0, INF)
 	_draw_tape(RIGHT, _station.throttle * 100.0, 0.75, 20, "THR %", -100.0, 100.0)
 	_draw_stick()
 	_draw_gun(ship)
@@ -157,7 +157,7 @@ func _draw_notes(ship: PlayerShip) -> void:
 	var target := ship.sensors.course()
 	if target:
 		var distance := target.distance_to_ship()
-		var closing := ship.velocity.dot(ship.global_position.direction_to(target.position))
+		var closing := (ship.velocity - target.velocity()).dot(ship.global_position.direction_to(target.goal()))
 		_write(target.display_name.to_upper(), Vector2(RIGHT, 78), 13, HORIZONTAL_ALIGNMENT_RIGHT)
 		_write("%.1f KM  %s" % [distance / 1000.0, "%d S" % roundi(distance / closing) if closing > 3.0 else "--"], Vector2(RIGHT, 94), 13, HORIZONTAL_ALIGNMENT_RIGHT)
 

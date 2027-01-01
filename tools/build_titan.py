@@ -5,15 +5,15 @@
 Overwrites assets/models/titan.glb, so make changes to the titan here. Godot picks up the
 result the next time its window gets focus.
 
-Everything is in meters. The middle of the hangar's opening is at the origin and +Z points
-out of it, just like in a space station. The hangar is at the stern, so the titan flies
-towards -Z. What ends up in the model:
+Everything is in meters. The titan flies towards -Z, and its stern is above the origin. What ends
+up in the model:
   Hull0..7              the hull from the stern to the bow, in pieces, because nobody can
                         ever see all of it at once
   Tower                 the bridge and what it stands on
   Engines               five nozzles
-  Hangar, Barrier,      the same as in a space station, so ships dock in the same way
-  Buoys, DoorPort0..2,
+  Bay0, Bay1, ...       the middle of the opening of each docking bay. +Z points out of it there
+  Hangar, Barrier,      one docking bay, the same as in a space station, so ships dock in the
+  Buoys, DoorPort0..2,  same way. dock.gd puts one everywhere
   DoorStarboard0..2
   House, Barrels        one gun. titan_guns.gd puts one on every mount
   Mount0, Mount1, ...   where the guns are, which way is up there and how large they are
@@ -29,7 +29,7 @@ from pathlib import Path
 import numpy as np
 
 sys.dont_write_bytecode = True  # or this would leave a folder behind in the project
-from build_station import SHELL_END, Part, barrier, buoys, cuts, dice, disc, doors, hangar, oblong, unit, vec, write_model
+from build_station import Part, barrier, buoys, cuts, dice, disc, doors, hangar_in_hull, unit, vec, write_model
 
 MODEL = Path(__file__).resolve().parent.parent / "assets/models/titan.glb"
 
@@ -62,6 +62,14 @@ STRIPES = [(-1010, -960), (-1230, -1190), (-2520, -2450), (-330, -285)]  # bands
 PIECES = 8
 NOZZLES = [(-134, 252, 58), (0, 258, 58), (134, 252, 58), (-112, 118, 42), (112, 118, 42)]
 TOWER = (-330, -865)
+
+# The docking bays: where along the ship there is one on each side. Around it the hull is a flat plate that
+# reaches this far to both sides of its middle, with a hole for the hangar that has these half sizes. The
+# frame of the hangar covers the edges of that. The barrier is a little deeper than the hull.
+BAYS = (-530, -1090, -1780)
+BAY_PLATE = 84.0
+BAY_HOLE = (72.0, 39.0)
+BAY_DEPTH = 3.5
 
 # The guns: where along the ship, how large, and how much higher than usual they stand. Some
 # look over the one in front of them.
@@ -142,8 +150,15 @@ def tube(part, x, y, profile, steps, paint, inward=False):
 
 # ------------------------------------------------------------------------ the hull
 
+def bay_at(z):
+    """The middle of the docking bays that are here, or None."""
+    return next((bay for bay in BAYS if abs(z - bay) < BAY_PLATE), None)
+
+
 def paint_of_hull(k, i, z):
     side = SIDES[i]
+    if side in ("belt", "ledge", "trench") and bay_at(z):
+        return None  # see sides_of_bay()
     if side == "trench":
         return "glow" if k % 3 == 1 else "dark"
     if side == "ledge":
@@ -160,10 +175,11 @@ def paint_of_hull(k, i, z):
 
 def hull():
     parts = [Part(f"Hull{n}") for n in range(PIECES)]
-    piece_of = lambda z: parts[min(PIECES - 1, max(0, int((STERN - z) / (STERN - BOW) * PIECES)))]
+    piece_of = lambda z: parts[min(PIECES - 1, max(0, int((STERN - (bay_at(z) or z)) / (STERN - BOW) * PIECES)))]
+    corners = sorted([row[0] for row in SHAPE] + [bay + end for bay in BAYS for end in (BAY_PLATE, -BAY_PLATE)], reverse=True)
     stops = [STERN]
-    for one, two in zip(SHAPE, SHAPE[1:]):
-        stops += cuts(one[0], two[0], 45.0)[1:]
+    for one, two in zip(corners, corners[1:]):
+        stops += cuts(one, two, 45.0)[1:]
     for k in range(len(stops) - 1):
         z = (stops[k] + stops[k + 1]) / 2
         piece_of(z).loft([outline(stops[k]), outline(stops[k + 1])], lambda _, i: paint_of_hull(k, i, z))
@@ -174,9 +190,8 @@ def hull():
             a, b = ring[i], ring[(i + 1) % len(ring)]
             middle = vec(0, MIDDLE, z)
             piece_of(z).quad("hull2", a, b, middle, middle, vec(0, 0, out))
-    # The keel that the hangar hangs from.
-    rings = [[vec(x, y + lift, z) for x, y in oblong(w, h, w * 0.18)] for z, w, h, lift in ((SHELL_END + 2, 74, 46, 0), (-330, 66, 40, 8), (-520, 46, 26, 24), (-700, 20, 10, 42))]
-    parts[0].loft(rings, lambda k, i: "accent" if k == 1 and i in (2, 6) else "hull2" if i % 2 else "hull")
+    for bay in BAYS:
+        sides_of_bay(piece_of(bay), bay)
 
     guns = mounts()
     for place, up, size, height in guns:
@@ -188,6 +203,35 @@ def hull():
         parts[4].box("hull" if k == 0 else "hull2", (0, y, (z0 + z1) / 2), (w, 60, z0 - z1), skip=("y",))
     parts[4].box("beacon", (0, -95, -1672), (6, 6, 6), skip=("y",))
     return parts
+
+
+def sides_of_bay(part, bay):
+    """The hull around the docking bays on both sides: a plate with a hole in it. The trench ends there."""
+    wide, high = BAY_HOLE
+
+    def at(z, row, half):
+        """A corner of the outline, on this side of the ship."""
+        return outline(z)[row] * vec(half, 1, 1)
+
+    for half in (1, -1):
+        out = vec(half, 0, 0)
+        for end in (1, -1):
+            far, near = bay + end * BAY_PLATE, bay + end * wide
+            part.quad("accent", at(far, 1, half), at(near, 1, half), at(near, 6, half), at(far, 6, half), out)
+            part.quad("hull2", *(at(far, row, half) for row in (2, 3, 4, 5)), vec(0, 0, end))
+        for row, edge in ((1, high), (6, -high)):
+            inner = [at(bay + end * wide, 2, half) * vec(1, 0, 1) + vec(0, MIDDLE + edge, 0) for end in (1, -1)]
+            part.quad("hull", at(bay + wide, row, half), at(bay - wide, row, half), inner[1], inner[0], out)
+
+
+def bays():
+    """Every docking bay as [the middle of its opening, which way it is turned]. First come those to starboard."""
+    found = []
+    for half in (1, -1):
+        for z in BAYS:
+            angle = half * math.pi / 2
+            found.append((vec(half * (shape(z)[0] - BAY_DEPTH), MIDDLE, z), (0.0, math.sin(angle / 2), 0.0, math.cos(angle / 2))))
+    return found
 
 
 def clutter(piece_of, guns):
@@ -209,10 +253,12 @@ def clutter(piece_of, guns):
             place, up = vec(x, ring[0][1], z), vec(0, 1, 0)
         elif where == "belly":
             x = half * (b * 0.8 + 0.1) * ring[7][0]
-            if z > -720 or size[0] / 2 + abs(x) > ring[7][0]:
+            if size[0] / 2 + abs(x) > ring[7][0]:
                 continue
             place, up = vec(x, ring[7][1], z), vec(0, -1, 0)
         elif where == "belt":
+            if any(abs(z - bay) < BAY_PLATE + 8 + size[2] / 2 for bay in BAYS):
+                continue
             top, low = (ring[1], ring[2]) if c > 0.4 else (ring[5], ring[6])
             place, up = (top + (low - top) * (0.25 + 0.5 * b)) * vec(half, 1, 1), vec(half, 0, 0)
             size = vec(min(size[0], abs(top[1] - low[1]) * 0.45), size[1] * 0.7, size[2])
@@ -298,8 +344,9 @@ def turn_to(up):
 if __name__ == "__main__":
     spots = [(f"Mount{n}", place + up * height, turn_to(up), size) for n, (place, up, size, height) in enumerate(mounts())]
     spots += [(f"Nozzle{n}", (x, y, END - 24), (0, 0, 0, 1), r) for n, (x, y, r) in enumerate(NOZZLES)]
-    parts = [*hull(), tower(), engines(), hangar(), barrier(), buoys(), *doors(), house(), barrels()]
+    spots += [(f"Bay{n}", place, turn, 1.0) for n, (place, turn) in enumerate(bays())]
+    parts = [*hull(), tower(), engines(), hangar_in_hull(6.0), barrier(), buoys(), *doors(), house(), barrels()]
     ends = np.array([p for part in parts if part.name.startswith("Hull") or part.name == "Engines" for points in part.points.values() for p in points])[:, 2]
     assert abs(ends.max() - ends.min() - 3000.0) < 0.001, "The titan has to be three kilometers long."
     write_model(MODEL, parts, PAINTS, "Titan", "tools/build_titan.py", spots)
-    print(f"{ends.max() - ends.min():.0f} m long, {len(mounts())} guns")
+    print(f"{ends.max() - ends.min():.0f} m long, {len(mounts())} guns, {len(bays())} docking bays")

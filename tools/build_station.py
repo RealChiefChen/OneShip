@@ -80,7 +80,9 @@ class Part:
         self.normals = {}
 
     def quad(self, material, a, b, c, d, out):
-        """Four corners in order around the edge, facing `out`."""
+        """Four corners in order around the edge, facing `out`. Without a material there is no wall."""
+        if material is None:
+            return
         normal = np.cross(c - a, d - b)
         size = np.linalg.norm(normal)
         if size < 1e-9:
@@ -158,6 +160,21 @@ def hangar():
     part = Part("Hangar")
     front_of_hangar(part)
     shell_of_hangar(part)
+    bay(part)
+    return part
+
+
+def hangar_in_hull(depth):
+    """The same for a ship that has it inside. There is nothing around it but a frame, which goes this far
+    into the hull."""
+    part = Part("Hangar")
+    front_of_hangar(part)
+    corners = oblong(*SHELL)
+    for side in range(8):
+        a, b = vec(*corners[side], FRONT), vec(*corners[(side + 1) % 8], FRONT)
+        along, out = b - a, (a + b) / 2 * vec(1, 1, 0)
+        columns = cuts(0, np.linalg.norm(along), 12.0)
+        part.grid(a, along, vec(0, 0, -1), columns, [0, 2, FRONT + depth], out, lambda i, j: "dark" if j == 0 else "accent" if (i + side) % 2 else "hull2")
     bay(part)
     return part
 
@@ -412,7 +429,7 @@ def front_from_inside(part):
 
 def doors():
     """Three leaves on each side that slide over each other. Then they are pushed against the opening,
-    side by side. Each has its origin in its own middle, and dock.gd puts it in place."""
+    side by side. Each has its origin in its own middle, and bay.gd puts it in place."""
     parts = []
     for name in ("DoorPort", "DoorStarboard"):
         for k in range(3):

@@ -70,9 +70,9 @@ func can_detect(contact: Contact) -> bool:
 
 
 ## Where the instruments say that something is. An echo is only as good as its middle, until
-## a scan tells where the hangar of a titan is, or the mouth of the kraken.
+## a scan tells where the docking bays of a titan are, or the mouth of the kraken.
 func whereabouts(contact: Contact) -> Vector3:
-	return contact.position if is_identified(contact) or not contact.is_huge() else contact.middle()
+	return contact.goal() if is_identified(contact) or not contact.is_huge() else contact.middle()
 
 
 func is_identified(contact: Contact) -> bool:
@@ -112,8 +112,8 @@ func _closest_to(ids: PackedInt32Array, from: Vector3, direction: Vector3, reach
 	var best_angle := INF
 	for id in ids:
 		var contact := Game.current.contact(id)
-		if contact and from.distance_to(contact.position) <= reach:
-			var angle := direction.angle_to(contact.position - from)
+		if contact and from.distance_to(contact.goal()) <= reach:
+			var angle := direction.angle_to(contact.goal() - from)
 			if angle < best_angle:
 				best = contact
 				best_angle = angle

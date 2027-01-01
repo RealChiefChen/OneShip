@@ -16,20 +16,6 @@ script = ExtResource("1")
 [node name="Guns" type="Node3D" parent="." unique_id=570597176]
 script = ExtResource("4")
 
-[node name="FrontLight" type="OmniLight3D" parent="." unique_id=1561834727]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -46)
-light_color = Color(1, 0.86, 0.68, 1)
-light_energy = 3.0
-light_cull_mask = 4294967291
-omni_range = 130.0
-
-[node name="BackLight" type="OmniLight3D" parent="." unique_id=1601794012]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -118)
-light_color = Color(1, 0.86, 0.68, 1)
-light_energy = 3.0
-light_cull_mask = 4294967291
-omni_range = 130.0
-
 [node name="EngineLight" type="OmniLight3D" parent="." unique_id=2099403769]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 190, 130)
 light_color = Color(0.5, 0.75, 1, 1)

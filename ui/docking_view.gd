@@ -5,8 +5,8 @@ extends Node3D
 ## again. Game shows this instead of the crew's own stations. Whoever presses Enter goes to the space
 ## bar in the meantime, see ShoreLeave.
 ##
-## Camera positions are measured from the dock: the opening is at the origin and +Z points
-## out of it. Where the camera goes around it is up to the dock itself.
+## Where the camera goes around the dock is up to the dock itself. These positions here are measured
+## from the docking bay that has the ship: the opening is at the origin and +Z points out of it.
 
 ## Next to the opening, close enough to see the ship go through the barrier.
 const BESIDE := Vector3(66, 24, 92)
@@ -29,30 +29,31 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var game := Game.current
 	var mission := game.mission
-	var contact := game.contact(mission.dock_id)
-	if contact == null:
+	var bay := mission.docking_bay()
+	if bay == null:
 		return
-	var dock := contact.body as Dock
+	# Everything from here on is as seen from the dock.
+	var dock := bay.dock
 	var time := mission.shown_clock
 	var ship := dock.to_local(game.ship.shown().origin)
-	var at := BESIDE
-	var look := ship
+	var at: Vector3
+	var look: Vector3
 	match mission.phase:
 		Mission.Phase.DOCKING:
 			# Stays beside the opening for a moment, then backs away to start on its way around.
-			var share := smoothstep(BACK_AWAY, Dock.DOCK_TIME, time)
-			at = (BESIDE + Vector3(0, 0, -4.0) * minf(time, DRIFTS)).lerp(dock.camera_at(time - Dock.DOCK_TIME), share)
+			var share := smoothstep(BACK_AWAY, Bay.DOCK_TIME, time)
+			at = (bay.transform * (BESIDE + Vector3(0, 0, -4.0) * minf(time, DRIFTS))).lerp(dock.camera_at(bay, time - Bay.DOCK_TIME), share)
 			# First it follows the ship, then it looks at the doors.
-			look = ship.lerp(Vector3(0, 0, -4), smoothstep(Dock.DOORS_CLOSE, Dock.DOORS_CLOSE + Dock.DOORS_TIME, time))
-			look = look.lerp(dock.camera_target(time - Dock.DOCK_TIME), share)
+			look = ship.lerp(bay.transform * Vector3(0, 0, -4), smoothstep(Bay.DOORS_CLOSE, Bay.DOORS_CLOSE + Bay.DOORS_TIME, time))
+			look = look.lerp(dock.camera_target(bay, time - Bay.DOCK_TIME), share)
 		Mission.Phase.LEAVING:
-			at = AHEAD
-			look = ship.lerp(Vector3.ZERO, 0.25)
+			at = bay.transform * AHEAD
+			look = ship.lerp(bay.position, 0.25)
 		_:
-			at = dock.camera_at(time)
-			look = dock.camera_target(time)
+			at = dock.camera_at(bay, time)
+			look = dock.camera_target(bay, time)
 	_camera.look_at_from_position(dock.to_global(at), dock.to_global(look))
-	%Name.text = contact.display_name
+	%Name.text = dock.contact.display_name
 	%Hints.visible = mission.phase == Mission.Phase.DOCKED and time > Mission.SHORTEST_STAY
 	%Hints.modulate.a = 0.70 + 0.30 * sin(time * 3.0)
 	%Hint.text = "Press Space to undock" if Net.crew.size() == 1 else "Press Space to stay a little longer" if game.shore_leave.am_queued() else "Press Space to queue for undocking"

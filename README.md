@@ -142,10 +142,12 @@ where it was. As long as the job is about one type of ship, there is at least on
 that comes by.
 
 **Titans** are warships, three kilometers long. Comms hears them as a huge echo from far away, and a
-scan tells what it is. You can dock at a titan as well. Its hangar is at the stern, below the
-engines, and works like that of a space station. Just mind that it moves. Titans never shoot
-first, and they forgive a stray shot. After more than that, all their guns shoot back at whoever
-it was, and they do not let the ship dock until 40 seconds after the last hit.
+scan tells what it is. You can dock at a titan as well. It has three docking bays on each side, which
+work like that of a space station, and a marker from Comms leads to the closest one. Titans never stop,
+but they take along whatever is within 1400 m of them. So to the Pilot it is as if the titan stood still,
+and the brake stops the ship right next to it. Titans never shoot first, and they forgive a stray shot.
+After more than that, all their guns shoot back at whoever it was, and they do not let the ship dock
+until 40 seconds after the last hit.
 
 **Jump gates:** fly into the ring and you come out of another gate, hundreds or thousands
 of kilometers away. That one always leads back.
@@ -293,7 +295,7 @@ Most numbers are constants at the top of the script they belong to.
 | How often ion storms come up, how fast they drift, how far they ionize space and what they do | `world/ion_storms.gd` |
 | The charged specks and the lightning in a storm | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
 | What stations are called and painted like | `world/space_station.gd` |
-| How docking works, how long it takes and how the doors move, for stations and titans | `world/dock.gd` |
+| How docking works, how long it takes and how the doors move, for stations and titans | `world/bay.gd` |
 | What titans are called and painted like, how much they put up with, and their guns | `world/titan.gd`, `titan_guns.gd` |
 | How strong, fast and hungry the kraken is, and how it moves its beak and its arms | `enemies/kraken.gd`, `kraken_arms.gd` |
 | The jobs on the board, their numbers and what they say | `game/job.gd` |
@@ -435,7 +437,7 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
 
 - **Compatibility has room for 16 things with an `instance uniform`.** All others read whatever comes
   after that in memory. Explosions and the shield of the ship have some. Give everything else a material
-  of its own, like the barrier of a dock in `world/dock.gd`.
+  of its own, like the barrier of a docking bay in `world/bay.gd`.
 - **It also adds up colors, and not light.** So something see-through that glows is much brighter there
   than with the other renderers, above all in front of something bright. See
   `assets/shaders/barrier.gdshader`.

@@ -19,6 +19,10 @@ const TURN_RESPONSE := 2.8
 const EYES := Vector3(0, 2.95, -7.7)
 ## Damage per meter-per-second when hitting an asteroid.
 const CRASH_DAMAGE := 0.5
+## A titan takes along whatever is this close to its hull, in meters. The ship gets as fast as the titan by
+## this many meters per second each second.
+const CARRIED_WITHIN := 1400.0
+const CARRIED_UP := 5.0
 
 ## -1 (full reverse) to 1 (full ahead). Stays where the pilot left it.
 var throttle := 0.0
@@ -27,6 +31,9 @@ var boosting := false
 var braking := false
 ## Stick position: x pitches up, y yaws to port, z rolls to port. Each -1 to 1.
 var turn := Vector3.ZERO
+## How fast a titan next to the ship takes it along. That way it is as if the titan stood still, and it is no
+## harder to get into one of its docking bays than into a space station.
+var carried := Vector3.ZERO
 
 var _boost_wanted := false
 var _brake_wanted := false
@@ -36,7 +43,7 @@ var _since_heard := 0.0
 
 
 func synced() -> Array[StringName]:
-	return [&"throttle", &"boosting", &"braking", &"turn"]
+	return [&"throttle", &"boosting", &"braking", &"turn", &"carried"]
 
 
 func has_power() -> bool:
@@ -51,6 +58,11 @@ func push() -> float:
 ## How hard the engines are working, 0 to 1. Braking takes all they have.
 func effort() -> float:
 	return 1.0 if braking else absf(push())
+
+
+## How fast the ship flies, in meters per second. Being taken along does not count.
+func speed() -> float:
+	return (ship.velocity - carried).length()
 
 
 ## Acceleration at full throttle right now, given power and engine condition.
@@ -83,6 +95,7 @@ func on_vacated(role: int) -> void:
 func on_arrival() -> void:
 	_spin = Vector3.ZERO
 	ship.velocity = Vector3.ZERO
+	carried = Vector3.ZERO
 
 
 func simulate(delta: float) -> void:
@@ -94,6 +107,7 @@ func simulate(delta: float) -> void:
 	braking = _brake_wanted and has_power()
 	boosting = _boost_wanted and not braking and push() > 0.0 and ship.engines.can_boost()
 	_turn_nose(delta)
+	_go_along(delta)
 	_fire_engines(delta)
 
 	_crash_cooldown -= delta
@@ -134,9 +148,20 @@ func _turn_nose(delta: float) -> void:
 	ship.global_basis = (ship.global_basis * Basis.from_euler(_spin * delta)).orthonormalized()
 
 
+## With the titan that the ship is next to, unless that is shooting at it.
+func _go_along(delta: float) -> void:
+	var wanted := Vector3.ZERO
+	for contact in Game.current.contacts():
+		if contact.body is Titan and contact.kind != Contact.Kind.HOSTILE and contact.gap_to_ship() < CARRIED_WITHIN:
+			wanted = contact.velocity()
+	var change := carried.move_toward(wanted, CARRIED_UP * delta) - carried
+	carried += change
+	ship.velocity += change
+
+
 func _fire_engines(delta: float) -> void:
 	if braking:
-		ship.velocity = ship.velocity.move_toward(Vector3.ZERO, acceleration() * delta)
+		ship.velocity = ship.velocity.move_toward(carried, acceleration() * delta)
 	else:
 		var thrust := push() if push() >= 0.0 else push() * REVERSE_FACTOR
 		ship.velocity -= ship.global_basis.z * thrust * acceleration() * delta

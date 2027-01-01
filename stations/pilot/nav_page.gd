@@ -46,7 +46,7 @@ func _rows() -> Array:
 		var contact := game.contact(id)
 		if contact:
 			var tint := TargetMarkers.SUPPLY if contact.kind == Contact.Kind.SUPPLY else TargetMarkers.NAV
-			found.append([contact.distance_to_ship(), ship.sensors.label_of(contact), tint, contact.position, contact.velocity()])
+			found.append([contact.distance_to_ship(), ship.sensors.label_of(contact), tint, contact.goal(), contact.velocity()])
 	for number: int in ship.sensors.pings:
 		var at := game.universe.to_scene(ship.sensors.ping_place(number))
 		found.append([at.distance_to(ship.global_position), "Ping %d" % number, TargetMarkers.PING, at, Vector3.ZERO])

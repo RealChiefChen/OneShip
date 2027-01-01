@@ -1,13 +1,13 @@
 class_name SpaceStation
 extends Dock
 ## A space station. Where it stands, what it is called and what it looks like all come from
-## the world seed. How the ship docks is in Dock, and the model comes from
+## the world seed. How the ship docks is in Bay, and the model comes from
 ## tools/build_station.py.
 
 ## Things that not every station has, and the chance that this one does.
 const EXTRAS := {"Ring": 0.85, "Tower": 0.75, "Tanks": 0.6, "Solar": 0.7}
 ## Parts that a ship can run into, apart from those.
-const ALWAYS_SOLID: Array[String] = ["Hangar", "Core"]
+const ALWAYS_SOLID: Array[String] = ["Core"]
 ## Parts that do not move, so the light of the lamps in the hangar can be a part of their paint.
 const UNDER_LAMPS: Array[String] = ["Hangar", "Core", "Tower", "Tanks", "Solar"]
 ## Paint and light for each kind of station.
@@ -57,8 +57,7 @@ func _ready() -> void:
 		part.visibility_range_end = 2600.0  # the fog hides it long before
 
 
-func _process(delta: float) -> void:
-	super(delta)
+func _process(_delta: float) -> void:
 	if contact.is_in_sight():
 		# Ships and shots can hit the ring, so it has to be in the same place for everyone.
 		_ring.rotation.z = fposmod(_turn_speed * Game.current.shown_time(), TAU)
@@ -68,36 +67,34 @@ func is_clear_of(point: Vector3, room: float) -> bool:
 	return point.distance_to(to_global(Vector3(0, 0, -200))) > 330.0 + room
 
 
-func camera_at(time: float) -> Vector3:
+func camera_at(_bay: Bay, time: float) -> Vector3:
 	var angle := START_ANGLE + time * CAMERA_SPEED
 	return MIDDLE + Vector3(sin(angle) * CIRCLE, HEIGHT, cos(angle) * CIRCLE)
 
 
-func camera_target(_time: float) -> Vector3:
+func camera_target(_bay: Bay, _time: float) -> Vector3:
 	return MIDDLE
 
 
 ## Gives the station its own colors. Stations with the same ones share the paint.
 func _paint(livery: Array) -> void:
 	if not _paints.has(livery):
-		var plain := Paint.tinted($Model/Hangar.mesh.surface_get_material(0), {"accent": livery[0], "glow": livery[1]})
-		_paints[livery] = _light_paints(livery[1])
-		_paints[livery].merge({"": Paint.with_lamps(plain, [], WINDOWS), "lamps": Paint.with_lamps(plain, [$FrontLight, $BackLight], WINDOWS)})
-	var paints: Dictionary = _paints[livery]
-	for part: MeshInstance3D in $Model.get_children():
-		part.material_override = paints.lamps if part.name in UNDER_LAMPS else paints.get(String(part.name), paints[""])
-		part.layers = Paint.LAMPS_LAYER
-	_set_up_lights()
+		var plain := Paint.tinted($Model/Core.mesh.surface_get_material(0), {"accent": livery[0], "glow": livery[1]})
+		var paints := _light_paints(livery[1])
+		paints[""] = Paint.with_lamps(plain, [], WINDOWS)
+		var lit := Paint.with_lamps(plain, bays[0].lamps(), WINDOWS)
+		for part in UNDER_LAMPS:
+			paints[part] = lit
+		_paints[livery] = paints
+	_dress(_paints[livery])
 
 
-## Host only: ships and shots cannot go through the walls.
+## The ring turns, so it needs a body of its own.
 func _make_solid(parts: Array) -> void:
-	for part: String in parts:
-		if part == "Ring":  # it turns, so it needs a body of its own
-			var body := StaticBody3D.new()
-			body.collision_layer = collision_layer
-			body.collision_mask = 0
-			body.add_child(_solid(part))
-			_ring.add_child(body)
-		else:
-			add_child(_solid(part))
+	if parts.has("Ring"):
+		var body := StaticBody3D.new()
+		body.collision_layer = collision_layer
+		body.collision_mask = 0
+		body.add_child(_solid(_ring.mesh))
+		_ring.add_child(body)
+	super(parts.filter(func(part: String) -> bool: return part != "Ring"))

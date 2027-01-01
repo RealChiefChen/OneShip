@@ -201,7 +201,7 @@ func _build_room() -> void:
 	glass.shader = preload("res://assets/shaders/bar_window.gdshader")
 	BarPlan.light(glass)
 	(_room.get_node("Window") as MeshInstance3D).material_override = glass
-	_bay.build(dock, _room, paint)
+	_bay.build(game.mission.docking_bay(), _room, paint)
 	for solid in BarPlan.solids():
 		_add_solid(solid[0], solid[1])
 

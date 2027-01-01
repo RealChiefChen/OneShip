@@ -74,7 +74,12 @@ func _ready() -> void:
 func screen_position() -> Vector3:
 	if moves and multiplayer.is_server():
 		return _before.lerp(position, Engine.get_physics_interpolation_fraction())
-	return position
+	return goal()
+
+
+## Where the ship has to go to get there. For a titan, that is the closest one of its docking bays.
+func goal() -> Vector3:
+	return (body as Dock).closest_bay().global_position if body is Dock else position
 
 
 ## Gates and stations send out a beacon that can be heard from far away, and so do drone nests, for
@@ -115,7 +120,7 @@ func velocity() -> Vector3:
 
 
 func distance_to_ship() -> float:
-	return position.distance_to(Game.current.ship.global_position)
+	return goal().distance_to(Game.current.ship.global_position)
 
 
 ## How far away the closest part of it is. That only makes a difference for huge things.
@@ -138,7 +143,7 @@ func length() -> float:
 
 ## Whether any of it may be close enough to be seen through the fog.
 func is_in_sight() -> bool:
-	return distance_to_ship() < Universe.SIGHT + reach
+	return position.distance_to(Game.current.ship.global_position) < Universe.SIGHT + reach
 
 
 ## The host, at the start of every physics step, for everything that moves.

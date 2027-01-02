@@ -95,7 +95,8 @@ their key.
 
 The plate along the top of a station shows who is where and how much power they get.
 Click a station there, or press its key, to move to it. The Pilot has the same on a panel
-in the cockpit, overhead, and moves with the keys.
+in the cockpit, overhead, and moves with the keys. When you come back to the Power station, the bar
+that you chose last is still chosen.
 
 **Steering:** the stick stays where you leave it, and the ship keeps turning until
 you move the mouse back or center the stick.

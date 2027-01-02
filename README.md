@@ -144,8 +144,8 @@ you came in through, leads back to the ship.
 5. Fly some kilometers. Jumps do not count.
 6. Kill a drone nest.
 
-Whatever anybody in the crew does counts from the moment when the captain takes the job. Every step
-shows up for a moment, and how far you are is also in the menu (Esc) and below the name of the dock. As
+Whatever anybody in the crew does counts from the moment when the captain takes the job. How far you
+are is in the menu (Esc), and below the name of the dock while you are there. As
 soon as the job is done, the ship does not have it any more, and the captain can pick the next one in any
 bar. The captain can also give a job back with another click. If they take it again, it goes on from
 where it was. As long as the job is about one type of ship, there is at least one of them in every group

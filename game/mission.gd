@@ -325,19 +325,8 @@ func count(task: Job.Task, amount := 1.0, target := "") -> void:
 	if _job == null or _job.task != task or _job.target != target:
 		return
 	_done += amount
-	var is_done := _done >= _job.amount
 	job_progress = _job.progress(_done)
-	if is_done or task != Job.Task.FLY:
-		Game.current.broadcast(self, &"_tell_progress", [job_name, "" if is_done else job_progress])
-	if is_done:
+	if _done >= _job.amount:
 		jobs_done += 1
 		drop_job()
 		_left_behind.clear()  # from now on, there are other jobs on the boards
-
-
-@rpc("authority", "reliable")
-func _tell_progress(name_: String, progress: String) -> void:
-	if progress.is_empty():
-		Game.current.hud.announce("Job done", name_, "There are more in every space bar", Job.COLOR)
-	else:
-		Game.current.hud.show_progress(name_, progress)

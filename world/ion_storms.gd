@@ -3,8 +3,8 @@ extends SyncedNode
 ## Ion storms. Each of them is a cloud that is 100 km wide and drifts through space. Its surface is full of bumps, and
 ## waves roll over them. Whoever is inside cannot see farther than 300 m, and scans take twice as long.
 ##
-## The fog and the map follow every wave. Whatever the crew can read goes by the calm surface below them, because nobody
-## wants to hear twice in ten seconds that the ship is in the storm.
+## The fog and the map follow every wave. Whatever the crew can read goes by the calm surface below them, or it would
+## jump back and forth at the edge.
 ##
 ## Once in a while, one comes up somewhere around the ship and drifts past it, or right over it. A few minutes later
 ## it is gone. The space around a storm is ionized as well, and twice as much with every 5 km that it gets closer. So
@@ -48,8 +48,6 @@ const MOST := 2
 ## seconds until it has closed in on the ship, or lifted again.
 const WALL := 1.2
 const CLOSE_IN := 6.0
-## The crew hears that a storm is over when it is this many kilometers away, because then no wave can reach the ship.
-const IS_OVER_AT := 3.5
 const TINT := Color(0.74, 0.68, 1.0)
 
 ## Where the middle of every storm was when it came up: which cubic kilometer that is, three
@@ -65,7 +63,6 @@ var thickness := 0.0
 
 ## Host only: when the next one comes up.
 var _next := randf_range(FIRST.x, FIRST.y)
-var _was_inside := false
 ## What seconds_to_border() has found, and when that was. It takes a moment, so it is not worked out in every frame.
 var _border := INF
 var _border_at := -INF
@@ -219,15 +216,6 @@ func _way_to(i: int) -> Vector3:
 ## Whoever is right at the edge feels every wave.
 func _process(delta: float) -> void:
 	thickness = move_toward(thickness, _thickness_at(edge_from(Vector3.ZERO)), delta / CLOSE_IN)
-	if not Game.current.prepared:
-		return
-	var edge := edge_distance()
-	if not _was_inside and edge < 0.0:
-		_was_inside = true
-		Game.current.hud.announce("Ion storm", "Visibility is down to 300 m", "Scans take twice as long in here", TINT)
-	elif _was_inside and edge > IS_OVER_AT:
-		_was_inside = false
-		Game.current.hud.announce("Ion storm", "The ship is out of the storm", "The sensors are back to normal", TINT)
 
 
 static func _thickness_at(edge: float) -> float:

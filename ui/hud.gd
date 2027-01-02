@@ -1,13 +1,11 @@
 class_name Hud
 extends CanvasLayer
-## What is drawn on top of every station: news, questions about swapping, flashes and the
+## What is drawn on top of every station: questions about swapping, flashes and the
 ## menus. The keys for the stations and the list of keys are on the panels of the stations
 ## themselves. See crew_panel.gd and key_plate.gd.
 
 var _swap_role := Roles.NONE
 var _banner_time := 0.0
-## The last news that came in while there was a question on the banner, as arguments for announce().
-var _news := []
 var _flash_tween: Tween
 var _station: Station
 
@@ -92,23 +90,6 @@ func show_swap_request(role: int) -> void:
 	_show_banner("You asked to swap", "Waiting for %s" % Net.name_of(Net.holder_of(role)), "They press V to accept", Roles.color_of(role), 5.0)
 
 
-## Tells the player about something that is going on outside. Newer news take the place of older
-## ones, but a question about swapping stations stays until it is answered.
-func announce(caption: String, text: String, hint: String, tint: Color) -> void:
-	if _swap_role != Roles.NONE:
-		_news = [caption, text, hint, tint]
-		return
-	_show_banner(caption, text, hint, tint, 5.0)
-	Sfx.play("attention", -8.0)
-
-
-## Shows for a moment how far the crew is with its job, without a sound. That is never more important than a
-## question about swapping stations.
-func show_progress(text: String, progress: String) -> void:
-	if _swap_role == Roles.NONE:
-		_show_banner("Our job", text, progress, Job.COLOR, 2.5)
-
-
 ## True while the holder of this station is waiting for our answer to a swap.
 func is_offered(role: int) -> bool:
 	return _swap_role == role
@@ -131,10 +112,6 @@ func _hide_banner() -> void:
 	%Banner.hide()
 	_banner_time = 0.0
 	_swap_role = Roles.NONE
-	if not _news.is_empty():
-		var news := _news
-		_news = []
-		announce.callv(news)
 
 
 func _update_keys_visible() -> void:

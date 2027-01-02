@@ -1,3 +1,5 @@
+# What Godot makes by itself, and the passwords for exporting
+.godot/
 
 # Python
 __pycache__/

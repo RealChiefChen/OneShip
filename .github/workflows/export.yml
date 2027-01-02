@@ -1,0 +1,60 @@
+name: Export
+
+# Exports the game for every system on each push to main. The files are on the page of the run, under Artifacts.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # 4.8 or newer: older ones can only make one app for both kinds of Macs.
+  GODOT: 4.8-stable
+
+jobs:
+  export:
+    name: ${{ matrix.system }} ${{ matrix.arch }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [Linux, macOS, Windows]
+        arch: [x86_64, arm64]
+        include:
+          - { system: Linux, file: OneShip }
+          - { system: macOS, file: OneShip.app }
+          - { system: Windows, file: OneShip.exe }
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Get Godot and its export templates
+        working-directory: ${{ runner.temp }}
+        run: |
+          from=https://github.com/godotengine/godot/releases/download/$GODOT/Godot_v$GODOT
+          curl -fsSL --retry 3 -o godot.zip ${from}_linux.x86_64.zip
+          curl -fsSL --retry 3 -o templates.zip ${from}_export_templates.tpz
+          unzip -q godot.zip
+          mv Godot_v${GODOT}_linux.x86_64 godot
+          templates=~/.local/share/godot/export_templates/${GODOT/-/.}
+          mkdir -p $templates
+          unzip -qj templates.zip "templates/linux_release*" "templates/windows_release*" templates/macos.zip -d $templates
+
+      # There is one preset for each system in export_presets.cfg. This fills in the architecture. The cache in .godot can be
+      # older than the rest of the project, so it is made again.
+      - name: Export
+        run: |
+          rm -rf .godot
+          sed -i 's/^binary_format\/architecture=.*/binary_format\/architecture="${{ matrix.arch }}"/' export_presets.cfg
+          mkdir build
+          $RUNNER_TEMP/godot --headless --export-release ${{ matrix.system }} build/${{ matrix.file }}
+          cd build
+          zip -qr ../OneShip-${{ matrix.system }}-${{ matrix.arch }}.zip .
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: OneShip-${{ matrix.system }}-${{ matrix.arch }}.zip
+          archive: false

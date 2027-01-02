@@ -23,7 +23,7 @@ Without one, every mission gets a new random world. The menu (Esc) shows which o
 are in.
 
 Everyone needs the same version of the project. To share it with people who do
-not have Godot, use **Project > Export** and send them the exported game.
+not have Godot, send them the exported game, see below.
 
 **Same network:** this works as is. Allow Godot through the firewall if asked.
 **Over the internet:** forward UDP port 7777 on the host's router, or put everyone
@@ -32,6 +32,22 @@ on a VPN such as Tailscale and use the host's VPN address.
 With fewer than five players, move between empty stations with F1 to F5. Smaller
 crews meet smaller groups of other ships. If you press the key of a station that is
 taken, its holder is asked to switch, see below. Players can also join in the middle of a mission.
+
+## Play without Godot
+
+Every push to `main` exports the game for Linux, macOS and Windows, each for x86_64 and for arm64. To get
+one of these, open **Actions** on GitHub, choose the newest run of **Export**, and click a file under
+**Artifacts** at the bottom of its page. You have to be signed in to GitHub for that. The files stay there
+for 90 days.
+
+Most computers need x86_64. The ones for arm64 are for Macs with an Apple chip, and for computers with
+Windows or Linux that have an ARM processor.
+
+Nobody has signed these games, so Windows and macOS warn about them the first time. On Windows, click **More
+info** and then **Run anyway**. On a Mac, try to open it once, and then choose **Open Anyway** in **System
+Settings > Privacy & Security**.
+
+To export it yourself, use **Project > Export** in Godot.
 
 ## Settings
 
@@ -360,6 +376,7 @@ For how things work and what they look like, look here:
 | The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_map.gd`, `radar_page.gd`, `nav_arrows.gd`, `nav_page.gd` in `stations/pilot/` |
 | The cockpit's shape, buttons, and which lights blink | `tools/build_cockpit.py`, which needs Python with numpy. It tells you if something covers something else |
 | The reactor's lightning | `stations/power/lightning.gd` |
+| How every push to `main` is exported, and with which version of Godot | `.github/workflows/export.yml`, and `export_presets.cfg` for what is in **Project > Export** |
 
 **Add another ship:** duplicate a scene in `enemies/`, choose its `Tactic` in the
 Inspector, and list it in `ENTITY_SCENES` in `game/game.gd`. Then give it numbers in

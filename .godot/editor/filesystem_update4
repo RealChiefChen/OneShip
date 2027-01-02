@@ -1,7 +1,0 @@
-res://ui/main_menu.tscn
-res://ui/theme.tres
-res://ui/console/dot.tres
-res://ui/console/ring.tres
-res://ui/menu_environment.tres
-res://assets/shaders/nest_core.gdshader
-res://bar/small_talk.gd

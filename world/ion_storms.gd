@@ -16,7 +16,7 @@ extends SyncedNode
 
 ## How far it is from the middle of a storm to its edge, in kilometers. That is the average: with all the bumps and
 ## waves it is never farther than HIGHEST times as much, and never closer than LOWEST times.
-const RADIUS := 50.0
+const RADIUS := 100.0
 const HIGHEST := 1.31
 const LOWEST := 0.72
 ## The waves on the surface are not higher than this, as a share of RADIUS. What they do to the space around a storm

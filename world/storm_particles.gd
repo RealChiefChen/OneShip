@@ -1,19 +1,18 @@
 class_name StormParticles
 extends Node3D
-## What flies around the ship while it is in an ion storm: a blizzard of charged particles that
-## glow, and lightning that jumps through it. The fog and the light in the clouds are up to
+## What is around the ship while it is in an ion storm: charged particles that glow in white and pink, swirl around and
+## buzz like a swarm of insects, and lightning that jumps through them. The fog and the light in the clouds are up to
 ## Universe.
 ##
-## The shader moves the particles. This only tells it how the wind blows, which is the way the storm
-## drifts. Lightning also lights up whatever is close to it.
+## There is no wind in a storm, so the particles do not go anywhere. The shader moves them, and this only tells it where
+## the middle of the world is. Lightning also lights up whatever is close to it.
 
 const MOTES_SHADER := preload("res://assets/shaders/storm_motes.gdshader")
 const ARCS_SHADER := preload("res://assets/shaders/storm_arcs.gdshader")
 ## How many particles there are: for no effects, which is not a choice, then low, medium and high.
-const MOTES: Array[int] = [0, 700, 1500, 2600]
-## They fill a box around the camera that is this wide, in meters, and fly this fast.
+const MOTES: Array[int] = [0, 900, 2000, 3600]
+## They fill a box around the camera that is this wide, in meters. The shader divides it into whirls of 30 m.
 const BOX := 180
-const WIND := 85.0
 ## The most bolts at a time, for the same choices, and seconds from one to the next.
 const ARCS: Array[int] = [0, 5, 9, 14]
 const PAUSE := Vector2(0.05, 0.6)
@@ -39,9 +38,6 @@ var _bolts := MultiMeshInstance3D.new()
 var _light := OmniLight3D.new()
 var _arcs: Array[Arc] = []
 var _wait := 0.0
-## How far the wind has carried the particles, less whole boxes.
-var _drift := Vector3.ZERO
-var _wind := Vector3.RIGHT * WIND
 
 
 func _ready() -> void:
@@ -101,20 +97,12 @@ func _process(delta: float) -> void:
 	if not visible:
 		_arcs.clear()
 		return
-	_blow(game, delta, strength)
-	_flash(game, delta, strength)
-
-
-func _blow(game: Game, delta: float, strength: float) -> void:
-	if game.storms.count() > 0:
-		_wind = _wind.slerp(game.storms.closest_drift().normalized() * WIND, minf(1.0, delta))
-	_drift = (_drift + _wind * delta).posmod(BOX)
 	var origin := game.universe.origin
 	var middle := Vector3(posmod(origin.cell.x * 1000, BOX), posmod(origin.cell.y * 1000, BOX), posmod(origin.cell.z * 1000, BOX)) + origin.inside
 	var paint: ShaderMaterial = _motes.material_override
-	paint.set_shader_parameter(&"origin", (middle - _drift).posmod(BOX))
-	paint.set_shader_parameter(&"streak", (game.ship.velocity - _wind) * 0.035)
+	paint.set_shader_parameter(&"origin", middle.posmod(BOX))
 	paint.set_shader_parameter(&"strength", strength)
+	_flash(game, delta, strength)
 
 
 # ------------------------------------------------------------------ lightning

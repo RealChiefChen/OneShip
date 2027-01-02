@@ -1,0 +1,22 @@
+[gd_scene format=3 uid="uid://bosic3r6k03vj"]
+
+[ext_resource type="Script" uid="uid://bvsw3tyet2fpw" path="res://world/bay.gd" id="1"]
+
+[node name="Bay" type="Node3D"]
+script = ExtResource("1")
+
+[node name="FrontLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -46)
+visible = false
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 3.0
+light_cull_mask = 4294967291
+omni_range = 130.0
+
+[node name="BackLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, -118)
+visible = false
+light_color = Color(1, 0.86, 0.68, 1)
+light_energy = 3.0
+light_cull_mask = 4294967291
+omni_range = 130.0

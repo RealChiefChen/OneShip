@@ -35,8 +35,6 @@ func _process(_delta: float) -> void:
 	if game == null:
 		return
 	var streak := game.ship.velocity * 0.045
-	if game.mission.phase == Mission.Phase.JUMP:  # space rushes past
-		streak -= game.ship.global_basis.z * 90.0 * pow(game.mission.shown_clock / Mission.JUMP_TIME, 3.0)
 	if streak != _streak:
 		_streak = streak
 		_material.set_shader_parameter(&"streak", streak)

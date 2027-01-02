@@ -124,13 +124,13 @@ func _look_around() -> void:
 			mark.visited = _visited.has(key)
 			mark.region = contact.setup.get("region", Vector3i.ZERO)
 			_put(key, mark)
-	for middle: Place in game.universe.clusters():
-		var key := "cluster %s" % middle.cell
-		if not marks.has(key) and game.universe.to_scene(middle).distance_to(game.ship.global_position) < AsteroidCluster.RADIUS + sight:
+	for cluster in game.universe.clusters():
+		var key := "cluster %s" % cluster.middle.cell
+		if not marks.has(key) and cluster.distance_to(game.universe.place_of(game.ship.global_position)) < sight:
 			var mark := Mark.new()
 			mark.kind = Kind.ASTEROIDS
 			mark.name = "Asteroids"
-			mark.place = middle
+			mark.place = cluster.middle
 			_put(key, mark)
 
 

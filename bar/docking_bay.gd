@@ -53,26 +53,27 @@ var _flames: Array[MeshInstance3D] = []
 var _sparks: Array[CPUParticles3D] = []
 
 
-## Builds the bay of this dock. `room` is the model of the bar, and `paint` is what it is painted with.
-func build(dock: Dock, room: Node3D, paint: ShaderMaterial) -> void:
+## Builds a copy of this bay. `room` is the model of the bar, and `paint` is what it is painted with.
+func build(bay: Bay, room: Node3D, paint: ShaderMaterial) -> void:
 	var plan: Dictionary = BarPlan.PLAN.data
 	var hall := Node3D.new()
 	hall.transform = Transform3D(Basis(Vector3.UP, PI), BarPlan.spot(plan.bay))
 	add_child(hall)
-	var model := dock.get_node("Model")
-	var walls: MeshInstance3D = model.get_node("Hangar").duplicate()
+	var walls: MeshInstance3D = bay.get_node("Hangar").duplicate()
 	walls.material_override = _dimmed(walls.material_override)
 	hall.add_child(walls)
 	for k in 3:
-		var port: Node3D = model.get_node("DoorPort%d" % k).duplicate()
-		var starboard: Node3D = model.get_node("DoorStarboard%d" % k).duplicate()
+		var port: Node3D = bay.get_node("DoorPort%d" % k).duplicate()
+		var starboard: Node3D = bay.get_node("DoorStarboard%d" % k).duplicate()
 		hall.add_child(port)
 		hall.add_child(starboard)
-		Dock.place_leaves(port, starboard, k, Dock.doors_at(Mission.Phase.DOCKED, 0.0))
+		Bay.place_leaves(port, starboard, k, Bay.doors_at(Mission.Phase.DOCKED, 0.0))
 		for leaf: MeshInstance3D in [port, starboard]:
 			leaf.layers = 1  # in here the lamps shine on them
-	for lamp: String in ["FrontLight", "BackLight"]:
-		hall.add_child(dock.get_node(lamp).duplicate())
+	for lamp in bay.lamps():
+		var copy: OmniLight3D = lamp.duplicate()
+		copy.visible = true
+		hall.add_child(copy)
 
 	_ship = Game.current.ship.visuals.copy()
 	_ship.position = BarPlan.spot(plan.ship)
@@ -103,7 +104,7 @@ func build(dock: Dock, room: Node3D, paint: ShaderMaterial) -> void:
 		_welders.append(one)
 	for one in _welders:
 		_add_torch(one)
-	_add_sign("%s   Bay 1" % dock.contact.display_name, BarPlan.spot(plan.beam) + SIGN_AT)
+	_add_sign("%s   Bay %d" % [bay.dock.contact.display_name, bay.number + 1], BarPlan.spot(plan.beam) + SIGN_AT)
 
 
 ## Moves everything to where it is at that time.

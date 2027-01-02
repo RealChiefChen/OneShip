@@ -2,7 +2,8 @@ class_name Titan
 extends Dock
 ## A titan: a warship that is three kilometers long. It flies slowly through space, always
 ## straight on, and minds its own business. Only when it has been shot at, its guns shoot back at
-## whoever did that. Ships can dock at its stern in the same way as at a space station, see Dock.
+## whoever did that. There are three docking bays on each side, which work in the same way as that of
+## a space station, see Bay.
 ##
 ## The host decides when one turns up, see Encounters. From then on everybody can work out
 ## where it is from the clock of the mission, see Contact.drift_to(). It is so large that
@@ -23,16 +24,15 @@ const LIVERIES: Array[Array] = [
 	[Color(0.80, 0.82, 0.84), Color(0.40, 0.95, 0.95)],
 ]
 ## Parts of the model that a ship can run into.
-const SOLID: Array[String] = ["Hull0", "Hull1", "Hull2", "Hull3", "Hull4", "Hull5", "Hull6", "Hull7", "Tower", "Engines", "Hangar"]
+const SOLID: Array[String] = ["Hull0", "Hull1", "Hull2", "Hull3", "Hull4", "Hull5", "Hull6", "Hull7", "Tower", "Engines"]
 ## Boxes around all of it, to find out quickly what is close: the hull from the stern to the
-## bow, the bridge, and the hangar with the keel in front of it.
+## bow, and the bridge.
 const BOXES: Array[AABB] = [
 	AABB(Vector3(-238, 40, -2000), Vector3(476, 305, 2030)),
 	AABB(Vector3(-216, 60, -2445), Vector3(432, 260, 445)),
 	AABB(Vector3(-206, 62, -2890), Vector3(412, 252, 445)),
 	AABB(Vector3(-106, 138, -2970), Vector3(212, 112, 80)),
 	AABB(Vector3(-132, 340, -865), Vector3(264, 270, 535)),
-	AABB(Vector3(-82, -54, -700), Vector3(164, 96, 712)),
 ]
 ## Flames, compared to the width of the nozzle that they come out of.
 const FLAME_LENGTH := 5.0
@@ -40,7 +40,6 @@ const FLAME_LENGTH := 5.0
 ## is, and how far it is to the sides, above and along the ship.
 const MIDDLE := Vector3(0, 195, -1470)
 const WAY_AROUND := Vector3(780, 150, 2050)
-const START_ANGLE := 0.38
 const CAMERA_SPEED := 0.04
 ## Seconds between two looks at what is in the way, and how many seconds ahead it looks.
 const LOOK_EVERY := 0.5
@@ -52,6 +51,8 @@ const FORGETS_AFTER := 40.0
 
 static var _paints := {}
 static var _flames := {}
+## The BOXES for Universe.crush(), as [shape, middle].
+static var _pieces: Array[Array] = []
 
 var _look_timer := 0.0
 ## Host only, first for the crew of our ship and then for everybody else: how much damage they have
@@ -64,22 +65,21 @@ func _ready() -> void:
 	super()
 	var look: int = contact.setup.get("look", 0)
 	contact.display_name = "Titan %s" % NAMES[posmod(look, NAMES.size())]
-	contact.description = "A Titan battleship. It is patroling it's space. You may dock at its stern."
+	contact.description = "A Titan battleship. It is patroling it's space. You may dock at its sides."
 	_paint(LIVERIES[posmod(look / NAMES.size(), LIVERIES.size())])
 	_light_engines()
 	set_physics_process(multiplayer.is_server())
 	if multiplayer.is_server():
-		for part in SOLID:
-			add_child(_solid(part))
+		_make_solid(SOLID)
 	_show_temper(contact.setup.get("shoots_at_ship", false), contact.setup.get("shoots_at_others", false))
 
 
 ## Host only: works out what is solid about a titan before there is one, because that takes a
 ## moment. See Game._prepare().
 static func make_shapes(scene: PackedScene) -> void:
-	var sample: Titan = scene.instantiate()
-	for part in SOLID:
-		sample._solid(part).free()
+	var sample := scene.instantiate()
+	for part: String in SOLID + ["Hangar"]:
+		_solid(sample.get_node("Model/" + part).mesh).free()
 	sample.free()
 
 
@@ -128,7 +128,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_look_timer = LOOK_EVERY
 	if contact.is_in_sight():
-		Game.current.universe.crush(touches)
+		_crush_asteroids()
 	var course: Vector3 = contact.setup.course
 	for other in Game.current.contacts():
 		if (other.kind == Contact.Kind.GATE or other.kind == Contact.Kind.STATION) and course != Vector3.ZERO and touches(other.position - course * LOOK_AHEAD, 700.0):
@@ -136,6 +136,23 @@ func _physics_process(delta: float) -> void:
 			var place := contact.place_at(time)
 			Game.current.broadcast(self, &"_set_course", [place.cell, place.inside, Vector3.ZERO, time])
 			return
+
+
+func _crush_asteroids() -> void:
+	# In a cluster there are thousands of asteroids around a titan, but Godot only looks at the first 2048 that are
+	# anywhere near a shape. So none of the shapes may be too long.
+	const LONGEST := 450.0
+	if _pieces.is_empty():
+		for box in BOXES:
+			var count := ceili(box.size.z / LONGEST)
+			var shape := BoxShape3D.new()
+			shape.size = Vector3(box.size.x, box.size.y, box.size.z / count)
+			for k in count:
+				_pieces.append([shape, box.get_center() + Vector3.BACK * shape.size.z * (k - (count - 1) * 0.5)])
+	var parts: Array[Array] = []
+	for piece in _pieces:
+		parts.append([piece[0], global_transform * Transform3D(Basis.IDENTITY, piece[1])])
+	Game.current.universe.crush(self, parts)
 
 
 ## Everyone: from now on it flies like this. See Contact.setup.
@@ -159,24 +176,23 @@ func is_clear_of(point: Vector3, room: float) -> bool:
 
 # ------------------------------------------------------------------ the camera
 
-## The camera flies along the starboard side to the bow, and back on the other side.
-func camera_at(time: float) -> Vector3:
-	var angle := START_ANGLE + time * CAMERA_SPEED
-	return MIDDLE + Vector3(sin(angle) * WAY_AROUND.x, WAY_AROUND.y + 90.0 * sin(angle * 0.7), cos(angle) * WAY_AROUND.z)
+## The camera starts next to the bay, flies along that side to the bow, and back on the other side.
+func camera_at(bay: Bay, time: float) -> Vector3:
+	var angle := acos((bay.position.z - MIDDLE.z) / WAY_AROUND.z) + time * CAMERA_SPEED
+	return MIDDLE + Vector3(signf(bay.position.x) * sin(angle) * WAY_AROUND.x, WAY_AROUND.y + 90.0 * sin(angle * 0.7), cos(angle) * WAY_AROUND.z)
 
 
 ## It looks at the part of the ship that it gets to next.
-func camera_target(time: float) -> Vector3:
-	return Vector3(0, MIDDLE.y, clampf(camera_at(time + 7.0).z, -2650.0, -330.0))
+func camera_target(bay: Bay, time: float) -> Vector3:
+	return Vector3(0, MIDDLE.y, clampf(camera_at(bay, time + 7.0).z, -2650.0, -330.0))
 
 
 # ----------------------------------------------------------------------- looks
 
 ## Gives the titan its own colors. Titans with the same ones share the paint.
 func _paint(livery: Array) -> void:
-	var guns: TitanGuns = $Guns
 	if not _paints.has(livery):
-		var plain := Paint.tinted($Model/Hangar.mesh.surface_get_material(0), {"accent": livery[0], "glow": livery[1]})
+		var plain := Paint.tinted($Model/Tower.mesh.surface_get_material(0), {"accent": livery[0], "glow": livery[1]})
 		var names: Array = plain.get_meta(&"names")
 		var hull: ShaderMaterial = plain.duplicate()
 		hull.shader = HULL_SHADER
@@ -185,17 +201,12 @@ func _paint(livery: Array) -> void:
 		var machines: ShaderMaterial = hull.duplicate()
 		machines.set_shader_parameter(&"with_windows", false)
 		_paints[livery] = _light_paints(livery[1])
-		_paints[livery].merge({"": hull, "Engines": machines, "Hangar": Paint.with_lamps(plain, [$FrontLight, $BackLight], WINDOWS)})
+		_paints[livery].merge({"": hull, "Engines": machines, "Hangar": Paint.with_lamps(plain, bays[0].lamps(), WINDOWS)})
 		var doors := Paint.with_lamps(plain, [], WINDOWS)
 		for k in 3:
 			_paints[livery].merge({"DoorPort%d" % k: doors, "DoorStarboard%d" % k: doors})
-	var paints: Dictionary = _paints[livery]
-	guns.set_up($Model, paints.Engines)
-	for part in $Model.get_children():
-		if part is MeshInstance3D:
-			part.material_override = paints.get(String(part.name), paints[""])
-			part.layers = Paint.LAMPS_LAYER
-	_set_up_lights()
+	($Guns as TitanGuns).set_up($Model, _paints[livery].Engines)
+	_dress(_paints[livery])
 
 
 ## A flame comes out of every nozzle.

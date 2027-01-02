@@ -11,9 +11,10 @@ global uniform float visibility;
 #define FOG_START (800.0 * visibility)   // meters from the ship: clear up to here
 #define FOG_END (2000.0 * visibility)    // nothing is visible from here on
 #define BLUR_END (1900.0 * visibility)   // as blurry as it gets
-// To see farther than this, also raise two limits that save the graphics card work:
-// Far on the cameras in the pilot, gunner and comms scenes in stations/, and
-// Visibility Range > End on the mesh in world/asteroid.tscn.
+// To see farther than this, also raise three limits that save the graphics card work:
+// Far on the cameras in the pilot, gunner and comms scenes in stations/,
+// Visibility Range > End on the mesh in world/asteroid.tscn, and how close the
+// asteroids of a cluster have to be, in GRADES in world/asteroid_cluster.gd.
 
 // Both of these begin so gently that nobody can tell where that is, and so they end.
 

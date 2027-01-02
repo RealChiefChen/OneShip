@@ -16,7 +16,7 @@ extends Node3D
 ## something new with a shader of its own, add that here.
 const SHADERS := {
 	Roles.PILOT: [
-		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "kraken_eye", "kraken_maw", "kraken_skin",
+		"asteroid", "barrier", "buoys", "exhaust", "fireball", "gate_vortex", "hull_damage", "jump_tunnel", "kraken_eye", "kraken_maw", "kraken_skin",
 		"nest_core", "paint", "paint_with_lamps", "shield_bubble", "storm_arcs", "storm_motes", "titan_hull",
 	],
 	Roles.GUNNER: [
@@ -35,7 +35,7 @@ const BAR_SHADERS: Array[String] = ["bar_beam", "bar_board", "bar_folk", "bar_ro
 ## What is in the docking bay behind its window, apart from the ship.
 const BAY_SHADERS: Array[String] = ["paint", "paint_with_lamps"]
 ## The ones among them that are also used for things that are drawn many at a time.
-const FOR_MANY: Array[String] = ["storm_arcs", "storm_motes", "titan_hull"]
+const FOR_MANY: Array[String] = ["asteroid", "storm_arcs", "storm_motes", "titan_hull"]
 const FOLDER := "res://assets/shaders/%s.gdshader"
 ## Where the samples are, seen from the ship: in front of everybody who looks ahead.
 const AHEAD := Vector3(0, 0, -60)
@@ -90,6 +90,9 @@ func draw_for(role: int) -> void:
 		var spark: CPUParticles3D = Effects.SPARK.instantiate()
 		_add_many(spark.mesh)
 		spark.free()
+		var rubble := QuadMesh.new()
+		rubble.material = Rubble.PAINT
+		_add_many(rubble)
 		# Every shader comes in two versions, with and without a lamp or an explosion nearby.
 		var lamp := OmniLight3D.new()
 		lamp.omni_range = AHEAD.length() * 2.0

@@ -98,6 +98,8 @@ const LIMBS := 8  # physics layer 4
 
 ## The one that has got the ship right now, or null. Every view shakes then.
 static var holder: Kraken
+## The shapes of its body and of a part of an arm. See _crush_asteroids().
+static var _crushers: Array[SphereShape3D] = []
 
 var mood := Mood.CALM
 var health := 0.0
@@ -273,7 +275,7 @@ func _physics_process(delta: float) -> void:
 		_slow_steps += 1
 		_move_limbs()
 		if _slow_steps % 4 == 0 and contact.is_in_sight():
-			game.universe.crush(touches)
+			_crush_asteroids()
 		if _slow_steps % 20 == 0 and (mood == Mood.CALM or mood == Mood.LEAVING) and _is_way_blocked():
 			_course = _way_out()
 			_become(Mood.LEAVING)
@@ -464,19 +466,21 @@ func _beak(half: float) -> Transform3D:
 	return Transform3D(turn, hinge - turn * hinge + Vector3(0.0, 0.0, DRAWN_IN * (1.0 - _thrust)))
 
 
-## Whether something round touches its body or its arms. Roughly.
-func touches(middle: Vector3, radius: float) -> bool:
-	var at := to_local(middle)
-	if at.length() > contact.reach + radius:
-		return false
-	for part in SPINE:
-		if at.distance_to(Vector3(part.x, part.y, part.z)) < part.w + radius:
-			return true
+## Breaks every asteroid that its body or its arms run into. Roughly: an arm is a row of balls.
+func _crush_asteroids() -> void:
+	if _crushers.is_empty():
+		for part in SPINE:
+			_crushers.append(SphereShape3D.new())
+			_crushers[-1].radius = part.w
+		_crushers.append(SphereShape3D.new())
+		_crushers[-1].radius = 34.0
+	var parts: Array[Array] = []
+	for i in SPINE.size():
+		parts.append([_crushers[i], Transform3D(Basis.IDENTITY, to_global(Vector3(SPINE[i].x, SPINE[i].y, SPINE[i].z)))])
 	for arm in KrakenArms.ARMS:
 		for k in range(1, KrakenArms.JOINTS, 2):
-			if at.distance_to(arms.joint(arm, k)) < 34.0 + radius:
-				return true
-	return false
+			parts.append([_crushers[-1], Transform3D(Basis.IDENTITY, to_global(arms.joint(arm, k)))])
+	Game.current.universe.crush(self, parts)
 
 
 # ----------------------------------------------------------------------- looks

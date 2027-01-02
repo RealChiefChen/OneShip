@@ -39,7 +39,8 @@ They are on the home screen and in the menu (Esc). Every setting has a **Reset**
 that puts it back to its default, and a tip that shows up when the mouse rests on its name.
 
 - **General:** volume, mouse, and **Menu size**, which makes all menus smaller or larger. The
-  control panels on the ship always fill the window.
+  control panels on the ship always fill the window. On a laptop with Linux there is also
+  **Trackpad**, see below.
 - **Display:** window mode, monitor, V-Sync, frame rate limits, brightness, a frame rate
   counter, the renderer and, on Linux, the display server.
 - **Graphics:** one **Quality** level for all of it, or each part by itself: 3D resolution,
@@ -54,6 +55,14 @@ those, set Model detail to Low, which gives them a simpler light.
 stays out of the way. On a Wayland desktop, try Wayland as the display server. If the
 settings say that the processor has to draw everything, the driver of the graphics card is
 missing. For AMD and Intel it is part of Mesa.
+
+**With a trackpad:** Linux switches it off for as long as a letter key is down, so that the palm of your
+hand does not move the mouse while you write. That way nobody can hold W and steer at the same time. So
+the game turns that off during a mission. It turns it back on when you go to another window, after the
+mission, and when the game ends, in whatever way. It knows how to do that on GNOME, KDE, Cinnamon, MATE,
+sway and Hyprland, and on every desktop that uses X11, like Xfce. On any other, look for *Disable while
+typing* in its settings. On Windows, set the *Touchpad sensitivity* to *Most sensitive* in the settings
+for the touchpad.
 
 **Renderer:** Compatibility uses OpenGL. It runs on older laptops too and is the quickest
 on most computers. Mobile and Forward+ use Vulkan or something like it. They look nearly
@@ -100,8 +109,9 @@ still. There is no top speed, so start braking early. Shots keep the ship's spee
 **Space stations:** every station has an opening with a barrier of energy in it. Fly
 through the barrier, at any speed, and the station takes over and brings the ship in. Behind it
 the doors slide shut, and then they push forward until they lie flat against the barrier.
-Everyone sees the station from outside until somebody in the crew presses Space. Then it
-lets the ship go again. In the meantime you can visit the bar, see below. Nothing can hurt the
+Everyone sees the station from outside until the whole crew has queued for undocking: press Space for
+that, and once more if you would rather stay. As soon as the last one is ready, it lets the ship go
+again. In the meantime you can visit the bar, see below. Nothing can hurt the
 ship in there, and whoever is after it gives up after a while. The station repairs everything:
 hull, engines, shields, breakers and the reactor. Nothing has to cool down or load any more
 either. Torpedoes still come from supply pods, and the hyperdrive keeps the charge that it has.
@@ -121,8 +131,8 @@ you came in through, leads back to the ship.
   nobody else can. See below.
 - The machines at the wall can be played, and the ship keeps the best score of its crew. Whoever
   stands still on the tiles of light dances.
-- Space only undocks for those who are on the ship. They can see who is still in the bar, and take
-  everybody along when they leave.
+- The ship waits for everybody. You can only queue for undocking while you are on the ship. There you see
+  who is still missing and who is in the bar, and in the bar you see how many are ready.
 
 **Jobs:** every board has one of each kind, with other numbers on every board:
 
@@ -141,10 +151,12 @@ where it was. As long as the job is about one type of ship, there is at least on
 that comes by.
 
 **Titans** are warships, three kilometers long. Comms hears them as a huge echo from far away, and a
-scan tells what it is. You can dock at a titan as well. Its hangar is at the stern, below the
-engines, and works like that of a space station. Just mind that it moves. Titans never shoot
-first, and they forgive a stray shot. After more than that, all their guns shoot back at whoever
-it was, and they do not let the ship dock until 40 seconds after the last hit.
+scan tells what it is. You can dock at a titan as well. It has three docking bays on each side, which
+work like that of a space station, and a marker from Comms leads to the closest one. Titans never stop,
+but they take along whatever is within 1400 m of them. So to the Pilot it is as if the titan stood still,
+and the brake stops the ship right next to it. Titans never shoot first, and they forgive a stray shot.
+After more than that, all their guns shoot back at whoever it was, and they do not let the ship dock
+until 40 seconds after the last hit.
 
 **Jump gates:** fly into the ring and you come out of another gate, hundreds or thousands
 of kilometers away. That one always leads back.
@@ -152,7 +164,8 @@ of kilometers away. That one always leads back.
 **Hyperdrive:** it charges all by itself. That takes 60 seconds while the Engineer has 100% power,
 longer with less and not as long with more. Without any power it waits, but it keeps what it has.
 Once it is charged, the Engineer presses J, and it takes the ship 10,000 km away, the way its
-nose points.
+nose points. Everybody hears a jump, but only the Pilot sees something of it: the ship goes through a tunnel
+of light and comes out somewhere else. That is the same with jump gates.
 
 **Other ships** fly around in small groups. They come from more than three kilometers away, and
 most of the time they just fly past. Nobody out here wants anything from you. But as soon as the
@@ -165,17 +178,24 @@ them. They send out a beacon like stations and gates. The drones leave everybody
 somebody shoots at the nest or at one of them. Then all of them attack, and the nest builds new
 ones until it is destroyed. It takes a few torpedoes.
 
-**Asteroid clusters** are two kilometers wide. More than 150 asteroids circle around each other in
-there, from small rocks to a giant in the middle that can be 300 m across. None of them ever
-gets farther than a kilometer from the middle. So you can fly around a cluster, or look for a gap.
+**Asteroids** break if you keep shooting at them, all of them. A small one takes five shots of the Gunner, one
+that is 60 m across two dozen, and a giant of 250 m almost two hundred. Torpedoes do a lot more. Pieces fly off
+when a third of it is gone and then again, so you can tell that it is not for nothing. What you have shot to
+pieces stays gone.
 
-**Ion storms** are 20,000 km wide. They come up by chance somewhere around the ship and drift
-past it, or right over it, which takes a few minutes. Inside, charged specks fly past the
-windows and lightning flashes in the fog. You cannot see farther than 300 m, and every scan
-takes twice as long. The space around a storm is ionized, too, and twice as much with every
-1000 km that it gets closer. So there is hardly anything to see on the ion map at first, and
-then it goes fast. From 10% on, when the panel of Comms makes a sound, it takes about half a
-minute. Only a jump gets the ship out of the way in time.
+**Asteroid clusters** are four to five kilometers across, and tens of thousands of asteroids are packed into
+one, from small rocks to giants of 300 m. In there you can hardly see farther than a kilometer, and nobody gets
+through in a straight line. Fly around the cluster, or take your time and look for the gaps, or let the Gunner
+make some. Other ships keep out of it, unless they are after you.
+
+**Ion storms** are clouds that are 100 km wide. They are full of bumps, and waves roll over them all the time, so no
+two of them look the same. Two or three times in an hour, one comes up somewhere around the ship and drifts past
+it, or right over it, which takes a few minutes. At its edge, the fog comes and goes with the waves. Inside, charged
+particles in white and pink buzz and swirl around the ship like a swarm of insects, and lightning flashes in the fog. You
+cannot see farther than 300 m, and every scan takes twice as long. The space around a storm is ionized, too, and
+twice as much with every 5 km that it gets closer. So there is hardly anything to see on the ion map at
+first, and then it goes fast. From 10% on, when the panel of Comms makes a sound, it takes about half a minute. Storms
+fly at up to 600 m/s, so the safest way out is a jump.
 
 **The kraken** is more than a kilometer long, and there is more than one of them. Each has a home
 and swims in a wide circle around that. It stays there, no matter how far away you go, so you can
@@ -287,11 +307,13 @@ Most numbers are constants at the top of the script they belong to.
 | When other ships get angry, how they fight and when they give up | `enemies/enemy.gd` |
 | How many asteroids, stations, gates, pods, titans, krakens and drone nests there are, and fog colors | `world/universe.gd` |
 | How strong a drone nest is, how many drones it has, and how soon it builds new ones | `world/drone_nest.gd`, and `SWARM_SIZE` in `world/universe.gd` |
-| How large a cluster of asteroids is, what is in it, and how fast they fly | `world/asteroid_cluster.gd` |
-| How often ion storms come up, how fast they drift, how far they ionize space and what they do | `world/ion_storms.gd` |
-| The charged specks and the lightning in a storm | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
+| How large a cluster of asteroids is, how densely it is packed and with what | `GRADES` and the rest of `world/asteroid_cluster.gd` |
+| How much it takes to break an asteroid, and the pieces that fly off | `world/asteroid.gd`, `effects/rubble.gd` |
+| How often ion storms come up, how large and how fast they are, how far they ionize space and what they do | `world/ion_storms.gd` |
+| The bumps and the waves of a storm | `bumps()` and `waves()` in the same file, and exactly the same in `assets/shaders/storm_shape.gdshaderinc`. How that looks on the maps is up to `map_storm.gdshader` |
+| The charged particles and the lightning in a storm, and their colors | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
 | What stations are called and painted like | `world/space_station.gd` |
-| How docking works, how long it takes and how the doors move, for stations and titans | `world/dock.gd` |
+| How docking works, how long it takes and how the doors move, for stations and titans | `world/bay.gd` |
 | What titans are called and painted like, how much they put up with, and their guns | `world/titan.gd`, `titan_guns.gd` |
 | How strong, fast and hungry the kraken is, and how it moves its beak and its arms | `enemies/kraken.gd`, `kraken_arms.gd` |
 | The jobs on the board, their numbers and what they say | `game/job.gd` |
@@ -303,10 +325,12 @@ Most numbers are constants at the top of the script they belong to.
 | How they look and move | `LOOKS` and the rest of `bar/folk.gd` |
 | How one walks | `bar/walker.gd` |
 | The shape of the stations, the titans, the kraken, the drone nests, the bar and its guests | `build_station.py`, `build_titan.py`, `build_kraken.py`, `build_nest.py`, `build_bar.py` and `build_folk.py` in `tools/`, which need Python with numpy |
+| The simpler asteroids that one sees from farther away | `tools/build_gravel.py`, which makes them from the others. Run it if you change one |
 | The sounds of storms, titans, the kraken, the drone nests, the lock of the doors and the bar | `tools/build_sounds.py` and `build_bar_sounds.py`, which need Python with numpy |
 | The view of the station while docked | `ui/docking_view.gd` |
 | What can be set, the defaults and the quality levels | `autoload/settings.gd` |
 | The settings on the screen | `ui/settings_panel.gd` |
+| How the trackpad keeps working while keys are held down, on each desktop | `autoload/trackpad.gd` |
 | How large each menu can get | `Most` of its `Menu` in the Inspector, see `ui/menu_scale.gd` |
 | The version number on the home screen | **Project > Project Settings > Application > Config > Version** |
 | Where the fog starts and ends | `assets/shaders/fog.gdshaderinc`, and `FOG_END` in `world/universe.gd` |
@@ -319,6 +343,7 @@ Most numbers are constants at the top of the script they belong to.
 | The plate along the top of the stations, and the Pilot's overhead panel | `ui/crew_panel.gd`, `stations/pilot/crew_page.gd` |
 | The outlines in the Gunner's window | `stations/gunner/outline_view.gd`, `assets/shaders/outline_view.gdshader` |
 | The white ship in that window, and how close to it the guns can aim | `stations/gunner/ship_shape_material.tres`, `ship/systems/firing_arc.gd` |
+| What the Pilot sees during a jump | `stations/pilot/jump_tunnel.gd`, `assets/shaders/jump_tunnel.gdshader` |
 | The head-up display and the cockpit's two screens | `flight_display.gd`, `radar_map.gd`, `radar_page.gd`, `nav_arrows.gd`, `nav_page.gd` in `stations/pilot/` |
 | The cockpit's shape, buttons, and which lights blink | `tools/build_cockpit.py`, which needs Python with numpy. It tells you if something covers something else |
 | The reactor's lightning | `stations/power/lightning.gd` |
@@ -364,8 +389,8 @@ turrets can aim is worked out from the ship's model, so that adapts by itself.
 Everything that has a place of its own gets it from the world seed, so nothing about the
 world is stored or sent. `world/universe.gd` turns the seed and a place into the same
 random numbers every time, builds what is near the ship and forgets what is far behind.
-Asteroids in a cluster move, but where they are only depends on the seed and on the clock of
-the mission.
+The same goes for every single one of the asteroids in a cluster. Only the numbers of those that have been shot
+to pieces are sent.
 
 The seed also says where titans and krakens start and where the drone nests are. There are some of
 each in a part of space that is 10 km wide, and always one of each where the crew starts. But they move,
@@ -411,10 +436,16 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   each instrument is drawn in one go, and `ui/console/solid.gd` does the same for what is solid,
   so that each plate is. What never changes goes on a layer of its own, see
   `ui/console/layer.gd`.
-- **A cluster of asteroids is a lot of work to build.** So it is spread over several frames while
-  the cluster is still hidden in the fog, see `build()` in `world/asteroid_cluster.gd`. Large
-  asteroids are as solid as they look, bump by bump. There are only five models, and all that
-  have the same one share that shape.
+- **There are up to 80,000 asteroids in a cluster.** None of them is a node. They come in chunks: everything of one
+  size in a part of the cluster is drawn in one go and is a single body for the physics. Only chunks within two
+  kilometers are there, and only those within one are solid. Where an asteroid is can be worked out without
+  knowing any other part of the cluster, so they are built one chunk after the other, a few in every frame, while
+  they are still hidden in the fog. See `world/asteroid_cluster.gd`.
+- **Nobody can tell how many triangles a distant rock has.** So every asteroid has four models, from 1280
+  triangles to 20, see `SHARP` in the same file. Model detail in the settings decides from where on the simpler ones
+  are good enough.
+- **Large asteroids are as solid as they look,** bump by bump. There are only five shapes, and all that look the
+  same share one. Small ones count as balls.
 - **Nobody can read a number 144 times a second.** What a station shows on its
   instruments belongs in `read_instruments()`, which runs as often as the settings say.
   Only what has to move smoothly belongs in `update()`.
@@ -425,14 +456,14 @@ Anything with a `Contact` does already. For the rest, see `_stay_in_the_middle()
   advance, see `tools/build_bar.py`. Shaders only work out the reflections, and how much light
   falls on those who move. The bar is a world of its own, with a copy of the docking bay and the ship
   behind its window. While you are in there, nothing else is drawn.
-- **There can be hundreds of asteroids.** Not every version of Godot has room for a shader value
+- **There can be thousands of asteroids.** Not every version of Godot has room for a shader value
   that is different for each of them. So how an asteroid turns follows from its size.
 
 ## What keeps it from flickering
 
 - **Compatibility has room for 16 things with an `instance uniform`.** All others read whatever comes
   after that in memory. Explosions and the shield of the ship have some. Give everything else a material
-  of its own, like the barrier of a dock in `world/dock.gd`.
+  of its own, like the barrier of a docking bay in `world/bay.gd`.
 - **It also adds up colors, and not light.** So something see-through that glows is much brighter there
   than with the other renderers, above all in front of something bright. See
   `assets/shaders/barrier.gdshader`.
@@ -488,8 +519,9 @@ godot --headless --path . -- --server
 
 Add `--port=9000` to use another port and `--seed=42` to choose the world.
 
-Nobody wants to wait for the kraken to test it. With `--meet=patrol,titan,kraken,storm`, or only
-some of them, they are there soon after the mission begins:
+Nobody wants to wait for the kraken to test it. With `--meet=patrol,titan,kraken,storm,cluster`, or only
+some of them, they are there soon after the mission begins. With `cluster`, the ship starts in front of the
+closest cluster of asteroids:
 
 ```
 -- --host --role=pilot --launch --meet=kraken

@@ -201,7 +201,7 @@ func _build_room() -> void:
 	glass.shader = preload("res://assets/shaders/bar_window.gdshader")
 	BarPlan.light(glass)
 	(_room.get_node("Window") as MeshInstance3D).material_override = glass
-	_bay.build(dock, _room, paint)
+	_bay.build(game.mission.docking_bay(), _room, paint)
 	for solid in BarPlan.solids():
 		_add_solid(solid[0], solid[1])
 
@@ -447,6 +447,7 @@ func _process(delta: float) -> void:
 	_title_time += delta
 	%Titles.modulate.a = smoothstep(0.6, 1.6, _title_time) * (1.0 - smoothstep(5.0, 6.5, _title_time)) * (1.0 - _reading)
 	%Keys.modulate.a = 1.0 - _reading if _mode != Mode.GAME else 0.0
+	%Ready.text = game.shore_leave.waiting_for()
 
 
 ## The camera is in our head, or in front of the board while we read it.

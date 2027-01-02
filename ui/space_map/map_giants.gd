@@ -74,6 +74,8 @@ func _make_model(contact: Contact) -> Giant:
 		for part: String in Titan.SOLID:
 			var piece: MeshInstance3D = contact.body.get_node("Model/" + part)
 			_add(giant, piece.mesh, piece.transform, MODEL)
+		for bay in (contact.body as Titan).bays:
+			_add(giant, bay.get_node("Hangar").mesh, bay.transform, MODEL)
 	return giant
 
 

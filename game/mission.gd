@@ -10,7 +10,7 @@ enum Phase {
 	CHARGE,   ## Inside a jump gate, charging the jump drive. Skipped if CHARGE_TIME is 0.
 	JUMP,     ## On the way somewhere else. Nothing can hurt the ship.
 	DOCKING,  ## A station or a titan has the ship and brings it in.
-	DOCKED,   ## Inside, until somebody in the crew presses Space.
+	DOCKED,   ## Inside, until everybody in the crew has pressed Space.
 	LEAVING,  ## On the way out again.
 	LOST,
 }
@@ -30,8 +30,9 @@ var clock := 0.0
 var charge := 0.0
 ## The gate that the ship is in, or 0.
 var gate_id := 0
-## The station or titan that has the ship, or 0.
+## The station or titan that has the ship, or 0. And in which of its docking bays.
 var dock_id := 0
+var bay := 0
 ## For the results screen.
 var jumps := 0
 var visits := 0
@@ -68,7 +69,7 @@ var _left_behind := {}
 
 
 func synced() -> Array[StringName]:
-	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"jumps", &"visits", &"kills", &"distance", &"eaten", &"elapsed", &"job", &"job_name", &"job_progress", &"jobs_done"]
+	return [&"phase", &"clock", &"charge", &"gate_id", &"dock_id", &"bay", &"jumps", &"visits", &"kills", &"distance", &"eaten", &"elapsed", &"job", &"job_name", &"job_progress", &"jobs_done"]
 
 
 ## Before all others, so that nobody sees a new phase together with the clock of the last one. The doors
@@ -96,6 +97,12 @@ func is_docked() -> bool:
 	return phase == Phase.DOCKED or phase == Phase.DOCKING or phase == Phase.LEAVING
 
 
+## The docking bay that has the ship, or null.
+func docking_bay() -> Bay:
+	var contact := Game.current.contact(dock_id)
+	return (contact.body as Dock).bays[bay] if contact else null
+
+
 ## Nothing can hurt the ship while it is jumping or in a station.
 func is_safe() -> bool:
 	return phase == Phase.JUMP or is_docked()
@@ -121,7 +128,7 @@ func job_line() -> String:
 func begin() -> void:
 	var game := Game.current
 	game.universe.world_seed = Net.world_number()
-	var start := game.universe.start()
+	var start := game.universe.start_at_cluster() if Net.meet.has("cluster") else game.universe.start()
 	_arrive(start[0], start[1], Chart.Way.START)
 
 
@@ -138,7 +145,7 @@ func simulate(delta: float) -> void:
 		Phase.DOCKING, Phase.DOCKED, Phase.LEAVING:
 			_stay_docked(delta)
 		_:
-			var meters := Game.current.ship.velocity.length() * delta
+			var meters := Game.current.ship.helm.speed() * delta
 			distance += meters
 			count(Job.Task.FLY, meters / Place.KILOMETER)
 			_look_for_gates(delta)
@@ -218,7 +225,7 @@ func _jump(to: Place, facing: Basis, way: Chart.Way) -> void:
 	_target_facing = facing
 	_target_way = way
 	_go_on_to(Phase.JUMP)
-	Game.current.broadcast(Game.current, &"start_jump", [])
+	Game.current.broadcast(Game.current, &"start_jump", [way])
 
 
 # ------------------------------------------------------------- host: docking
@@ -227,11 +234,13 @@ func _look_for_docks(delta: float) -> void:
 	var ship := Game.current.ship
 	for contact in Game.current.contacts():
 		# A titan that is shooting at the ship does not take it in.
-		if contact.body is Dock and contact.kind != Contact.Kind.HOSTILE and (contact.body as Dock).is_entered_by(ship, delta):
-			var into_dock := contact.body.global_transform.affine_inverse()
-			_entry = into_dock * ship.global_transform
-			_entry_velocity = into_dock.basis * (ship.velocity - contact.velocity())
+		var entered: Bay = (contact.body as Dock).bay_entered_by(ship, delta) if contact.body is Dock and contact.kind != Contact.Kind.HOSTILE else null
+		if entered:
+			var into_bay := entered.global_transform.affine_inverse()
+			_entry = into_bay * ship.global_transform
+			_entry_velocity = into_bay.basis * (ship.velocity - contact.velocity())
 			dock_id = contact.id
+			bay = entered.number
 			visits += 1
 			if contact.setup.has("site"):  # a titan does not stay where it is
 				Game.current.chart.visit(contact.setup.site)
@@ -243,28 +252,28 @@ func _look_for_docks(delta: float) -> void:
 
 func _stay_docked(delta: float) -> void:
 	var ship := Game.current.ship
-	var contact := Game.current.contact(dock_id)
-	var dock := contact.body as Dock
+	var here := docking_bay()
 	var before := ship.global_position
 	match phase:
 		Phase.DOCKING:
-			ship.global_transform = dock.way_in(_entry, _entry_velocity, clock)
-			if clock >= Dock.DOCK_TIME:
+			ship.global_transform = here.way_in(_entry, _entry_velocity, clock)
+			if clock >= Bay.DOCK_TIME:
 				_go_on_to(Phase.DOCKED)
 		Phase.DOCKED:
-			ship.global_transform = dock.berth()
+			ship.global_transform = here.berth()
 		Phase.LEAVING:
-			ship.global_transform = dock.way_out(clock)
-			ship.helm.throttle = 0.6 if clock > Dock.GLIDE_OUT_FROM else 0.0  # for the flames
+			ship.global_transform = here.way_out(clock)
+			ship.helm.throttle = 0.6 if clock > Bay.GLIDE_OUT_FROM else 0.0  # for the flames
 	ship.velocity = (ship.global_position - before) / delta
-	if phase == Phase.LEAVING and clock >= Dock.LEAVE_TIME:
-		ship.velocity = dock.global_basis.z * Dock.EXIT_SPEED + contact.velocity()
+	if phase == Phase.LEAVING and clock >= Bay.LEAVE_TIME:
+		ship.helm.carried = here.dock.contact.velocity()
+		ship.velocity = here.global_basis.z * Bay.EXIT_SPEED + ship.helm.carried
 		ship.helm.throttle = 0.0
 		dock_id = 0
 		_go_on_to(Phase.FLY)
 
 
-## Somebody in the crew pressed Space.
+## Everybody in the crew is ready. See ShoreLeave.queue_up().
 func undock() -> void:
 	if phase == Phase.DOCKED and clock >= SHORTEST_STAY:
 		Game.current.ship.service()  # the reactor may have become hot in the meantime

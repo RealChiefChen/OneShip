@@ -53,6 +53,9 @@ bool is_occupied(vec3 camera, vec3 dir, vec2 slope) {
 		vec3 way = things[i].xyz - camera;
 		float away = length(way);
 		float size = things[i].w;
+		if (away < size) {
+			return true;  // the camera is in the middle of it, so it is all around
+		}
 		if (away + size > FOG_START && away - size < FOG_END) {
 			// Is the angle to its middle smaller than how big it looks, plus the reach?
 			float size_sin = min(size / away, 1.0);

@@ -39,7 +39,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif _game.mission.phase == Mission.Phase.DOCKED and event.is_action_pressed(&"visit_bar"):
 		_game.shore_leave.go(not _game.shore_leave.am_inside())
 	elif _game.mission.phase == Mission.Phase.DOCKED and event.is_action_pressed(&"undock") and not _game.shore_leave.am_inside():
-		_game.undock()
+		_game.shore_leave.queue_up(not _game.shore_leave.am_queued())
+		Sfx.play("click")
 	elif event.is_action_pressed(&"toggle_help"):
 		Settings.show_help = not Settings.show_help
 		Settings.save()
@@ -163,12 +164,6 @@ func flash(tint: Color, seconds: float, strength := 1.0) -> void:
 	_start_flash(tint, strength)
 	_flash_tween.tween_property(%Flash, "color:a", 0.0, seconds).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
 	_flash_tween.tween_callback(%Flash.hide)
-
-
-## Builds up to white while the ship jumps.
-func charge_flash(seconds: float) -> void:
-	_start_flash(Color(0.75, 0.9, 1.0), 0.0)
-	_flash_tween.tween_property(%Flash, "color:a", 1.0, seconds).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_EXPO)
 
 
 func _start_flash(tint: Color, strength: float) -> void:

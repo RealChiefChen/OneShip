@@ -1,6 +1,10 @@
 class_name ShoreLeave
 extends SyncedNode
-## Who of the crew is in the space bar while the ship is docked, and what they are doing there.
+## Who of the crew is in the space bar while the ship is docked, what they are doing there, and who is ready
+## to leave.
+##
+## The ship only undocks when everybody in the crew is on board and has queued for it. Every player does that
+## alone, and can also change their mind.
 ##
 ## Every player decides alone whether to go. The host keeps the list of those who are inside, and passes
 ## on where everybody walks and what they order. Everything else in the bar is the same for all of them
@@ -17,13 +21,15 @@ const DRINKS := 6
 
 ## Everybody who is in the bar.
 var guests := PackedInt32Array()
+## Everybody who has queued to undock, in the order in which they did.
+var queue := PackedInt32Array()
 ## The best score that somebody from our crew has got on the machines there, and who that was. See Arcade.
 var best_score := 0
 var best_player := ""
 
 
 func synced() -> Array[StringName]:
-	return [&"guests", &"best_score", &"best_player"]
+	return [&"guests", &"queue", &"best_score", &"best_player"]
 
 
 func _ready() -> void:
@@ -43,6 +49,24 @@ func others() -> PackedStringArray:
 	return names
 
 
+func am_queued() -> bool:
+	return queue.has(Net.my_id())
+
+
+## How far the crew is with undocking, in one line: how many have queued, and who is missing. Nothing if
+## nobody has queued yet.
+func waiting_for() -> String:
+	if queue.is_empty():
+		return ""
+	var missing := PackedStringArray()
+	for id: int in Net.crew:
+		if not queue.has(id):
+			missing.append(("you" if id == Net.my_id() else Net.name_of(id)) + (" (in the bar)" if guests.has(id) and id != Net.my_id() else ""))
+	if missing.is_empty():
+		return "Everybody is ready to undock"
+	return "%d of %d ready to undock.  Waiting for %s" % [Net.crew.size() - missing.size(), Net.crew.size(), ", ".join(missing)]
+
+
 ## Goes to the bar, or back to the ship.
 func go(inside: bool) -> void:
 	_request_visit.rpc_id(1, inside)
@@ -55,13 +79,16 @@ func _request_visit(inside: bool) -> void:
 		return
 	if inside and Net.crew.has(id) and Game.current.mission.phase == Mission.Phase.DOCKED:
 		_set_guests(guests + PackedInt32Array([id]))
+		_drop_out(id)
 	elif not inside:
 		_leave(id)
 
 
 func _on_peer_disconnected(id: int) -> void:
-	if is_inside_tree() and multiplayer.is_server() and guests.has(id):  # not while the mission ends
-		_leave(id)
+	if is_inside_tree() and multiplayer.is_server():  # not while the mission ends
+		if guests.has(id):
+			_leave(id)
+		_drop_out(id)
 
 
 func _leave(id: int) -> void:
@@ -75,10 +102,55 @@ func _set_guests(list: PackedInt32Array) -> void:
 	Game.current.systems_changed = true
 
 
-## Host only, every physics step: nobody is left behind when the ship leaves.
+## Host only, every physics step: lets the ship go as soon as the whole crew has queued for it.
 func simulate() -> void:
-	if not guests.is_empty() and Game.current.mission.phase != Mission.Phase.DOCKED:
-		_set_guests(PackedInt32Array())
+	var mission := Game.current.mission
+	if mission.phase != Mission.Phase.DOCKED:
+		if not guests.is_empty():
+			_set_guests(PackedInt32Array())
+		if not queue.is_empty():
+			_set_queue(PackedInt32Array())
+	elif not queue.is_empty() and Net.crew.keys().all(func(id: int) -> bool: return queue.has(id)):
+		mission.undock()
+
+
+# -------------------------------------------------------- the queue to undock
+
+## Queues us to undock, or takes us out of the queue again.
+func queue_up(on: bool) -> void:
+	_request_queue.rpc_id(1, on)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_queue(on: bool) -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if on == queue.has(id) or not Net.crew.has(id) or Game.current.mission.phase != Mission.Phase.DOCKED:
+		return
+	if not on:
+		_drop_out(id)
+	elif not guests.has(id):  # from the bar nobody can do that
+		_set_queue(queue + PackedInt32Array([id]))
+		if queue.size() < Net.crew.size():
+			Game.current.broadcast(self, &"_tell_queued", [id])
+
+
+func _drop_out(id: int) -> void:
+	if queue.has(id):
+		var left := queue.duplicate()
+		left.remove_at(left.find(id))
+		_set_queue(left)
+
+
+func _set_queue(list: PackedInt32Array) -> void:
+	queue = list
+	Game.current.systems_changed = true
+
+
+## Those who are not ready yet hear about it.
+@rpc("authority", "reliable")
+func _tell_queued(id: int) -> void:
+	if id != Net.my_id() and not am_queued():
+		Game.current.hud.announce("Undocking", "%s is ready" % Net.name_of(id), "Go back to the ship, then press Space" if am_inside() else "Press Space when you are ready, too", Color(0.55, 0.85, 1.0))
 
 
 # ------------------------------------------------------------ inside the bar

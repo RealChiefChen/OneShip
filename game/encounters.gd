@@ -74,7 +74,7 @@ var nests := {}
 func start_over() -> void:
 	_patrol_in = 0.0 if Net.meet.has("patrol") else randf_range(PATROL_SOON.x, PATROL_SOON.y)
 	if Net.meet.has("storm") and not Game.current.storms.is_inside():
-		Game.current.storms.spawn(-IonStorms.RADIUS * 0.5, 0.0)
+		Game.current.storms.spawn(-IonStorms.RADIUS * 0.7, 0.0)
 	if Net.meet.has("titan"):
 		spawn_titan()
 	if Net.meet.has("kraken"):
@@ -249,7 +249,7 @@ func spawn_titan() -> bool:
 		var facing := Basis.looking_at(way)
 		var aside := facing.y.rotated(way, randf() * TAU) * randf_range(VISITING_TITAN.x, VISITING_TITAN.y)
 		var course := way * randf_range(TITAN_SPEED.x, TITAN_SPEED.y)
-		# Its place is where its hangar opens, which is below the stern.
+		# The origin of its model is below the stern.
 		var stern := here.moved(aside - way * (randf_range(VISITING_TITAN_AT.x, VISITING_TITAN_AT.y) + Titan.LENGTH))
 		if game.universe.is_way_clear(stern, course * TITAN_FREE_FOR + way * Titan.LENGTH, TITAN_ROOM):
 			_create("titan %d" % randi(), "titan", stern.moved(-facing.y * Titan.MIDDLE.y), facing, {"course": course, "look": randi()})

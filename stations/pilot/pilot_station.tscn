@@ -7,6 +7,15 @@
 [ext_resource type="Script" path="res://stations/pilot/flight_display.gd" id="4"]
 [ext_resource type="PackedScene" path="res://world/space_fog.tscn" id="6"]
 [ext_resource type="Script" path="res://ui/console/panel_3d.gd" id="5"]
+[ext_resource type="Script" path="res://stations/pilot/jump_tunnel.gd" id="7"]
+[ext_resource type="Shader" path="res://assets/shaders/jump_tunnel.gdshader" id="8"]
+
+[sub_resource type="ShaderMaterial" id="Tunnel"]
+render_priority = 0
+shader = ExtResource("8")
+
+[sub_resource type="QuadMesh" id="Screen"]
+size = Vector2(2, 2)
 
 [node name="PilotStation" type="Control" node_paths=PackedStringArray("camera")]
 theme = ExtResource("theme")
@@ -27,6 +36,16 @@ near = 0.25
 far = 2200.0
 
 [node name="SpaceFog" parent="Camera" instance=ExtResource("6")]
+
+[node name="JumpTunnel" type="MeshInstance3D" parent="Camera"]
+visible = false
+physics_interpolation_mode = 2
+material_override = SubResource("Tunnel")
+cast_shadow = 0
+sorting_offset = -45.0
+extra_cull_margin = 16384.0
+mesh = SubResource("Screen")
+script = ExtResource("7")
 
 [node name="Cockpit" parent="Camera" instance=ExtResource("2")]
 

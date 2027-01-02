@@ -25,6 +25,10 @@ const LETTERS := Color(0.88, 0.96, 0.92)
 ## How many kilometers it can be from the middle to the edge of the disc, and how many it is at first.
 const CLOSEST := 2.0
 const WIDEST := 60000.0
+## How much of an ion storm there is to see, because other things may be in it, and how large it is at least, compared
+## to the map. See MapStorm.
+const STORM_SOLID := 0.5
+const SMALLEST_STORM := 0.02
 const AT_FIRST := 10.0
 const ZOOM_STEP := 1.35
 ## The map writes names next to all marks as long as the disc reaches no farther than this, in
@@ -65,7 +69,7 @@ var _card := Rect2()
 var _grid: MapLines
 var _track: MapLines
 var _ship: Node3D
-var _storms: Array[MeshInstance3D] = []
+var _storms: Array[MapStorm] = []
 
 
 func set_up() -> void:
@@ -82,9 +86,9 @@ func set_up() -> void:
 		_grid.line(Vector3(-LINES, 0, i), Vector3(LINES, 0, i), tint)
 	_grid.finish()
 	for i in IonStorms.MOST:
-		var ball := new_ball(IonStorms.TINT, Vector2(0.55, 0.06))
-		_storms.append(ball)
-		stage.add_child(ball)
+		var storm := MapStorm.new(1000.0)
+		_storms.append(storm)
+		stage.add_child(storm)
 	_track = new_lines()
 	_track.fade_out(1.8, 3.2)
 	_ship = new_ship(0.17)
@@ -177,7 +181,7 @@ func update(delta: float) -> void:
 		# From close by, its edge would only be a wall.
 		_storms[i].visible = i < ways.size() and size_of_storm < 2.4
 		if _storms[i].visible:
-			_storms[i].transform = Transform3D(Basis.from_scale(Vector3.ONE * size_of_storm), here + ways[i] / _shown_reach)
+			_storms[i].show_storm(i, here + ways[i] / _shown_reach, maxf(size_of_storm, SMALLEST_STORM), Basis.IDENTITY, STORM_SOLID)
 
 	if game.chart.point_count() > 0:
 		if _drawn_version != game.chart.version:
@@ -366,7 +370,7 @@ func _draw_places(on: Layer) -> void:
 		_mark_spots[item[0]] = spot
 		draw_stalk(on, item[2], _slide.y, Color(tint, 0.35 + 0.5 * item[4]))
 		if mark.kind == Chart.Kind.ASTEROIDS:
-			_draw_cluster(on, item[2], spot)
+			_draw_cluster(on, mark.place, item[2], spot)
 			continue
 		var symbol := {Chart.Kind.STATION: SensorScope.STATION, Chart.Kind.GATE: SensorScope.GATE, Chart.Kind.SUPPLY: SensorScope.SUPPLY, Chart.Kind.NEST: SensorScope.NEST}[mark.kind] as int
 		on.draw_set_transform(spot, 0.0, Vector2.ONE * lerpf(0.8, 1.15, item[4]))
@@ -389,17 +393,23 @@ func _draw_places(on: Layer) -> void:
 		on.draw_rect(Rect2(_mark_spots[selected] - Vector2(half, half), Vector2(half, half) * 2.0), Color.WHITE, false, 1.5)
 
 
-## A cluster of asteroids is a ball with some rocks in it.
-func _draw_cluster(on: Layer, point: Vector3, spot: Vector2) -> void:
-	var radius := maxf(AsteroidCluster.RADIUS / Place.KILOMETER / _shown_reach, 0.02)
+## A cluster of asteroids is a ball with a lot of rocks in it. How large it is follows from the world seed.
+func _draw_cluster(on: Layer, place: Place, point: Vector3, spot: Vector2) -> void:
+	const DOTS := 46
+	var plan := Game.current.universe.cluster_in(Universe._divide(place.cell, Universe.CLUSTER_FIELD))
+	if plan == null:
+		return
+	var radius := maxf(plan.radius / Place.KILOMETER / _shown_reach, 0.02)
 	var wide := radius * pixels_at(point)
 	var near := lerpf(0.55, 1.0, closeness(point))
-	on.draw_arc(spot, wide, 0.0, TAU, clampi(int(wide), 12, 64), Color(ROCKS, 0.55 * near), 1.2, true)
-	for i in 14:
-		# Spread out evenly, from the middle to the edge.
-		var up := 1.0 - (i + 0.5) / 7.0
-		var out := Vector3(cos(i * 2.4) * sqrt(1.0 - up * up), up, sin(i * 2.4) * sqrt(1.0 - up * up)) * radius * (0.35 + 0.55 * fmod(i * 0.618, 1.0))
-		Console.dot(on, spot_of(point + out), (0.8 + 1.2 * float(i % 3)) * clampf(wide / 26.0, 0.5, 1.6), Color(ROCKS, near * lerpf(0.55, 1.0, closeness(point + out))))
+	on.draw_circle(spot, wide, Color(ROCKS, 0.07 * near))
+	on.draw_arc(spot, wide, 0.0, TAU, clampi(int(wide), 12, 64), Color(ROCKS, 0.45 * near), 1.2, true)
+	for i in DOTS if wide > 14.0 else 15:
+		# Spread out evenly in all directions, and from the middle to the edge.
+		var up := 1.0 - fposmod((i + 0.5) * 0.754878, 1.0) * 2.0
+		var around := i * 2.399963
+		var out := Vector3(cos(around) * sqrt(1.0 - up * up), up, sin(around) * sqrt(1.0 - up * up)) * radius * 0.94 * pow(fposmod((i + 0.5) * 0.569840, 1.0), 1.0 / 3.0)
+		Console.dot(on, spot_of(point + out), (0.6 + 0.5 * float(i % 3) + 0.9 * float(i % 11 == 0)) * clampf(wide / 34.0, 0.5, 1.7), Color(ROCKS, near * lerpf(0.5, 1.0, closeness(point + out))))
 
 
 static func _tint_of(mark: Chart.Mark) -> Color:

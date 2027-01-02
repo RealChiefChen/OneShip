@@ -23,7 +23,7 @@ enum Smoothing { NONE, FXAA, SMAA, MSAA_2X, MSAA_4X, MSAA_8X }
 
 const KEYS: Array[StringName] = [
 	&"player_name", &"last_address", &"show_help",
-	&"volume", &"mouse_sensitivity", &"invert_pitch", &"menu_scale",
+	&"volume", &"mouse_sensitivity", &"invert_pitch", &"trackpad", &"menu_scale",
 	&"screen", &"monitor", &"vsync", &"fps_limit", &"background_fps", &"brightness", &"show_fps", &"renderer", &"display_server",
 	&"resolution", &"upscaling", &"smoothing", &"shadows", &"fog", &"glow", &"detail", &"effects", &"dust", &"screen_rate",
 ]
@@ -52,6 +52,8 @@ var show_help := true
 var volume := 0.8
 var mouse_sensitivity := 1.0
 var invert_pitch := false
+## Linux only: whether the trackpad of a laptop also works while keys are held down. See trackpad.gd.
+var trackpad := true
 ## How large the menus are. The control panels of the stations always fill the window. See
 ## ui/menu_scale.gd.
 var menu_scale := 1.0

@@ -9,6 +9,7 @@ class_name Config
 ## as well. If there is a limit, it says so.
 ##
 ## Everybody in a crew needs the same values, because every copy of the game works out most of the world by itself.
+## Whoever has others cannot join, and is told why.
 ##
 ## How things look, and numbers that have to fit a model, a shader or a panel, are at the top of their own scripts. See
 ## "Change things" in the README.

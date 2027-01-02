@@ -89,6 +89,14 @@ theme_override_font_sizes/font_size = 20
 text = "Press Space to undock"
 vertical_alignment = 1
 
+[node name="Switch" type="Label" parent="Screen/Root/Hints"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Press V to switch stations with Ana"
+vertical_alignment = 1
+
 [node name="Away" type="Label" parent="Screen/Root"]
 unique_name_in_owner = true
 layout_mode = 1

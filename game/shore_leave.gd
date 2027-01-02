@@ -130,8 +130,6 @@ func _request_queue(on: bool) -> void:
 		_drop_out(id)
 	elif not guests.has(id):  # from the bar nobody can do that
 		_set_queue(queue + PackedInt32Array([id]))
-		if queue.size() < Net.crew.size():
-			Game.current.broadcast(self, &"_tell_queued", [id])
 
 
 func _drop_out(id: int) -> void:
@@ -144,13 +142,6 @@ func _drop_out(id: int) -> void:
 func _set_queue(list: PackedInt32Array) -> void:
 	queue = list
 	Game.current.systems_changed = true
-
-
-## Those who are not ready yet hear about it.
-@rpc("authority", "reliable")
-func _tell_queued(id: int) -> void:
-	if id != Net.my_id() and not am_queued():
-		Game.current.hud.announce("Undocking", "%s is ready" % Net.name_of(id), "Go back to the ship, then press Space" if am_inside() else "Press Space when you are ready, too", Color(0.55, 0.85, 1.0))
 
 
 # ------------------------------------------------------------ inside the bar
@@ -233,16 +224,3 @@ func _request_job(id: String) -> void:
 		mission.take_job(job)
 	elif id.is_empty():
 		mission.drop_job()
-	else:
-		return
-	Game.current.broadcast(self, &"_tell_job", [mission.job_name])
-
-
-@rpc("authority", "reliable")
-func _tell_job(name_: String) -> void:
-	if Net.am_captain():
-		return  # who is looking at the board and knows
-	if name_.is_empty():
-		Game.current.hud.announce("The captain has given it back", "No job", "There are more on the board", Color(0.80, 0.86, 0.92))
-	else:
-		Game.current.hud.announce("The captain has taken a job", name_, "", Job.COLOR)

@@ -57,6 +57,8 @@ func _process(_delta: float) -> void:
 	%Hints.visible = mission.phase == Mission.Phase.DOCKED and time > Mission.SHORTEST_STAY
 	%Hints.modulate.a = 0.70 + 0.30 * sin(time * 3.0)
 	%Hint.text = "Press Space to undock" if Net.crew.size() == 1 else "Press Space to stay a little longer" if game.shore_leave.am_queued() else "Press Space to queue for undocking"
+	%Switch.text = game.hud.switch_hint()
+	%Switch.visible = not %Switch.text.is_empty()
 	%Away.text = game.shore_leave.waiting_for() if mission.phase == Mission.Phase.DOCKED else ""
 	if %Away.text.is_empty():
 		var away := game.shore_leave.others()

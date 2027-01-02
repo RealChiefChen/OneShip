@@ -8,8 +8,10 @@ const CODE_KEYS := {&"code_up": "U", &"code_down": "D", &"code_left": "L", &"cod
 ## The reactor's own restart code, as opposed to a role's breaker.
 const REACTOR := -1
 
+## The role whose bar is chosen. It is still the same when the player comes back to the station.
+static var _selected: int = Roles.PILOT
+
 var _channels: Array[PowerChannel] = []
-var _selected: int = Roles.PILOT
 var _code_target := Roles.NONE - 1
 var _typed := ""
 

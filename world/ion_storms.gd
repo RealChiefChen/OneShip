@@ -1,6 +1,6 @@
 class_name IonStorms
 extends SyncedNode
-## Ion storms. Each of them is a cloud that is 100 km wide and drifts through space. Its surface is full of bumps, and
+## Ion storms. Each of them is a cloud that is 200 km wide and drifts through space. Its surface is full of bumps, and
 ## waves roll over them. Whoever is inside cannot see farther than 300 m, and scans take twice as long.
 ##
 ## The fog and the map follow every wave. Whatever the crew can read goes by the calm surface below them, or it would

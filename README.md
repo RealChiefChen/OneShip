@@ -196,7 +196,7 @@ one, from small rocks to giants of 300 m. In there you can hardly see farther th
 through in a straight line. Fly around the cluster, or take your time and look for the gaps, or let the Gunner
 make some. Other ships keep out of it, unless they are after you.
 
-**Ion storms** are clouds that are 100 km wide. They are full of bumps, and waves roll over them all the time, so no
+**Ion storms** are clouds that are 200 km wide. They are full of bumps, and waves roll over them all the time, so no
 two of them look the same. Two or three times in an hour, one comes up somewhere around the ship and drifts past
 it, or right over it, which takes a few minutes. At its edge, the fog comes and goes with the waves. Inside, charged
 particles in white and pink buzz and swirl around the ship like a swarm of insects, and lightning flashes in the fog. You

@@ -31,7 +31,7 @@ on a VPN such as Tailscale and use the host's VPN address.
 
 With fewer than five players, move between empty stations with F1 to F5. Smaller
 crews meet smaller groups of other ships. If you press the key of a station that is
-taken, its holder is asked to swap. Players can also join in the middle of a mission.
+taken, its holder is asked to switch, see below. Players can also join in the middle of a mission.
 
 ## Settings
 
@@ -86,9 +86,9 @@ driver or other graphics settings.
 | **Comms** (F4) | Find stations and gates, scan contacts, mark targets, ping places, keep the map, watch out for ion storms | W/S choose, A/D, wheel or drag the knob to tune, 1 send to helm, 2 send to gunner, right click ping any place, 3 ping what is selected, 4 clear all pings, Z sensor scope, X world map, C ion map. Drag any of them to turn it, R puts it back. On the world map: Shift and drag or the middle button moves it, a double click puts something in the middle, wheel or Q/E zoom, F show everything. On the ion map: wheel or Q/E move the disc up and down |
 | **Power** (F5) | Share out the reactor's power, reset breakers | A/D choose a role, W/S give or take power, Q/E reactor output, arrows type a code |
 
-Everywhere: **G takes one bar of power from the Power station's own share**, V accepts a
-swap, H hides the key list, Esc opens the menu. Every button on the control panels has a
-key as well.
+Everywhere: **G takes one bar of power from the Power station's own share**, V switches stations
+with another player, H hides the key list, Esc opens the menu. Every button on the control panels
+has a key as well.
 
 **The control panels are solid.** The caps go down when you press them, with the mouse or with
 their key.
@@ -97,6 +97,13 @@ The plate along the top of a station shows who is where and how much power they 
 Click a station there, or press its key, to move to it. The Pilot has the same on a panel
 in the cockpit, overhead, and moves with the keys. When you come back to the Power station, the bar
 that you chose last is still chosen.
+
+**Switching with somebody:** if there is already a player at the station that you want, your own
+station lights up on their plate, with *Press V to switch* on it. They have 15 seconds to do that. If
+you do not want to wait, hold V down for three seconds, and the two of you switch whether they like it
+or not. While you do, the station that you have asked for fills with light on your own plate. Should
+it become free in the meantime, it is yours. There is no such plate while the ship is docked, so what
+V does is at the bottom of the screen there, next to the other keys.
 
 **Steering:** the stick stays where you leave it, and the ship keeps turning until
 you move the mouse back or center the stick.
@@ -341,7 +348,8 @@ Most numbers are constants at the top of the script they belong to.
 | A station's control panel | its folder in `stations/`, see below |
 | The colors of the control panels | `ui/console/console.gd` |
 | Their light, and how much of them is in the picture | `ui/console/panel_3d.gd` |
-| The plate along the top of the stations, and the Pilot's overhead panel | `ui/crew_panel.gd`, `stations/pilot/crew_page.gd` |
+| The plate along the top of the stations, and the Pilot's overhead panel | `ui/crew_panel.gd`, `ui/station_tab.gd`, `stations/pilot/crew_page.gd` |
+| How long a player has to answer when somebody wants to switch, and how long V has to be held down to force it | `ASK_TIME` in `autoload/net.gd`, `FORCE_TIME` in `ui/hud.gd` |
 | The outlines in the Gunner's window | `stations/gunner/outline_view.gd`, `assets/shaders/outline_view.gdshader` |
 | The white ship in that window, and how close to it the guns can aim | `stations/gunner/ship_shape_material.tres`, `ship/systems/firing_arc.gd` |
 | What the Pilot sees during a jump | `stations/pilot/jump_tunnel.gd`, `assets/shaders/jump_tunnel.gdshader` |

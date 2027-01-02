@@ -558,19 +558,6 @@ func _stop_time(on: bool) -> void:
 
 # --------------------------------------------------------------- stations
 
-## Shows a "swap stations?" question to the player who holds a wanted station.
-func offer_swap(from_id: int, to_id: int) -> void:
-	if to_id == 1:
-		hud.show_swap_offer(from_id)
-	else:
-		_receive_swap_offer.rpc_id(to_id, from_id)
-
-
-@rpc("authority", "reliable")
-func _receive_swap_offer(from_id: int) -> void:
-	hud.show_swap_offer(from_id)
-
-
 func _on_crew_changed() -> void:
 	if multiplayer.is_server():
 		for role in Roles.COUNT:

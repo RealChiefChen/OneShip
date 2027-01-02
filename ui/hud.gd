@@ -1,11 +1,18 @@
 class_name Hud
 extends CanvasLayer
-## What is drawn on top of every station: questions about swapping, flashes and the
-## menus. The keys for the stations and the list of keys are on the panels of the stations
-## themselves. See crew_panel.gd and key_plate.gd.
+## What is drawn on top of every station: flashes and the menus. It also takes the keys that work everywhere.
+## The stations, who wants to switch and the list of keys are on the panels of the stations themselves. See
+## crew_panel.gd and key_plate.gd.
 
-var _swap_role := Roles.NONE
-var _banner_time := 0.0
+## For how many seconds V has to be held down to switch with somebody who has not answered.
+const FORCE_TIME := 3.0
+## If V is let go within this many seconds, it was only pressed and not held down.
+const PRESS_TIME := 0.4
+
+## For how long V has been held down to get the station that we have asked for.
+var _held := 0.0
+## Whoever wanted to switch with us the last time we looked, or 0.
+var _asked_by := 0
 var _flash_tween: Tween
 var _station: Station
 
@@ -16,14 +23,11 @@ var _station: Station
 func setup() -> void:
 	_game.ship.was_hit.connect(_on_ship_hit)
 	%PauseMenu.closed.connect(_update_blocked)
+	Net.crew_changed.connect(_on_crew_changed)
 
 
 func _process(delta: float) -> void:
-	if _banner_time > 0.0:
-		_banner_time -= delta
-		%Banner.modulate.a = minf(1.0, _banner_time * 3.0)
-		if _banner_time <= 0.0:
-			_hide_banner()
+	_hold_to_switch(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -46,9 +50,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"take_power"):
 		if is_instance_valid(_station) and not _game.mission.is_over():
 			_station.take_power()
-	elif event.is_action_pressed(&"accept_swap") and _swap_role != Roles.NONE:
-		Net.request_station(_swap_role)
-		_hide_banner()
+	elif event.is_action_pressed(&"switch_station"):
+		if Net.asked_for() == Roles.NONE:  # or we may hold it down, see _hold_to_switch()
+			_accept_switch()
 	else:
 		for role in Roles.COUNT:
 			if event.is_action_pressed(&"station_%d" % (role + 1)):
@@ -64,7 +68,59 @@ func _update_blocked() -> void:
 	_game.input_blocked = %PauseMenu.visible or %ResultScreen.visible
 
 
-# ------------------------------------------------------- banners and flashes
+# -------------------------------------------------------- switching stations
+
+func _on_crew_changed() -> void:
+	var id := Net.asked_by()
+	if id != 0 and id != _asked_by:
+		Sfx.play("attention", -6.0)
+	_asked_by = id
+
+
+func _accept_switch() -> void:
+	if Net.asked_by() != 0:
+		Net.request_station(Net.role_of(Net.asked_by()))
+
+
+## Whoever has asked for a station can hold V down instead of waiting for an answer. If somebody wants to switch with
+## them as well, a short press still says yes to that.
+func _hold_to_switch(delta: float) -> void:
+	var is_waiting := Net.asked_for() != Roles.NONE and not _game.input_blocked
+	if is_waiting and Input.is_action_pressed(&"switch_station"):
+		if _held == 0.0:
+			Net.request_station(Net.asked_for())  # once more, so that it does not run out in the meantime
+		_held += delta
+		if _held >= FORCE_TIME and _held - delta < FORCE_TIME:
+			Net.force_station()
+	else:
+		if is_waiting and _held > 0.0 and _held < PRESS_TIME:
+			_accept_switch()
+		_held = 0.0
+
+
+## How far we are with holding V down, from 0 to 1.
+func force_share() -> float:
+	return minf(_held / FORCE_TIME, 1.0)
+
+
+## What V does about a station, for its box along the top: whoever is there wants to switch with us, or we with
+## them. Nothing if neither is the case.
+func switch_label(role: int) -> String:
+	if role == Net.role_of(Net.asked_by()):
+		return "Press V to switch"
+	return "Hold V to force" if role == Net.asked_for() else ""
+
+
+## The same in a whole sentence, for where there are no boxes: while the ship is docked, and in the bar.
+func switch_hint() -> String:
+	var wanted := Net.asked_for()
+	if wanted != Roles.NONE and (_held > PRESS_TIME or Net.asked_by() == 0):
+		var left := ":  %d" % maxi(ceili(FORCE_TIME - _held), 0) if _held > 0.0 else ""
+		return "Hold V to force the switch to %s%s" % [Roles.name_of(wanted), left]
+	return "Press V to switch stations with %s" % Net.name_of(Net.asked_by()) if Net.asked_by() != 0 else ""
+
+
+# ---------------------------------------------------------- keys and flashes
 
 ## Called by a station when it opens.
 func introduce(station: Station) -> void:
@@ -75,43 +131,6 @@ func introduce(station: Station) -> void:
 	keys.append(["H", "Hide keys"])
 	station.panel.show_keys(keys, Roles.COLORS[station.role])
 	_update_keys_visible()
-	_hide_banner()
-
-
-func show_swap_offer(from_id: int) -> void:
-	_swap_role = Net.role_of(from_id)
-	_show_banner("%s wants to swap stations" % Net.name_of(from_id), "Take over %s?" % Roles.name_of(_swap_role), "Press V to swap", Roles.color_of(_swap_role), 9.0)
-	Sfx.play("attention", -6.0)
-
-
-## Tells the player who asked that their question has been sent.
-func show_swap_request(role: int) -> void:
-	_hide_banner()
-	_show_banner("You asked to swap", "Waiting for %s" % Net.name_of(Net.holder_of(role)), "They press V to accept", Roles.color_of(role), 5.0)
-
-
-## True while the holder of this station is waiting for our answer to a swap.
-func is_offered(role: int) -> bool:
-	return _swap_role == role
-
-
-func _show_banner(caption: String, text: String, hint: String, tint: Color, seconds: float) -> void:
-	%BannerCaption.text = caption
-	%BannerText.text = text
-	%BannerText.add_theme_color_override(&"font_color", tint)
-	%BannerHint.text = hint
-	%Banner.modulate.a = 1.0
-	%Banner.show()
-	_banner_time = seconds
-	# Shrink to fit, once the text has been wrapped to its final width.
-	await get_tree().process_frame
-	%Banner.reset_size()
-
-
-func _hide_banner() -> void:
-	%Banner.hide()
-	_banner_time = 0.0
-	_swap_role = Roles.NONE
 
 
 func _update_keys_visible() -> void:

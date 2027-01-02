@@ -5,7 +5,7 @@ extends Node
 ## request arrives in a function marked @rpc("any_peer"), which checks that the
 ## request makes sense before acting on it.
 
-## Someone joined, left, was renamed or changed station.
+## Someone joined, left, was renamed, changed station or has asked for one.
 signal crew_changed
 
 const DEFAULT_PORT := 7777
@@ -18,6 +18,8 @@ const PROTOCOL := 17
 
 ## The longest a world seed can be.
 const MAX_SEED := 20
+## Whoever asks for the station of another player waits this many seconds for an answer.
+const ASK_TIME := 15.0
 
 const DIFFICULTIES: Array[String] = ["Peaceful", "Relaxed", "Standard", "Hard"]
 ## The difficulty where nobody ever fires at the ship.
@@ -29,6 +31,9 @@ const GAME_SCENE := "res://game/game.tscn"
 
 ## peer id -> { "name": String, "role": int }, in the order people joined.
 var crew := {}
+## Who has asked to switch with the holder of a station and waits for an answer: peer id -> that station, in the
+## order in which they asked.
+var requests := {}
 ## An index into DIFFICULTIES, chosen by the captain in the lobby.
 var difficulty := 2
 ## What the world is made from, as the captain typed it in the lobby. Everyone who
@@ -44,8 +49,8 @@ var last_error := ""
 ## run_command_line().
 var meet := PackedStringArray()
 
-## Two-way swaps waiting for the other player to agree: peer id -> wanted role.
-var _swap_requests := {}
+## Host only: for how many seconds everybody in `requests` still waits.
+var _patience := {}
 ## Whether the captain has chosen the seed. If not, every mission gets a new one.
 var _seed_chosen := false
 ## Station asked for on the command line, taken as soon as we are aboard.
@@ -108,7 +113,8 @@ func _reset() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	crew.clear()
-	_swap_requests.clear()
+	requests.clear()
+	_patience.clear()
 	mission_running = false
 	dedicated = false
 	last_error = ""
@@ -132,7 +138,8 @@ func _on_peer_connected(id: int) -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if multiplayer.is_server() and crew.has(id):
 		crew.erase(id)
-		_swap_requests.erase(id)
+		requests.erase(id)
+		_fill_stations()
 		_publish_crew()
 		if crew.is_empty() and mission_running:
 			_enter_lobby()  # a dedicated server waits for the next crew
@@ -215,13 +222,14 @@ func am_captain() -> bool:
 func _publish_crew() -> void:
 	for id: int in crew:
 		if id != 1:
-			_receive_crew.rpc_id(id, crew, difficulty, world_seed)
+			_receive_crew.rpc_id(id, crew, requests, difficulty, world_seed)
 	crew_changed.emit()
 
 
 @rpc("authority", "reliable")
-func _receive_crew(new_crew: Dictionary, new_difficulty: int, new_seed: String) -> void:
+func _receive_crew(new_crew: Dictionary, new_requests: Dictionary, new_difficulty: int, new_seed: String) -> void:
 	crew = new_crew
+	requests = new_requests
 	difficulty = new_difficulty
 	world_seed = new_seed
 	crew_changed.emit()
@@ -244,12 +252,28 @@ func _clean_name(raw: String) -> String:
 
 # --------------------------------------------------------------- stations
 
-## Asks for a station. Free stations are taken at once. During a mission, asking
-## for an occupied one offers its holder a swap.
+## Asks for a station. Free stations are taken at once. During a mission, asking for an occupied one asks its
+## holder to switch, and doing so with the station of somebody who has asked for ours is a "yes".
 func request_station(role: int) -> void:
-	if mission_running and holder_of(role) not in [0, my_id()] and not Game.current.hud.is_offered(role):
-		Game.current.hud.show_swap_request(role)
 	_request_station.rpc_id(1, role)
+
+
+## Switches with the holder of the station that we have asked for, whether they like it or not. See Hud.
+func force_station() -> void:
+	_request_force.rpc_id(1)
+
+
+## Whoever wants to switch with us, or 0. If there are several, it is the one who asked first.
+func asked_by() -> int:
+	for id: int in requests:
+		if requests[id] == my_role():
+			return id
+	return 0
+
+
+## The station that we have asked for, or Roles.NONE.
+func asked_for() -> int:
+	return requests.get(my_id(), Roles.NONE)
 
 
 @rpc("any_peer", "call_local", "reliable")
@@ -263,21 +287,54 @@ func _request_station(role: int) -> void:
 			_publish_crew()
 		return
 	var holder := holder_of(role)
-	if holder == 0:
-		crew[id].role = role
-	elif not mission_running:
-		return
-	elif _swap_requests.get(holder, Roles.NONE) == crew[id].role:
-		# The other player asked for our station first, so this is a "yes".
-		crew[holder].role = crew[id].role
-		crew[id].role = role
-		_swap_requests.erase(holder)
+	if holder == 0 or requests.get(holder, Roles.NONE) == crew[id].role:
+		_give_station(id, role)
+		_fill_stations()
+	elif mission_running:
+		if requests.get(id) != role:
+			requests.erase(id)  # to the end of the line
+		requests[id] = role
+		_patience[id] = ASK_TIME
 	else:
-		_swap_requests[id] = role
-		Game.current.offer_swap(id, holder)
 		return
-	_swap_requests.erase(id)
 	_publish_crew()
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _request_force() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if requests.has(id):  # or the other one has said yes in the meantime
+		_give_station(id, requests[id])
+		_publish_crew()
+
+
+## Host only: a player gets a station, and whoever is there gets theirs.
+func _give_station(id: int, role: int) -> void:
+	var holder := holder_of(role)
+	if holder != 0:
+		crew[holder].role = crew[id].role
+		requests.erase(holder)
+	crew[id].role = role
+	requests.erase(id)
+
+
+## Host only: when a station becomes free that somebody has asked for, they get it.
+func _fill_stations() -> void:
+	for id: int in requests:
+		if holder_of(requests[id]) == 0:
+			_give_station(id, requests[id])
+			_fill_stations()  # somebody may have asked for the one that they have left
+			return
+
+
+## Host only: nobody waits for an answer forever.
+func _process(delta: float) -> void:
+	for id: int in _patience.keys():
+		_patience[id] -= delta
+		if _patience[id] <= 0.0 or not requests.has(id):
+			_patience.erase(id)
+			if requests.erase(id):
+				_publish_crew()
 
 
 # ---------------------------------------------------------- changing scene
@@ -347,7 +404,7 @@ func _request_lobby() -> void:
 	if multiplayer.get_remote_sender_id() != captain() or not mission_running:
 		return
 	mission_running = false
-	_swap_requests.clear()
+	requests.clear()
 	for id: int in crew:
 		if id != 1:
 			_enter_lobby.rpc_id(id)

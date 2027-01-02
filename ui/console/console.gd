@@ -146,6 +146,11 @@ static func color_text(label: Label, color: Color) -> void:
 		label.add_theme_color_override(&"font_color", color)
 
 
+## How bright something is that waits for an answer, from 0 to 1. It goes up and down all the time, but never out.
+static func pulse() -> float:
+	return 0.86 + 0.14 * sin(Time.get_ticks_msec() * 0.006)
+
+
 ## A distance, in kilometers if it is a long one.
 static func meters(distance: float) -> String:
 	return "%d m" % roundi(distance) if distance < 10000.0 else "%.1f km" % (distance / 1000.0)

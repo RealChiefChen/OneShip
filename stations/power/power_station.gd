@@ -26,6 +26,8 @@ func setup() -> void:
 		channel.chosen.connect(_choose.bind(channel_role))
 		%Channels.add_child(channel)
 		_channels.append(channel)
+	%Output.min_value = PowerGrid.OUTPUT_MIN
+	%Output.max_value = PowerGrid.OUTPUT_MAX
 	%Less.pressed.connect(_change_output.bind(-1))
 	%More.pressed.connect(_change_output.bind(1))
 	for i in 4:

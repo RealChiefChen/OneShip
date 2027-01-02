@@ -1,10 +1,10 @@
 class_name IonMap
 extends SpaceMap
-## A heat map of how much space is ionized around the ship. It is a ball that reaches 150 km in all
+## A heat map of how much space is ionized around the ship. It is a ball that reaches equally far in all
 ## directions, with the ship in the middle and its nose away from the player.
 ##
 ## An ion storm is a cloud full of bumps and waves, and all of space around it glows. That glow doubles with
-## every 5 km towards the storm, and so does the number for the place where the ship is. The disc is a cut
+## every few kilometers towards the storm, and so does the number for the place where the ship is. The disc is a cut
 ## through all of that and shows it exactly. At first it lies at the height of the ship. The wheel or the keys
 ## move it up and down.
 ##
@@ -16,17 +16,17 @@ signal ping_cleared(number: int)
 
 const DISC := preload("res://assets/shaders/map_ions.gdshader")
 const HAZE := preload("res://assets/shaders/map_haze.gdshader")
-## How far the map reaches, in kilometers. The rings are this far apart.
-const REACH := 150.0
-const RINGS := 50.0
+## How far the map reaches, in kilometers, see config.gd. The rings are this far apart.
+const REACH := Config.ION_MAP_REACH
+const RINGS := REACH / 3.0
 const INK := Color(0.80, 0.84, 0.94)
 const JUMP := Color(0.62, 0.72, 1.0)
 ## What the scale next to the map says.
 const TICKS: Array[float] = [0.01, 0.1, 0.25, 0.5, 1.0]
 const SCALE_WIDTH := 46.0
 ## How far one step of the wheel moves the disc, in kilometers, and how far it goes.
-const STEP := 12.5
-const HIGHEST := 137.5
+const STEP := REACH / 12.0
+const HIGHEST := REACH * 11.0 / 12.0
 ## How much of a storm there is to see, from outside and while the ship is in it. See MapStorm.
 const SOLID := Vector2(0.92, 0.45)
 
@@ -99,16 +99,17 @@ func update(delta: float) -> void:
 	var into_ship := Game.current.ship.global_basis.inverse()
 	for i in _bodies.size():
 		_bodies[i].visible = i < ways.size()
-		_arrows[i].visible = i < ways.size()
+		_arrows[i].visible = i < ways.size() and not storms.drift(i).is_zero_approx()
 		if i < ways.size():
 			var at := into_ship * ways[i] / REACH
 			seen.append(at)
 			_bodies[i].show_storm(i, at, IonStorms.RADIUS / REACH, into_ship, lerpf(SOLID.x, SOLID.y, storms.thickness), _shown_height / REACH)
-			# The arrow in front of it shows which way it drifts, and stays on the map even if the storm is not on it.
+		if _arrows[i].visible:
+			# In front of it, this shows which way it drifts. It stays on the map even if the storm is not on it.
 			var course := storms.drift(i).normalized()
 			var way := into_ship * course
 			var up := Vector3.UP if absf(way.y) < 0.95 else Vector3.RIGHT
-			var front := at + way * (IonStorms.RADIUS * IonStorms.bumps(course, looks[i]) / REACH + 0.11)
+			var front := into_ship * ways[i] / REACH + way * (IonStorms.RADIUS * IonStorms.bumps(course, looks[i]) / REACH + 0.11)
 			_arrows[i].transform = Transform3D(Basis.looking_at(way, up).scaled(Vector3.ONE * 0.20), front.limit_length(0.90))
 	for paint in _paints:
 		paint.set_shader_parameter(&"storm_count", seen.size())
@@ -195,11 +196,11 @@ func _draw_marks(on: Layer) -> void:
 		if radius > 0.05:
 			var at := Vector3(-sin(0.42) * radius, up, -cos(0.42) * radius)
 			_write(on, font, spot_of(at) + Vector2(4, -3), "%d km" % roundi(RINGS * i), Color(INK, (0.55 + 0.35 * closeness(at)) * tilt()))
-	_write(on, font, spot_of(Vector3.FORWARD) + Vector2(10, 4), "Hyperjump, %s km" % _thousands(Hyperdrive.RANGE), Color(0.76, 0.83, 1.0))
+	_write(on, font, spot_of(Vector3.FORWARD) + Vector2(10, 4), "Hyperjump, %s km" % thousands(Hyperdrive.RANGE), Color(0.76, 0.83, 1.0))
 	if absf(_shown_height) > 0.25:
 		# How far it is from the ship to the disc.
 		on.draw_dashed_line(spot_of(Vector3.ZERO), spot_of(Vector3.UP * up), Color(INK, 0.7), 1.2, 4.0)
-		_write(on, font, spot_of(Vector3.UP * up) + Vector2(7, 4), "%s%s km" % ["+" if up > 0.0 else "-", _thousands(absf(_shown_height))], Color.WHITE)
+		_write(on, font, spot_of(Vector3.UP * up) + Vector2(7, 4), "%s%s km" % ["+" if up > 0.0 else "-", thousands(absf(_shown_height))], Color.WHITE)
 
 	if game.storms.thickness > 0.0:
 		# In the light of the storm, nobody would find the ship.
@@ -218,7 +219,7 @@ func _draw_marks(on: Layer) -> void:
 	_draw_scale(on, font)
 	if _aim.is_active:
 		var away := _aim.point() * REACH
-		_aim.draw_on(on, self, height / REACH, "%s km%s" % [_thousands(away.length()), ", %s%s km" % ["+" if away.y > 0.0 else "-", _thousands(absf(away.y))] if absf(away.y) >= 1.0 else ""])
+		_aim.draw_on(on, self, height / REACH, "%s km%s" % [thousands(away.length()), ", %s%s km" % ["+" if away.y > 0.0 else "-", thousands(absf(away.y))] if absf(away.y) >= 1.0 else ""])
 	elif _mouse != Vector2.INF and _drag == Vector2.INF:
 		_draw_cursor(on, font)
 
@@ -279,7 +280,7 @@ func _draw_cursor(on: Layer, font: Font) -> void:
 	var at := Vector2(_mouse.x + 10.0 if _mouse.x < size.x - SCALE_WIDTH - 90.0 else _mouse.x - 84.0, clampf(_mouse.y - 38.0, 4.0, size.y - 36.0))
 	on.draw_rect(Rect2(at, Vector2(74, 32)), Color(0.008, 0.012, 0.020, 0.82))
 	on.draw_string(font, at + Vector2(6, 14), percent(IonStorms.ionization_at(_edge_at(point))), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
-	on.draw_string(font, at + Vector2(6, 27), "%s km" % _thousands(point.length() * REACH), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.85))
+	on.draw_string(font, at + Vector2(6, 27), "%s km" % thousands(point.length() * REACH), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(INK, 0.85))
 
 
 ## Small amounts need more digits, because they double all the time.
@@ -293,6 +294,9 @@ static func _minutes(seconds: float) -> String:
 	return "%d:%02d" % [floori(seconds / 60.0), int(seconds) % 60]
 
 
-static func _thousands(number: float) -> String:
-	var whole := roundi(number)
-	return "%d,%03d" % [floori(whole / 1000.0), whole % 1000] if whole >= 1000 else str(whole)
+## With a comma after every three digits.
+static func thousands(number: float) -> String:
+	var digits := str(roundi(number))
+	for at in range(digits.length() - 3, 0, -3):
+		digits = digits.insert(at, ",")
+	return digits

@@ -8,17 +8,16 @@ extends StaticBody3D
 ## goes on building new ones until there are as many as before. Once it has been destroyed, it does not
 ## come back.
 
+## How tough it is, how soon it has built another drone, and how soon it calms down. See config.gd.
+const MAX_HEALTH := Config.NEST_HEALTH
+const BUILD_TIME := Config.NEST_BUILD_TIME
+const FORGETS_AFTER := Config.NEST_FORGETS_AFTER
 ## No drone gets farther away from the middle than this while it is calm. Nothing else is there.
-const SWARM_REACH := 260.0
+const SWARM_REACH := Config.NEST_RINGS.y + 45.0
 ## The drones are out while the ship is closer than this, and gone when it is farther away than the
-## other distance. The sensors reach 3050 m at best, so nobody can tell.
-const OUT_WITHIN := 3400.0
-const IN_BEYOND := 4300.0
-## Seconds that it takes the nest to build another drone.
-const BUILD_TIME := 40.0
-const MAX_HEALTH := 520.0
-## It has calmed down when nobody has shot at it for so many seconds, and all its drones are calm.
-const FORGETS_AFTER := 20.0
+## other distance. Nobody can tell from there.
+const OUT_WITHIN := Universe.NOTICED_WITHIN + 350.0
+const IN_BEYOND := Universe.NOTICED_WITHIN + 1250.0
 ## Host only: how often it looks after its swarm, in seconds.
 const LOOK_EVERY := 0.5
 ## A ball around all of it that ships and shots cannot go through, except for the rings.
@@ -69,7 +68,7 @@ func _ready() -> void:
 	var core: ShaderMaterial = _core.material_override.duplicate()  # it can be angry while others are calm
 	_core.material_override = core
 	for part: MeshInstance3D in find_children("*", "MeshInstance3D", true, false):
-		part.visibility_range_end = 2600.0  # the fog hides it long before
+		part.visibility_range_end = Universe.SIGHT + 50.0  # the fog hides it long before
 	set_physics_process(multiplayer.is_server())
 	if multiplayer.is_server():
 		_make_solid()

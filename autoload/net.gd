@@ -18,8 +18,8 @@ const PROTOCOL := 18
 
 ## The longest a world seed can be.
 const MAX_SEED := 20
-## Whoever asks for the station of another player waits this many seconds for an answer.
-const ASK_TIME := 15.0
+## Whoever asks for the station of another player waits this many seconds for an answer. See config.gd.
+const ASK_TIME := Config.SWITCH_ASK_TIME
 
 const DIFFICULTIES: Array[String] = ["Peaceful", "Relaxed", "Standard", "Hard"]
 ## The difficulty where nobody ever fires at the ship.
@@ -35,7 +35,7 @@ var crew := {}
 ## order in which they asked.
 var requests := {}
 ## An index into DIFFICULTIES, chosen by the captain in the lobby.
-var difficulty := 2
+var difficulty := clampi(Config.DIFFICULTY, 0, DIFFICULTIES.size() - 1)
 ## What the world is made from, as the captain typed it in the lobby. Everyone who
 ## uses the same one gets the same world.
 var world_seed := ""
@@ -45,9 +45,9 @@ var mission_running := false
 var dedicated := false
 ## Why we were sent back to the main menu, if it was not our own choice.
 var last_error := ""
-## What has to be there when a mission begins, for testing: patrol, titan, kraken, storm or cluster. See
-## run_command_line().
-var meet := PackedStringArray()
+## What has to be there when a mission begins, for testing: patrol, titan, kraken, storm or cluster. See config.gd
+## and run_command_line().
+var meet := PackedStringArray(Config.MEET)
 
 ## Host only: for how many seconds everybody in `requests` still waits.
 var _patience := {}
@@ -448,7 +448,8 @@ func run_command_line() -> void:
 	var port := int(options.get("port", DEFAULT_PORT))
 	var player_name: String = options.get("name", Settings.player_name)
 	_first_role = Roles.NAMES.find(options.get("role", "").capitalize())
-	meet = options.get("meet", "").split(",", false)
+	if options.has("meet"):
+		meet = options.meet.split(",", false)
 	if options.has("server") or options.has("host"):
 		var error := host(player_name, port, options.has("server"))
 		if options.has("seed"):

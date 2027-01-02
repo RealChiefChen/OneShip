@@ -4,8 +4,8 @@ extends CharacterBody3D
 ## minds its own business. As soon as somebody in the crew shoots at one of them, all of them turn on
 ## the ship.
 ##
-## All types share this script; what makes them different is the numbers in each scene. Only the
-## host runs the thinking part. See Encounters and DroneNest for where they come from.
+## All types share this script; what makes them different is the tactic in each scene, and their numbers in
+## config.gd. Only the host runs the thinking part. See Encounters and DroneNest for where they come from.
 
 enum Tactic {
 	STRAFE,  ## Dives at the ship, breaks away, comes back.
@@ -14,30 +14,29 @@ enum Tactic {
 }
 
 @export var tactic := Tactic.STRAFE
-@export var max_health := 40.0
-@export var speed := 55.0
-@export var turn_rate := 1.7
-@export_group("Lasers")
-@export var fire_range := 320.0
-@export var bolt_damage := 4.0
-@export var burst_size := 3
-@export var burst_gap := 0.16
-@export var reload_time := 2.8
-## Aiming error in degrees.
-@export var spread := 1.6
-@export_group("Torpedoes")
-@export var torpedo_reload := 0.0
 
-## A calm ship starts to fly around ours when it is this close, in meters.
-const MAKES_ROOM := 210.0
-## Drones that circle around their nest are that far away from it, in meters, fly at this share of what
-## they can do, and do not get closer to each other than this.
-const RINGS := Vector2(80.0, 215.0)
-const SWARM_PACE := Vector2(0.55, 0.85)
-const ELBOW_ROOM := 48.0
-## An angry one gives up when it has not seen the ship for so many seconds, because it is docked.
-const GIVES_UP_AFTER := 9.0
-const BOLT_SPEED := 260.0
+## What it can do. All of that comes from Config.OTHER_SHIPS, which explains it.
+var max_health := 0.0
+var speed := 0.0
+var turn_rate := 0.0
+var gets_close := 0.0
+var comes_back_from := 0.0
+var fire_range := 0.0
+var bolt_speed := 0.0
+var bolt_damage := 0.0
+var burst_size := 0
+var burst_gap := 0.0
+var reload_time := 0.0
+var spread := 0.0
+var torpedo_reload := 0.0
+var torpedo_range := 0.0
+
+## How they behave, and how drones circle around their nest. config.gd explains these as well.
+const MAKES_ROOM := Config.OTHERS_MAKE_ROOM
+const GIVES_UP_AFTER := Config.OTHERS_GIVE_UP_AFTER
+const RINGS := Config.NEST_RINGS
+const SWARM_PACE := Config.NEST_DRONE_PACE
+const ELBOW_ROOM := Config.NEST_ELBOW_ROOM
 const FEELER_LENGTH := 80.0
 ## They look for asteroids this often, in physics steps, and not all at once.
 const FEEL_EVERY := 4
@@ -70,6 +69,10 @@ var _away := Vector3.ZERO
 
 
 func _ready() -> void:
+	var numbers: Dictionary = Config.OTHER_SHIPS[contact.scene_key]
+	for number: String in numbers:
+		assert(number in self, "Nobody knows what \"%s\" is in Config.OTHER_SHIPS." % number)
+		set(number, numbers[number])
 	health = max_health
 	_feeler.collision_mask = ASTEROIDS
 	set_physics_process(multiplayer.is_server())
@@ -104,7 +107,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var heading := _avoid_asteroids(-to_ship.normalized() if hidden else _choose_heading(to_ship))
 	var pace := speed
-	if tactic == Tactic.SIEGE and to_ship.length() < 420.0 and not hidden:
+	if tactic == Tactic.SIEGE and to_ship.length() < gets_close + 40.0 and not hidden:
 		pace *= 0.35
 	_fly(heading, pace, delta)
 	if not hidden:
@@ -208,7 +211,7 @@ static func ring_of(look: int, seat: int) -> Vector3:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = look * 31 + seat
 	var axis := Vector3(dice.randfn(), dice.randfn(), dice.randfn()).normalized()
-	return axis * lerpf(RINGS.x, RINGS.y, fposmod(seat * 0.382 + dice.randf() * 0.2, 1.0))
+	return axis * maxf(lerpf(RINGS.x, RINGS.y, fposmod(seat * 0.382 + dice.randf() * 0.2, 1.0)), 1.0)
 
 
 func _choose_heading(to_ship: Vector3) -> Vector3:
@@ -216,18 +219,18 @@ func _choose_heading(to_ship: Vector3) -> Vector3:
 	var direct := to_ship / maxf(distance, 0.001)
 	match tactic:
 		Tactic.STRAFE:
-			if _attacking and distance < 75.0:
+			if _attacking and distance < gets_close:
 				_attacking = false
 				var sideways := direct.cross(Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5)).normalized()
 				_escape = (sideways * 1.4 - direct * 0.4).normalized()
-			elif not _attacking and distance > 260.0:
+			elif not _attacking and distance > comes_back_from:
 				_attacking = true
 			return direct if _attacking else _escape
 		Tactic.ORBIT:
 			var along := _orbit_axis.cross(direct).normalized()
-			return (along + direct * clampf((distance - 190.0) / 90.0, -1.0, 2.0)).normalized()
+			return (along + direct * clampf((distance - gets_close) / 90.0, -1.0, 2.0)).normalized()
 		_:
-			return direct if distance > 380.0 or distance < 1.0 else (direct + _orbit_axis.cross(direct) * 0.25).normalized()
+			return direct if distance > gets_close or distance < 1.0 else (direct + _orbit_axis.cross(direct) * 0.25).normalized()
 
 
 func _avoid_asteroids(heading: Vector3) -> Vector3:
@@ -266,7 +269,7 @@ func _shoot(delta: float, ship: PlayerShip, to_ship: Vector3) -> void:
 			_shot_timer = burst_gap if _shots_left > 0 else reload_time * randf_range(0.8, 1.2)
 	if torpedo_reload > 0.0:
 		_torpedo_timer -= delta
-		if _torpedo_timer <= 0.0 and distance < 700.0:
+		if _torpedo_timer <= 0.0 and distance < torpedo_range:
 			_torpedo_timer = torpedo_reload * randf_range(0.85, 1.15)
 			var from := global_position - global_basis.z * 14.0
 			Game.current.spawn("hostile_torpedo", Transform3D(global_basis, from))
@@ -274,8 +277,8 @@ func _shoot(delta: float, ship: PlayerShip, to_ship: Vector3) -> void:
 
 func _fire_bolt(ship: PlayerShip) -> void:
 	var muzzle := global_position - global_basis.z * 5.0
-	var point := Weapons.lead_point(muzzle, ship.global_position, ship.velocity, BOLT_SPEED)
+	var point := Weapons.lead_point(muzzle, ship.global_position, ship.velocity, bolt_speed)
 	var direction := muzzle.direction_to(point)
 	var error := deg_to_rad(spread)
 	direction = direction.rotated(global_basis.x, randfn(0.0, error)).rotated(global_basis.y, randfn(0.0, error))
-	Game.current.bolts.fire(muzzle, direction * BOLT_SPEED, Bolts.Kind.HOSTILE, bolt_damage)
+	Game.current.bolts.fire(muzzle, direction * bolt_speed, Bolts.Kind.HOSTILE, bolt_damage)

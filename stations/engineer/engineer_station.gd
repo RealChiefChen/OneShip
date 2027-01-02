@@ -37,11 +37,13 @@ func setup() -> void:
 	%WeldBar.missed.connect(_on_missed)
 	%Weld.button_down.connect(func() -> void: %WeldBar.strike())
 	for engine in 2:
+		_heat_dials[engine].danger_above = Config.ENGINE_WEARS_ABOVE
 		_vents[engine].button_down.connect(_set_vent.bind(engine, true))
 		_vents[engine].button_up.connect(_set_vent.bind(engine, false))
 	%Restart.pressed.connect(_restart_engines)
 	%Jump.pressed.connect(_jump)
-	%JumpRange.text = "10,000 km"
+	%JumpRange.text = "%s km" % IonMap.thousands(Hyperdrive.RANGE)
+	%Jump.caption = "Jump %s km ahead" % IonMap.thousands(Hyperdrive.RANGE)
 
 
 func keys() -> Array:

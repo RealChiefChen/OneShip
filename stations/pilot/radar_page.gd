@@ -31,7 +31,7 @@ func _draw_words() -> void:
 		return
 	var font := get_theme_default_font()
 	_words.draw_string(font, Vector2(12, 30), "RADAR", HORIZONTAL_ALIGNMENT_LEFT, -1, 24, INK)
-	_words.draw_string(font, Vector2(0, 30), "1 KM", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 24, INK)
+	_words.draw_string(font, Vector2(0, 30), "%s KM" % String.num(RadarMap.REACH / 1000.0, 1).trim_suffix(".0"), HORIZONTAL_ALIGNMENT_RIGHT, size.x - 12, 24, INK)
 	if not ship.sensors.has_power():
 		_words.draw_string(font, Vector2(0, size.y / 2.0 + 76.0), "NO SENSORS", HORIZONTAL_ALIGNMENT_CENTER, size.x, 28, RadarMap.HOSTILE)
 	elif _map.hostiles > 0:

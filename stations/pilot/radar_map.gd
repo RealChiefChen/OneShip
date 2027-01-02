@@ -1,12 +1,12 @@
 class_name RadarMap
 extends SpaceMap
-## The ball on the Pilot's radar: everything the sensors pick up within a kilometer, as it is around
+## The ball on the Pilot's radar: everything the sensors pick up in its range, as it is around
 ## the ship. The ship is in the middle and does not turn, and one looks at it from behind and above.
 ## Stalks show how far above or below the disc around the ship something is.
 ##
 ## The mouse steers the ship, so nobody can turn this one. RadarPage says when to draw it.
 
-const REACH := 1000.0
+const REACH := maxf(Config.RADAR_RANGE, 1.0)
 const INK := Color(0.36, 0.95, 0.55)
 const HOSTILE := Color(1.0, 0.36, 0.26)
 const UNKNOWN := Color(0.92, 0.95, 0.88)

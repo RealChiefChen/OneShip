@@ -2,7 +2,7 @@ class_name SupplyPod
 extends Node3D
 ## A drifting container. The Pilot collects it by flying close.
 
-const PICKUP_DISTANCE := 42.0
+const PICKUP_DISTANCE := Config.POD_PICKUP_DISTANCE
 const CONTENTS: Array[String] = ["torpedoes", "hull foam", "coolant"]
 
 @onready var contact: Contact = $Contact
@@ -35,13 +35,13 @@ func _contents() -> int:
 func _collect(ship: PlayerShip) -> void:
 	match _contents():
 		0:
-			ship.weapons.torpedoes = mini(Weapons.TORPEDO_MAX, ship.weapons.torpedoes + 3)
+			ship.weapons.torpedoes = mini(Weapons.TORPEDO_MAX, ship.weapons.torpedoes + Config.POD_TORPEDOES)
 		1:
 			for section in 4:
-				ship.damage_control.repair(section, 25.0)
+				ship.damage_control.repair(section, Config.POD_HULL)
 		2:
 			ship.engines.coolant = 100.0
 			for engine in 2:
-				ship.engines.heat[engine] = maxf(0.0, ship.engines.heat[engine] - 50.0)
-			ship.power.heat = maxf(0.0, ship.power.heat - 50.0)
+				ship.engines.heat[engine] = maxf(0.0, ship.engines.heat[engine] - Config.POD_COOLING)
+			ship.power.heat = maxf(0.0, ship.power.heat - Config.POD_COOLING)
 	Game.current.broadcast(Game.current, &"play_sound", ["pickup"])

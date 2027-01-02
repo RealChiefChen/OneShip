@@ -7,14 +7,14 @@
 // ion storm, and always less in the Gunner's window than for the Pilot. world/universe.gd sets
 // it for all shaders at once.
 global uniform float visibility;
+// Where the fog begins and where it ends then, in meters from the ship. These come from config.gd,
+// and world/universe.gd sets them as well.
+global uniform float fog_begins;
+global uniform float fog_ends;
 
-#define FOG_START (800.0 * visibility)   // meters from the ship: clear up to here
-#define FOG_END (2000.0 * visibility)    // nothing is visible from here on
-#define BLUR_END (1900.0 * visibility)   // as blurry as it gets
-// To see farther than this, also raise three limits that save the graphics card work:
-// Far on the cameras in the pilot, gunner and comms scenes in stations/,
-// Visibility Range > End on the mesh in world/asteroid.tscn, and how close the
-// asteroids of a cluster have to be, in GRADES in world/asteroid_cluster.gd.
+#define FOG_START (fog_begins * visibility)      // clear up to here
+#define FOG_END (fog_ends * visibility)          // nothing is visible from here on
+#define BLUR_END (fog_ends * 0.95 * visibility)  // as blurry as it gets
 
 // Both of these begin so gently that nobody can tell where that is, and so they end.
 

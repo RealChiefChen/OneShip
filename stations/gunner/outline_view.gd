@@ -15,8 +15,8 @@ const FILL := "res://assets/shaders/scanned_fill.gdshader"
 const HOSTILE := Color(1.0, 0.30, 0.22)
 const HARMLESS := Color(0.30, 0.92, 0.55)
 const HIDDEN_LAYER := 2
-## How far the Gunner can see, as a share of how far the Pilot can. Keep it below one.
-const REACH := 0.7
+## How far the Gunner can see, as a share of how far the Pilot can. See config.gd.
+const REACH := Config.GUNNER_SIGHT
 
 ## The camera whose picture is a drawing, while the local player is looking at one.
 ## Shots and explosions then look the part.

@@ -44,10 +44,9 @@ const CAMERA_SPEED := 0.04
 ## Seconds between two looks at what is in the way, and how many seconds ahead it looks.
 const LOOK_EVERY := 0.5
 const LOOK_AHEAD := 60.0
-## It does not mind a stray shot. This is how much damage it takes before its guns wake up, and how
-## many seconds after the last hit it has forgotten all about it.
-const PATIENCE := 40.0
-const FORGETS_AFTER := 40.0
+## It does not mind a stray shot. See config.gd for how much it puts up with.
+const PATIENCE := Config.TITAN_PATIENCE
+const FORGETS_AFTER := Config.TITAN_FORGETS_AFTER
 
 static var _paints := {}
 static var _flames := {}

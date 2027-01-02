@@ -14,13 +14,12 @@ extends ShipSystem
 ## Things that can be repaired: the four hull sections (numbered like
 ## PlayerShip's facings), then the two engines.
 const TARGETS: Array[String] = ["Fore hull", "Aft hull", "Port hull", "Starboard hull", "Port engine", "Starboard engine"]
-const WELD_GOOD := 4.0
-const WELD_PERFECT := 7.0
-## How much faster the torch gets with each weld, and the fastest it can be.
-const TORCH_STEP := 0.10
-const TORCH_MAX := 100.0
-## Slow repair per second on the chosen target, even without welding.
-const STEADY_REPAIR := 0.7
+## How much welds repair, how the torch gets faster, and what is repaired without it. See config.gd.
+const WELD_GOOD := Config.WELD_GOOD
+const WELD_PERFECT := Config.WELD_PERFECT
+const TORCH_STEP := Config.WELD_FASTER
+const TORCH_MAX := Config.WELD_FASTEST
+const STEADY_REPAIR := Config.WELD_STEADY
 ## The fastest the host will accept welds, in seconds.
 const WELD_INTERVAL := 0.05
 ## Anything below this counts as broken.

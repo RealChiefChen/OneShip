@@ -5,7 +5,7 @@ extends Control
 ## window can see, so swing it onto a dot to find that ship. A line up or down
 ## from a dot shows that it is above or below us.
 
-const REACH := 1000.0
+const REACH := maxf(Config.TRACKER_RANGE, 1.0)
 const GRID := Color(1.0, 0.55, 0.47)
 
 ## The window's field of view in degrees. Set by the station.
@@ -34,7 +34,7 @@ func _draw_grid(layer: Layer) -> void:
 	ink.shape(PackedVector2Array([middle + Vector2(0, -9), middle + Vector2(6, 7), middle + Vector2(-6, 7)]), Color(0.92, 0.97, 1.0))
 	ink.put_on(layer)
 	layer.draw_string(font, middle + Vector2(5, 13 - radius), "Ahead", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(GRID, 0.8))
-	layer.draw_string(font, Vector2(4, size.y - 5), "Edge: 1 km", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Console.FAINT)
+	layer.draw_string(font, Vector2(4, size.y - 5), "Edge: %s km" % String.num(REACH / 1000.0, 1).trim_suffix(".0"), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Console.FAINT)
 	layer.draw_string(font, Vector2(0, size.y - 5), "Scanned only", HORIZONTAL_ALIGNMENT_RIGHT, size.x - 4, 12, Console.FAINT)
 
 

@@ -10,21 +10,17 @@ extends ShipSystem
 ## their echo comes back from much farther away than that of anything else. Comms can then
 ## mark all of them for the Pilot or the Gunner, as many contacts at once as they like.
 
-const BASE_RANGE := 500.0
-## Added at 100% power.
-const POWERED_RANGE := 1700.0
-## Something huge can be this many times as far away.
-const HUGE_RANGE := 4.0
-## How many places Comms can point out to the Pilot at a time.
-const MOST_PINGS := 5
-## A ping goes away by itself once the ship is this close to it, in meters, or after so many
-## seconds.
-const PING_REACHED := 60.0
-const PING_TIME := 300.0
-## Seconds for a scan with perfect tuning at 100% power. An ion storm makes it longer.
-const SCAN_TIME := 4.0
-## How far off the dial can be and still pick up something. The dial is 0 to 1.
-const TOLERANCE := 0.16
+## How far they reach, how long a scan takes, and how many pings there can be. config.gd explains all of these.
+const BASE_RANGE := Config.SENSOR_RANGE
+const POWERED_RANGE := Config.SENSOR_RANGE_POWERED
+const HUGE_RANGE := Config.SENSOR_RANGE_HUGE
+const SCAN_TIME := maxf(Config.SCAN_TIME, 0.001)
+const TOLERANCE := maxf(Config.SCAN_TOLERANCE, 0.001)
+const MOST_PINGS := maxi(Config.PINGS_AT_ONCE, 1)
+const PING_REACHED := Config.PING_REACHED
+const PING_TIME := Config.PING_TIME
+## How far they reach with all the power that there can be.
+const FARTHEST := BASE_RANGE + POWERED_RANGE * (1.0 + (PowerGrid.MAX_PIPS - PowerGrid.SAFE_PIPS) * PowerGrid.EXTRA_PER_PIP)
 
 ## Id of the contact being scanned, or 0.
 var scan_target := 0
@@ -233,7 +229,7 @@ func simulate(delta: float) -> void:
 	var contact := Game.current.contact(scan_target)
 	if contact == null or Net.holder_of(Roles.COMMS) == 0:
 		return
-	signal_position = clampf(contact.frequency + 0.09 * sin(_time * 0.6 + contact.id), 0.0, 1.0)
+	signal_position = clampf(contact.frequency + Config.SCAN_DRIFT * sin(_time * Config.SCAN_DRIFT_SPEED + contact.id), 0.0, 1.0)
 	if is_identified(contact) or not can_detect(contact):
 		return
 	var gained := match_quality(tuning) * ship.power.level(Roles.COMMS) * delta / scan_time()

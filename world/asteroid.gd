@@ -20,13 +20,11 @@ const BUMP := 1.46
 ## an asteroid turns, so it has to be certain which step that is.
 const STEPS := 64.0
 
-## How much damage a small rock takes for every meter of its radius. From the second number on, in meters, it is
-## more, and the last one says how much more. A bolt of the Gunner does 9.
-const TOUGHNESS := 6.0
-const TOUGHER_FROM := 22.0
-const TOUGHER := 0.45
-## A torpedo that hits a rock does this many times as much damage as to a ship.
-const BLASTING := 3.0
+## How much damage rocks take, and how much more of it a torpedo does. See config.gd.
+const TOUGHNESS := Config.ASTEROID_TOUGHNESS
+const TOUGHER_FROM := maxf(Config.ASTEROID_TOUGHER_FROM, 1.0)
+const TOUGHER := Config.ASTEROID_TOUGHER
+const BLASTING := Config.ASTEROID_TORPEDO_DAMAGE
 ## Small ones count as balls. On those that are larger than this, in meters, one can tell the
 ## difference, so ships and shots run into exactly what can be seen. The shader has the same
 ## number, because it does not turn these: they have to be where the shape is.

@@ -464,6 +464,14 @@ bar_beat={
 "type": "float",
 "value": 0.0
 }
+fog_begins={
+"type": "float",
+"value": 800.0
+}
+fog_ends={
+"type": "float",
+"value": 2000.0
+}
 visibility={
 "type": "float",
 "value": 1.0

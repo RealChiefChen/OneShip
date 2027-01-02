@@ -38,58 +38,52 @@ const STORM_SHARE := 0.85
 ## can see then, as a share of what is normal.
 const DOCKED_VISIBILITY := 0.6
 
-## Clusters of asteroids are four to five kilometers across. Every cube of so many kilometers can have
-## one, and this is the chance that it does: in the emptiest and in the busiest parts of space. What is
-## in one is up to AsteroidCluster.
-const CLUSTER_FIELD := 7
-const CLUSTER_CHANCE := Vector2(0.3, 0.85)
+## What there is in space, how much of it and where. config.gd explains all of these.
+const LOOSE_ROCKS := Config.ASTEROIDS_LOOSE
+const CLUSTER_FIELD := Config.CLUSTER_FIELD
+const CLUSTER_CHANCE := Config.CLUSTER_CHANCE
+const REGION := Config.REGION_SIZE
+const STATION_CHANCE := maxf(Config.STATION_CHANCE, 0.001)  # the ship starts in front of one
+const NEST_CHANCE := Config.NEST_CHANCE
+const TITAN_CHANCE := Config.TITAN_CHANCE
+const KRAKEN_CHANCE := Config.KRAKEN_CHANCE
+const SWARM_SIZE := Config.NEST_DRONES
+const TITAN_PASSES_AT := Config.TITAN_PASSES_AT
+const TITAN_STILL_HAS := Config.TITAN_STILL_HAS
+const KRAKEN_LIVES_AT := Config.KRAKEN_LIVES_AT
+const KRAKEN_CIRCLE := Config.KRAKEN_CIRCLE
+const PODS := Config.PODS
+const POD_FIELD := Config.POD_FIELD
+const BEACON_RANGE := Config.BEACON_RANGE
+const START_DISTANCE := Config.START_DISTANCE
+
 ## A cluster keeps this far away from the edge of its cube, in meters. Two of them can never meet,
 ## and no loose rock from next door reaches into one.
-const CLUSTER_MARGIN := 100.0
-## The most loose rocks in a cubic kilometer: in the emptiest and the busiest parts.
-const LOOSE_ROCKS := Vector2i(1, 2)
-
-## The world is divided into regions, cubes of this many kilometers. Each one has a
-## jump gate, and most have a space station. Some also have a drone nest, a titan or a kraken. The
-## region where the crew starts has all of them.
-const REGION := 10
-const STATION_CHANCE := 0.7
-const NEST_CHANCE := 0.4
-const TITAN_CHANCE := 0.25
-const KRAKEN_CHANCE := 0.2
+const CLUSTER_MARGIN := maxf(100.0, Config.ASTEROID_RADIUS.y * Asteroid.BUMP)
 ## A nest keeps this far away from the gate and the station of its region, and from the edge of it, in
-## meters. Gates and stations stay 500 m away from the edge, so those next door are far away as well.
+## meters. Gates and stations stay away from the edge as well, so those next door are far away.
 const NEST_ROOM := 1900.0
 const NEST_MARGIN := 1500.0
 ## The first one that the crew can meet is no farther away from the station than this.
 const NEST_NEAR_START := 4500.0
-## How many drones a nest has.
-const SWARM_SIZE := Vector2i(2, 10)
-## A titan starts close to a gate or a station and is going to pass it at this distance, or has just done
-## so: how far it still is until then, in meters. See Encounters for how much room it needs.
-const TITAN_PASSES_AT := Vector2(1000.0, 2500.0)
-const TITAN_STILL_HAS := Vector2(-1000.0, 3000.0)
-## It can break asteroids, but a cluster in front of it should be at least this many meters away, if possible.
+## A titan can break asteroids, but a cluster in front of it should be at least this many meters away, if possible.
 const TITAN_OPEN_WAY := 9000.0
-## A kraken circles around its home. That is this far away from a gate or a station, and the circle has
-## a radius between the other two numbers. It stays out of the way of everything else, if it can.
-const KRAKEN_LIVES_AT := Vector2(2800.0, 5200.0)
-const KRAKEN_CIRCLE := Vector2(1000.0, 1600.0)
+## A kraken stays this far out of the way of everything else, if it can.
 const KRAKEN_ROOM := 1000.0
-## Supply pods: this many in every cube of so many kilometers.
-const PODS := 4
-const POD_FIELD := 4
 
-## How far the Pilot can see at best, in meters. The same as FOG_END in fog.gdshaderinc.
-const FOG_END := 2000.0
+## How far the Pilot can see at best, in meters. The shaders get to know that as well, see fog.gdshaderinc.
+const FOG_END := Config.FOG_ENDS
 ## Nothing that is farther away than this can be seen through the fog, not even the far end
 ## of a space station, which is 500 m long. So nobody has to move it.
-const SIGHT := 2550.0
+const SIGHT := FOG_END + 550.0
+## And nobody can see or hear anything that is farther away than this, apart from beacons and giants. So whatever
+## comes and goes does that behind it.
+const NOTICED_WITHIN := maxf(SIGHT, Sensors.FARTHEST)
 ## Asteroids are built when they are this close to the ship, in meters, and taken
 ## down again when they are this far. For a cluster, its edge counts. The fog hides everything
-## from 2000 m on.
-const BUILD_WITHIN := 2100.0
-const DROP_BEYOND := 2700.0
+## before that.
+const BUILD_WITHIN := FOG_END + 100.0
+const DROP_BEYOND := FOG_END + 700.0
 ## How long building may take in each frame, in microseconds. In a cluster there is a lot more to do.
 const BUILD_TIME := 1500
 const CLUSTER_TIME := 2500
@@ -103,17 +97,12 @@ const ROOM_TO_ARRIVE := 160.0
 const LOSES_PIECES_FROM := 15.0
 ## Something huge breaks no more than this many asteroids at once. The rest has to wait for a moment.
 const MOST_CRUSHED := 24
-## How close the beacons of gates and stations have to be to be picked up. The
-## closest ones always are.
-const BEACON_RANGE := 8000.0
-## Pods are there when they are this close. That is as far as the sensors ever reach.
-const POD_RANGE := 3100.0
+## Pods are there when they are this close.
+const POD_RANGE := NOTICED_WITHIN + 50.0
 ## How far the ship gets from the middle of the scene before everything is moved back,
 ## and by which steps.
 const LEASH := 250.0
 const STEP := 50.0
-## The ship starts this far in front of a space station.
-const START_DISTANCE := 650.0
 ## Nothing is in the way of a ship for this many meters in front of a space station.
 const LANE := 1300.0
 
@@ -192,6 +181,8 @@ class Block:
 
 
 func _ready() -> void:
+	RenderingServer.global_shader_parameter_set(&"fog_begins", minf(Config.FOG_BEGINS, FOG_END * 0.95))
+	RenderingServer.global_shader_parameter_set(&"fog_ends", FOG_END)
 	Settings.changed.connect(_follow_settings)
 	_follow_settings()
 
@@ -338,7 +329,8 @@ func station_in(region: Vector3i) -> Site:
 	var station := Site.new()
 	station.key = "station %s" % region
 	station.scene = "space_station"
-	station.place = Place.new(region * REGION, Vector3(dice.randf_range(6000, 9000), dice.randf_range(500, 9500), dice.randf_range(500, 9500)))
+	var wide := REGION * Place.KILOMETER
+	station.place = Place.new(region * REGION, Vector3(dice.randf_range(0.6 * wide, 0.9 * wide), dice.randf_range(0.05 * wide, 0.95 * wide), dice.randf_range(0.05 * wide, 0.95 * wide)))
 	station.facing = Basis(Vector3.UP, dice.randf() * TAU)
 	station.extra = {"look": dice.randi()}
 	return station
@@ -349,13 +341,14 @@ func gate_in(region: Vector3i) -> Site:
 	var gate := Site.new()
 	gate.key = "gate %s" % region
 	gate.scene = "jump_gate"
-	gate.place = Place.new(region * REGION, Vector3(dice.randf_range(500, 4000), dice.randf_range(500, 9500), dice.randf_range(500, 9500)))
+	var wide := REGION * Place.KILOMETER
+	gate.place = Place.new(region * REGION, Vector3(dice.randf_range(0.05 * wide, 0.4 * wide), dice.randf_range(0.05 * wide, 0.95 * wide), dice.randf_range(0.05 * wide, 0.95 * wide)))
 	gate.facing = Basis(Vector3.UP, dice.randf() * TAU)
 	gate.extra = {"region": region, "name": "%s-%d" % ["ABCDEFGHJKLMNPRSTUVWXYZ"[dice.randi() % 23], dice.randi_range(10, 99)]}
 	return gate
 
 
-## The gate at the other end of the one in this region, between 320 and 3900 km away.
+## The gate at the other end of the one in this region, between 32 and 390 regions away.
 ## It leads back to the first.
 func gate_beyond(region: Vector3i) -> Site:
 	# Two regions belong together if they only differ in these bits. Both then throw
@@ -443,7 +436,7 @@ func _kraken_in(region: Vector3i) -> Site:
 		var way := Vector3(dice.randfn(), dice.randfn() * 0.6, dice.randfn()).normalized()
 		var home := landmark.place.moved(way * dice.randf_range(KRAKEN_LIVES_AT.x, KRAKEN_LIVES_AT.y))
 		var axis := Vector3.UP.rotated(Vector3.FORWARD, dice.randf_range(-0.6, 0.6)).rotated(Vector3.RIGHT, dice.randf_range(-0.6, 0.6))
-		var ring := axis * dice.randf_range(KRAKEN_CIRCLE.x, KRAKEN_CIRCLE.y)
+		var ring := axis * maxf(dice.randf_range(KRAKEN_CIRCLE.x, KRAKEN_CIRCLE.y), 1.0)
 		var from := axis.cross(Vector3.FORWARD.rotated(Vector3.UP, dice.randf() * TAU)).normalized()
 		var room := ring.length() + KRAKEN_ROOM
 		if not _sites_around(home, ceili(room / Place.KILOMETER)).all(func(site: Site) -> bool: return home.to(site.place).length() > room):
@@ -552,7 +545,7 @@ func _update_sites() -> void:
 	var here := place_of(Game.current.ship.global_position)
 	var wanted := {}
 	var closest := {}
-	for site: Site in _sites_around(here, REGION):
+	for site: Site in _sites_around(here, maxi(REGION, ceili(BEACON_RANGE / Place.KILOMETER))):
 		var away := here.to(site.place).length()
 		if _taken.has(site.key):
 			continue  # a nest that has been destroyed
@@ -627,7 +620,7 @@ func rocks_in(cell: Vector3i) -> Array:
 	var rocks := []
 	for i in dice.randi_range(0, roundi(lerpf(LOOSE_ROCKS.x, LOOSE_ROCKS.y, _crowd_in(cell)))):
 		var at := Vector3(dice.randf(), dice.randf(), dice.randf()) * Place.KILOMETER
-		rocks.append([i, at, pow(dice.randf(), 1.6) * 60.0 + 8.0, dice.randi()])
+		rocks.append([i, at, pow(dice.randf(), 1.6) * (Config.ASTEROID_RADIUS.y - Config.ASTEROID_RADIUS.x) + Config.ASTEROID_RADIUS.x, dice.randi()])
 	if rocks.is_empty():
 		return rocks
 	var cluster := cluster_in(_divide(cell, CLUSTER_FIELD))
@@ -730,8 +723,8 @@ func start_at_cluster() -> Array:
 func _has_room(place: Place, room: float) -> bool:
 	if not _is_clear_of_sites(place, room) or not _clusters_around(place, room).is_empty():
 		return false
-	var low := place.moved(-Vector3.ONE * (room + 100.0)).cell
-	var high := place.moved(Vector3.ONE * (room + 100.0)).cell
+	var low := place.moved(-Vector3.ONE * (room + CLUSTER_MARGIN)).cell
+	var high := place.moved(Vector3.ONE * (room + CLUSTER_MARGIN)).cell
 	for x in range(low.x, high.x + 1):
 		for y in range(low.y, high.y + 1):
 			for z in range(low.z, high.z + 1):

@@ -5,15 +5,14 @@ extends ShipSystem
 ## It only fires straight ahead, so the pilot aims it by flying. It is weak and
 ## slow next to the turrets, but it never overheats.
 
-const FIRE_INTERVAL := 0.28
-const BOLT_SPEED := 460.0
-const BOLT_DAMAGE := 3.0
-## Shots this close to a scanned target's lead marker are corrected to hit.
-const ASSIST_DEGREES := 2.0
+## What it can do. config.gd explains all of these.
+const FIRE_INTERVAL := Config.MINIGUN_INTERVAL
+const BOLT_SPEED := Config.MINIGUN_SHOT_SPEED
+const BOLT_DAMAGE := Config.MINIGUN_DAMAGE
+const ASSIST_DEGREES := Config.MINIGUN_ASSIST
+const RANGE := Config.MINIGUN_RANGE
 ## Radius of the smallest thing worth shooting at, in meters.
 const SMALLEST_TARGET := 3.0
-## How far away the lead marker shows up.
-const RANGE := 600.0
 const MUZZLE := Vector3(-1.7, 1.75, -13.0)
 ## Shots cross the middle of the pilot's view this far out.
 const CROSSING := 300.0

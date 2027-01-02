@@ -20,14 +20,14 @@ enum Task {
 ## The types of ships that the first kind can be about: the key in Game.ENTITY_SCENES, what several of them
 ## are called, the fewest and the most that it can be, and something about them.
 const SHIPS: Array[Array] = [
-	["drone", "drones", Vector2i(3, 6), "Small, fast and fragile. They like company."],
-	["raider", "raiders", Vector2i(2, 4), "They circle around you and shoot from the side."],
-	["gunship", "gunships", Vector2i(2, 3), "Slow and armored. Watch out for their torpedoes."],
+	["drone", "drones", Config.JOB_DRONES, "Small, fast and fragile. They like company."],
+	["raider", "raiders", Config.JOB_RAIDERS, "They circle around you and shoot from the side."],
+	["gunship", "gunships", Config.JOB_GUNSHIPS, "Slow and armored. Watch out for their torpedoes."],
 ]
 ## The fewest and the most that it can be for the others. Kilometers come in steps of STEP.
-const PODS := Vector2i(2, 5)
-const OBJECTS := Vector2i(4, 9)
-const KILOMETERS := Vector2i(10, 40)
+const PODS := Config.JOB_PODS
+const OBJECTS := Config.JOB_SCANS
+const KILOMETERS := Config.JOB_KILOMETERS
 const STEP := 5
 ## The job of our ship has this color wherever it is shown.
 const COLOR := Color(1.0, 0.78, 0.36)

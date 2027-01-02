@@ -16,26 +16,22 @@ const MAX_PIPS := 8
 const SAFE_PIPS := 6
 ## What each pip above that adds.
 const EXTRA_PER_PIP := 0.25
-## Pips the reactor makes at 100% output.
-const SUPPLY_AT_FULL := 21.0
-## Pips from the batteries while the reactor is down.
-const SUPPLY_BACKUP := 9
-## How well a role works while its breaker is tripped.
-const EMERGENCY_LEVEL := 0.15
-const OUTPUT_MIN := 50
-const OUTPUT_MAX := 150
-const OUTPUT_STEP := 10
-const STRAIN_PER_PIP := 6.0
-const STRAIN_RECOVERY := 10.0
-## Heat the reactor loses per second by itself, and more for each of Power's pips.
-## Three pips are enough at 100% output.
-const COOLING := 1.5
-const COOLING_PER_PIP := 1.5
-## The reactor can be restarted once it has cooled to this.
-const RESTART_BELOW := 50.0
+## What the reactor makes, how hot it gets, and how much the breakers put up with. config.gd explains all
+## of these.
+const SUPPLY_AT_FULL := Config.POWER_SUPPLY
+const SUPPLY_BACKUP := Config.POWER_BACKUP
+const EMERGENCY_LEVEL := Config.POWER_EMERGENCY
+const OUTPUT_MIN := Config.POWER_OUTPUT_MIN
+const OUTPUT_MAX := Config.POWER_OUTPUT_MAX
+const OUTPUT_STEP := Config.POWER_OUTPUT_STEP
+const STRAIN_PER_PIP := Config.POWER_STRAIN
+const STRAIN_RECOVERY := Config.POWER_STRAIN_RECOVERY
+const COOLING := Config.POWER_COOLING
+const COOLING_PER_PIP := Config.POWER_COOLING_PER_BAR
+const RESTART_BELOW := Config.POWER_RESTART_BELOW
 
 ## Pips given to each role, in the order of Roles.
-var pips := PackedInt32Array([5, 5, 4, 4, 3])
+var pips := PackedInt32Array(Config.POWER_AT_START)
 ## Reactor output in percent.
 var output := 100
 ## Reactor heat, 0 to 100.
@@ -103,8 +99,8 @@ func coverage() -> float:
 ## Heat gained (or lost, if negative) per second.
 func heat_rate() -> float:
 	if scrammed:
-		return -8.0
-	var heating := 6.0 * pow(output / 100.0, 2.0)
+		return -Config.POWER_COOLING_DOWN
+	var heating := Config.POWER_HEATING * pow(output / 100.0, 2.0)
 	var cooling := COOLING + COOLING_PER_PIP * pips[Roles.POWER]
 	return heating - cooling
 
@@ -181,7 +177,7 @@ func simulate(delta: float) -> void:
 	heat = clampf(heat + heat_rate() * delta, 0.0, 100.0)
 	if heat >= 100.0 and not scrammed:
 		scrammed = true
-		restart_code = _new_code(6)
+		restart_code = _new_code(Config.POWER_CODE_REACTOR)
 		Game.current.broadcast(Game.current, &"play_sound", ["breaker"])
 		changed()
 	for role in Roles.COUNT:
@@ -199,14 +195,14 @@ func simulate(delta: float) -> void:
 func trip(role: int) -> void:
 	if is_tripped(role):
 		return
-	codes[role] = _new_code(4)
+	codes[role] = _new_code(Config.POWER_CODE)
 	Game.current.broadcast(Game.current, &"play_sound", ["breaker"])
 	changed()
 
 
 ## Host only: damage to the hull can knock out a breaker.
 func surge(damage: float) -> void:
-	if randf() < damage * 0.012:
+	if randf() < damage * Config.POWER_SURGE:
 		trip(randi_range(Roles.PILOT, Roles.COMMS))
 
 

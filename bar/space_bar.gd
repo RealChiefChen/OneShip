@@ -25,9 +25,9 @@ const SIPS := 32
 ## Letters per second of somebody who talks, and seconds that the last words stay.
 const TALKS := 34.0
 const WORDS_STAY := 5.0
-const SIPS_PER_DRINK := 4
-## Seconds that the effect of one sip needs to wear off.
-const WEARS_OFF := 26.0
+## How many sips there are in a drink, and how long it takes until the effect of one has worn off. See config.gd.
+const SIPS_PER_DRINK := Config.BAR_SIPS
+const WEARS_OFF := maxf(Config.BAR_WEARS_OFF, 0.001)
 
 const DRINKS: Array[Dictionary] = [
 	{"name": "Nebula Fizz", "thing": "Glass", "tint": "c86aff", "taste": "It tastes like purple...?", "effect": &"colors"},

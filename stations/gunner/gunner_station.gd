@@ -14,9 +14,10 @@ extends Station
 ## turns, the guns turn along and the world moves past the window, not the ship. Whoever sits
 ## down here goes on where the last Gunner was aiming.
 
-const WIDE_FOV := 40.0
-const ZOOM_FOV := 14.0
-const AIM_SPEED := 0.0021
+## How much there is to see in the window, and how the turret follows the mouse. See config.gd.
+const WIDE_FOV := Config.GUNNER_VIEW
+const ZOOM_FOV := Config.GUNNER_VIEW_ZOOMED
+const AIM_SPEED := Config.GUNNER_AIM_SPEED
 const SHIELD_ACTIONS: Array[StringName] = [&"shield_fore", &"shield_aft", &"shield_port", &"shield_starboard"]
 
 ## False while the cursor is free to work the buttons.
@@ -33,6 +34,8 @@ var _fire_key_held := false
 
 
 func setup() -> void:
+	camera.fov = WIDE_FOV
+	camera.far = Universe.FOG_END * OutlineView.REACH + 100.0
 	_turret = ship.weapons.turret
 	_look_along(ship.weapons.aim)
 	for facing in 4:
@@ -170,8 +173,8 @@ func read_instruments() -> void:
 	var weapons := ship.weapons
 	for facing in 4:
 		var button := _shield_buttons[facing]
-		button.level = shields.charge[facing] / 160.0
-		button.level_color = Console.reading_color(shields.charge[facing], ShipDiagram.SHIELD, 1000.0, 20.0)
+		button.level = shields.charge[facing] / (Shields.CAPACITY * 0.4)
+		button.level_color = Console.reading_color(shields.charge[facing], ShipDiagram.SHIELD, INF, Shields.CAPACITY * 0.05)
 		button.reading = str(roundi(shields.charge[facing]))
 	%Raised.on = shields.raised
 	%Lowered.on = not shields.raised

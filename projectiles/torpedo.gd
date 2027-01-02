@@ -7,23 +7,23 @@ extends CharacterBody3D
 ## every ship that is close when they go off.
 
 @export var hostile := false
-@export var speed := 130.0
-@export var turn_rate := 1.6
-@export var damage := 24.0
-@export var lifetime := 14.0
+
+## What it can do, see config.gd.
+var speed := 0.0
+var turn_rate := 0.0
+var damage := 0.0
+var lifetime := 0.0
 
 const SHIP := 1
 const HOSTILES := 2
 const ASTEROIDS := 4
 const LIMBS := 8  # the arms of the kraken
-## Ours go off when they get this close to their target.
-const FUSE := 9.0
-## Ships within this distance of one of our torpedoes going off are hurt too,
-## less the farther away they are.
-const BLAST_RADIUS := 28.0
-## How far, and how far off to the side, ours can find a target by themselves.
-const SEEKER_RANGE := 500.0
-const SEEKER_DEGREES := 32.0
+## Ours go off when they get close to their target, hurt whoever else is near, and can find a target by themselves. See
+## config.gd for how close, how near and how far away.
+const FUSE := Config.TORPEDO_FUSE
+const BLAST_RADIUS := Config.TORPEDO_BLAST_RADIUS
+const SEEKER_RANGE := Config.TORPEDO_SEEKER_RANGE
+const SEEKER_DEGREES := Config.TORPEDO_SEEKER_DEGREES
 ## How far ahead ours look for asteroids.
 const FEELER_LENGTH := 110.0
 
@@ -35,6 +35,10 @@ var _feeler := PhysicsRayQueryParameters3D.new()
 
 
 func _ready() -> void:
+	speed = Config.HOSTILE_TORPEDO_SPEED if hostile else Config.TORPEDO_SPEED
+	turn_rate = Config.HOSTILE_TORPEDO_TURN_RATE if hostile else Config.TORPEDO_TURN_RATE
+	damage = Config.HOSTILE_TORPEDO_DAMAGE if hostile else Config.TORPEDO_DAMAGE
+	lifetime = Config.HOSTILE_TORPEDO_LIFETIME if hostile else Config.TORPEDO_LIFETIME
 	set_physics_process(multiplayer.is_server())
 	velocity = -global_basis.z * speed * 0.5
 	_path.collision_mask = (SHIP if hostile else HOSTILES | LIMBS) | ASTEROIDS

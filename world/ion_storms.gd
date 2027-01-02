@@ -1,53 +1,44 @@
 class_name IonStorms
 extends SyncedNode
-## Ion storms. Each of them is a cloud that is 200 km wide and drifts through space. Its surface is full of bumps, and
-## waves roll over them. Whoever is inside cannot see farther than 300 m, and scans take twice as long.
+## Ion storms. Each of them is a huge cloud that drifts through space. Its surface is full of bumps, and waves roll over
+## them. Whoever is inside cannot see far, and scans take longer.
 ##
 ## The fog and the map follow every wave. Whatever the crew can read goes by the calm surface below them, or it would
 ## jump back and forth at the edge.
 ##
 ## Once in a while, one comes up somewhere around the ship and drifts past it, or right over it. A few minutes later
-## it is gone. The space around a storm is ionized as well, and twice as much with every 5 km that it gets closer. So
-## Comms can see one coming, see stations/comms/ion_map.gd.
+## it is gone. The space around a storm is ionized as well, and more and more so the closer it gets. So Comms can see one
+## coming, see stations/comms/ion_map.gd.
 ##
 ## The host decides when and where a storm comes up. All that the others have to know is where that was, how it drifts
 ## and what makes its shape, because the rest follows from the clock and from where the ship is. What a storm looks
 ## like from inside is up to Universe, which takes care of the fog, and to StormParticles.
 
-## How far it is from the middle of a storm to its edge, in kilometers. That is the average: with all the bumps and
-## waves it is never farther than HIGHEST times as much, and never closer than LOWEST times.
-const RADIUS := 100.0
+## How large and how fast storms are, when they come up, and what they do. config.gd explains all of these.
+const RADIUS := Config.STORM_RADIUS
+const SPEED := Config.STORM_SPEED
+const FIRST := Config.STORM_FIRST
+const PAUSE := Config.STORM_PAUSE
+const MOST := mini(Config.STORMS_AT_ONCE, 2)  # more than that do not fit into ions.gdshaderinc
+const COMES_UP_AT := Config.STORM_COMES_UP_AT
+const PASSES_AT := Config.STORM_PASSES_AT
+const VISIBILITY := Config.STORM_VISIBILITY
+const WALL := Config.STORM_WALL
+const CLOSE_IN := Config.STORM_CLOSES_IN
+const SCAN_SLOWDOWN := Config.STORM_SCAN_SLOWDOWN
+const DOUBLES_EVERY := maxf(Config.STORM_DOUBLES_EVERY, 0.001)
+## RADIUS is the average: with all the bumps and waves the edge is never farther away from the middle than HIGHEST times
+## as much, and never closer than LOWEST times.
 const HIGHEST := 1.31
 const LOWEST := 0.72
 ## The waves on the surface are not higher than this, as a share of RADIUS. What they do to the space around a storm
 ## is half as much with every so many kilometers.
 const WAVES := 0.066
 const CALMS_EVERY := 4.0
-## How fast storms drift, in kilometers per second.
-const SPEED := Vector2(0.3, 0.6)
-## When a storm comes up, its edge is about this many kilometers away from the ship.
-const COMES_UP_AT := Vector2(30.0, 60.0)
-## Its middle passes the ship at up to this distance in kilometers. If that is less than the radius, the ship gets
-## into the storm.
-const PASSES_AT := 70.0
-## It is forgotten when it drifts away and its edge is about this many kilometers behind. Farther away than GONE it
+## A storm is forgotten when it drifts away and its edge is about this many kilometers behind. Farther away than GONE it
 ## always is, because then the ship has jumped.
 const LEFT_BEHIND := 80.0
-const GONE := 400.0
-## Space is ionized twice as much for every so many kilometers that the edge of a storm is closer.
-const DOUBLES_EVERY := 5.0
-## How far the Pilot can see inside, as a share of what is normal: 300 m instead of 2 km.
-const VISIBILITY := 0.15
-## Every scan takes this many times as long inside.
-const SCAN_SLOWDOWN := 2.0
-## Seconds until the first storm comes up, and from one to the next.
-const FIRST := Vector2(300.0, 900.0)
-const PAUSE := Vector2(900.0, 1800.0)
-const MOST := 2
-## The fog gets thicker from the edge of a storm up to this many kilometers inside, and it takes at least so many
-## seconds until it has closed in on the ship, or lifted again.
-const WALL := 1.2
-const CLOSE_IN := 6.0
+const GONE := RADIUS + maxf(300.0, COMES_UP_AT.y + LEFT_BEHIND)
 const TINT := Color(0.74, 0.68, 1.0)
 
 ## Where the middle of every storm was when it came up: which cubic kilometer that is, three

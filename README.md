@@ -295,36 +295,43 @@ ship keeps flying while the menu is open.
 
 ## Change things
 
-Most numbers are constants at the top of the script they belong to.
+**All numbers that decide how the game plays are in one file: `config.gd`.** How large an ion storm is, how fast
+titans fly, where the fog ends, how long the hyperdrive charges, how many drones a nest has, what every other ship can
+do, and more than 200 others. They are sorted by topic, and each of them says what it is. Change one, save it, and
+start the game again. What depends on it follows by itself: if the fog ends farther away, asteroids are built farther
+away as well.
+
+Everybody in a crew needs the same values. Whoever has others cannot join, and is told why.
+
+For how things work and what they look like, look here:
 
 | To change | Look in |
 |---|---|
-| Acceleration, handling, crash damage | `ship/systems/helm.gd` |
-| The Pilot's mini gun | `ship/systems/minigun.gd` |
+| How the ship flies | `ship/systems/helm.gd` |
+| How the Pilot's mini gun works | `ship/systems/minigun.gd` |
 | How power, heat and breakers work | `ship/systems/power_grid.gd` |
-| Turrets, torpedo lock, shields | `ship/systems/weapons.gd`, `shields.gd` |
-| Torpedo speed, damage and blast | `projectiles/torpedo.gd` and `torpedo.tscn` |
-| Hull, welding, engines | `ship/systems/damage_control.gd`, `engines.gd` |
-| How far the hyperdrive jumps and how long it charges | `ship/systems/hyperdrive.gd` |
-| Scanning, pings, and how far away Comms hears something huge | `ship/systems/sensors.gd` |
+| How the turrets, the torpedo lock and the shields work | `ship/systems/weapons.gd`, `shields.gd` |
+| How torpedoes find their target | `projectiles/torpedo.gd` |
+| How welding, the engines and the hyperdrive work | `ship/systems/damage_control.gd`, `engines.gd`, `hyperdrive.gd` |
+| How scans and pings work | `ship/systems/sensors.gd` |
 | What all maps have in common: how they turn, lines, and small models of what is there | `ui/space_map/` |
 | What goes on the world map, and how it is drawn | `game/chart.gd`, `stations/comms/world_map.gd` |
 | The ion map | `stations/comms/ion_map.gd`, and `map_ions.gdshader`, `map_haze.gdshader` and `map_storm.gdshader` in `assets/shaders/` |
-| Jump gate charge time, and what happens when the ship docks or jumps | `game/mission.gd` |
-| Who comes by, how often and how close, and what the ship remembers about titans and krakens | `game/encounters.gd` |
+| What happens when the ship docks or jumps | `game/mission.gd` |
+| How others come by, and what the ship remembers about titans and krakens | `game/encounters.gd` |
 | When other ships get angry, how they fight and when they give up | `enemies/enemy.gd` |
-| How many asteroids, stations, gates, pods, titans, krakens and drone nests there are, and fog colors | `world/universe.gd` |
-| How strong a drone nest is, how many drones it has, and how soon it builds new ones | `world/drone_nest.gd`, and `SWARM_SIZE` in `world/universe.gd` |
-| How large a cluster of asteroids is, how densely it is packed and with what | `GRADES` and the rest of `world/asteroid_cluster.gd` |
-| How much it takes to break an asteroid, and the pieces that fly off | `world/asteroid.gd`, `effects/rubble.gd` |
-| How often ion storms come up, how large and how fast they are, how far they ionize space and what they do | `world/ion_storms.gd` |
+| Where asteroids, stations, gates, pods, titans, krakens and drone nests are, and fog colors | `world/universe.gd` |
+| How a drone nest looks after its drones | `world/drone_nest.gd` |
+| How a cluster of asteroids is built | `world/asteroid_cluster.gd` |
+| The pieces that fly off an asteroid | `effects/rubble.gd` |
+| How ion storms come up, drift and ionize space | `world/ion_storms.gd` |
 | The bumps and the waves of a storm | `bumps()` and `waves()` in the same file, and exactly the same in `assets/shaders/storm_shape.gdshaderinc`. How that looks on the maps is up to `map_storm.gdshader` |
 | The charged particles and the lightning in a storm, and their colors | `world/storm_particles.gd`, `storm_motes.gdshader` and `storm_arcs.gdshader` in `assets/shaders/` |
 | What stations are called and painted like | `world/space_station.gd` |
-| How docking works, how long it takes and how the doors move, for stations and titans | `world/bay.gd` |
-| What titans are called and painted like, how much they put up with, and their guns | `world/titan.gd`, `titan_guns.gd` |
-| How strong, fast and hungry the kraken is, and how it moves its beak and its arms | `enemies/kraken.gd`, `kraken_arms.gd` |
-| The jobs on the board, their numbers and what they say | `game/job.gd` |
+| How docking works and how the doors move, for stations and titans | `world/bay.gd` |
+| What titans are called and painted like, and how their guns aim | `world/titan.gd`, `titan_guns.gd` |
+| What the kraken does, and how it moves its beak and its arms | `enemies/kraken.gd`, `kraken_arms.gd` |
+| The jobs on the board and what they say | `game/job.gd` |
 | What counts for a job, and what happens when it is done | `count()` in `game/mission.gd` |
 | Who may go to the bar, and what the others get to know about it | `game/shore_leave.gd` |
 | The bar: its guests, drinks, what can be used, and what it sounds like | `bar/space_bar.gd` |
@@ -341,15 +348,12 @@ Most numbers are constants at the top of the script they belong to.
 | How the trackpad keeps working while keys are held down, on each desktop | `autoload/trackpad.gd` |
 | How large each menu can get | `Most` of its `Menu` in the Inspector, see `ui/menu_scale.gd` |
 | The version number on the home screen | **Project > Project Settings > Application > Config > Version** |
-| Where the fog starts and ends | `assets/shaders/fog.gdshaderinc`, and `FOG_END` in `world/universe.gd` |
-| How far the Gunner can see, as a share of what the Pilot can | `REACH` in `stations/gunner/outline_view.gd` |
-| Another ship's health, speed and guns | its scene in `enemies/`, in the Inspector |
+| How the fog gets thicker | `assets/shaders/fog.gdshaderinc` |
 | Keys | **Project > Project Settings > Input Map** |
 | A station's control panel | its folder in `stations/`, see below |
 | The colors of the control panels | `ui/console/console.gd` |
 | Their light, and how much of them is in the picture | `ui/console/panel_3d.gd` |
 | The plate along the top of the stations, and the Pilot's overhead panel | `ui/crew_panel.gd`, `ui/station_tab.gd`, `stations/pilot/crew_page.gd` |
-| How long a player has to answer when somebody wants to switch, and how long V has to be held down to force it | `ASK_TIME` in `autoload/net.gd`, `FORCE_TIME` in `ui/hud.gd` |
 | The outlines in the Gunner's window | `stations/gunner/outline_view.gd`, `assets/shaders/outline_view.gdshader` |
 | The white ship in that window, and how close to it the guns can aim | `stations/gunner/ship_shape_material.tres`, `ship/systems/firing_arc.gd` |
 | What the Pilot sees during a jump | `stations/pilot/jump_tunnel.gd`, `assets/shaders/jump_tunnel.gdshader` |
@@ -357,11 +361,14 @@ Most numbers are constants at the top of the script they belong to.
 | The cockpit's shape, buttons, and which lights blink | `tools/build_cockpit.py`, which needs Python with numpy. It tells you if something covers something else |
 | The reactor's lightning | `stations/power/lightning.gd` |
 
-**Add another ship:** duplicate a scene in `enemies/`, change its values in the
-Inspector, list it in `ENTITY_SCENES` in `game/game.gd`, then use its name in
-`PATROLS` in `game/encounters.gd`.
+**Add another ship:** duplicate a scene in `enemies/`, choose its `Tactic` in the
+Inspector, and list it in `ENTITY_SCENES` in `game/game.gd`. Then give it numbers in
+`OTHER_SHIPS` in `config.gd`, and use its name in `PATROLS` in the same file.
 
-**Change the jobs:** all numbers and texts are in `game/job.gd`. For another kind, add it to `Task` and to
+**Add a number to the config:** write it down in `config.gd` with its type, like `const TITAN_LAMPS: int = 4`, and use
+`Config.TITAN_LAMPS` wherever it is needed.
+
+**Change the jobs:** their numbers are in `config.gd`, and their texts in `game/job.gd`. For another kind, add it to `Task` and to
 the list in `at()`, and call `Game.current.mission.count()` on the host wherever the crew does something
 for it. The board has room for six cards, see `_card()` in `bar/job_board.gd`. There is no reward yet.
 What comes of a finished job would go into `count()` as well.
@@ -508,7 +515,8 @@ even the dancing follow from the place and the clock of the mission, so they are
 
 If you change any function marked `@rpc`, a `synced()` list, what is written into a
 message, where the turrets can aim, or how the world is made from the seed, raise
-`PROTOCOL` in `autoload/net.gd`. Older copies are then refused with a clear message.
+`PROTOCOL` in `autoload/net.gd`. Older copies are then refused with a clear message. Other
+values in `config.gd` do not need that, because the host compares them with its own.
 
 ## Test alone
 
@@ -535,6 +543,8 @@ closest cluster of asteroids:
 ```
 -- --host --role=pilot --launch --meet=kraken
 ```
+
+`MEET` in `config.gd` does the same without any arguments.
 
 ## Good to know
 

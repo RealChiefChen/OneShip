@@ -7,22 +7,18 @@ extends ShipSystem
 ## limits how fast it can get. The ship turns for as long as the stick is held over.
 ## With the helm switched off it drifts, and keeps spinning if it was turning.
 
-## Meters per second gained each second at full throttle.
-const ACCELERATION := 26.0
-const BOOST_FACTOR := 1.9
-const REVERSE_FACTOR := 0.35
-## Fastest pitch, yaw and roll, in radians per second.
-const TURN_SPEED := Vector3(0.95, 0.85, 1.4)
-## Higher is snappier.
-const TURN_RESPONSE := 2.8
+## How the ship flies, and what happens when it hits something. config.gd explains all of these.
+const ACCELERATION := Config.SHIP_ACCELERATION
+const BOOST_FACTOR := Config.SHIP_BOOST
+const REVERSE_FACTOR := Config.SHIP_REVERSE
+const TURN_SPEED := Config.SHIP_TURN_SPEED
+const TURN_RESPONSE := Config.SHIP_TURN_RESPONSE
+const CRASH_DAMAGE := Config.CRASH_DAMAGE
+## How a titan takes the ship along.
+const CARRIED_WITHIN := Config.TITAN_CARRIES_WITHIN
+const CARRIED_UP := Config.TITAN_CARRIES_UP
 ## Where the pilot's eyes are, seen from the middle of the ship.
 const EYES := Vector3(0, 2.95, -7.7)
-## Damage per meter-per-second when hitting an asteroid.
-const CRASH_DAMAGE := 0.5
-## A titan takes along whatever is this close to its hull, in meters. The ship gets as fast as the titan by
-## this many meters per second each second.
-const CARRIED_WITHIN := 1400.0
-const CARRIED_UP := 5.0
 
 ## -1 (full reverse) to 1 (full ahead). Stays where the pilot left it.
 var throttle := 0.0
@@ -174,13 +170,13 @@ func _crash(collision: KinematicCollision3D) -> void:
 		return  # they are on their way apart already
 	# Only the speed into the rock is lost. Scraping along it costs nothing.
 	ship.velocity += normal * (impact * 1.5 + 6.0)
-	if impact < 6.0 or _crash_cooldown > 0.0:
+	if impact < Config.CRASH_FROM or _crash_cooldown > 0.0:
 		return
 	_crash_cooldown = 0.6
 	ship.take_damage(impact * CRASH_DAMAGE, collision.get_position())
 	var other := collision.get_collider()
 	if other is Enemy:
-		(other as Enemy).take_damage(impact * 2.0, true, false)
+		(other as Enemy).take_damage(impact * Config.CRASH_DAMAGE_TO_OTHERS, true, false)
 
 
 ## How fast something is that the ship has run into. What stands still, or is as small as an

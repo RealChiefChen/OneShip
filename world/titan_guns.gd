@@ -7,18 +7,14 @@ extends Node3D
 ## What the guns aim at only depends on where everything is, so every player works that out
 ## alone. The shots come from the host like all others.
 
-## How far they shoot, in meters, and how fast their shots are.
-const RANGE := 1250.0
-const BOLT_SPEED := 600.0
-const DAMAGE := 34.0
-## The same for a shot that hits our ship. A few seconds of that are more than it can take.
-const DAMAGE_TO_SHIP := 14.0
-## Seconds between two shots of the same gun.
-const RELOAD := Vector2(2.4, 3.8)
-## How fast they turn, in radians per second.
-const TURN_SPEED := 0.9
-## Aiming error in degrees.
-const SPREAD := 0.35
+## What they can do. config.gd explains all of these.
+const RANGE := Config.TITAN_GUN_RANGE
+const BOLT_SPEED := Config.TITAN_GUN_SHOT_SPEED
+const DAMAGE := Config.TITAN_GUN_DAMAGE
+const DAMAGE_TO_SHIP := Config.TITAN_GUN_DAMAGE_TO_SHIP
+const RELOAD := Config.TITAN_GUN_RELOAD
+const TURN_SPEED := Config.TITAN_GUN_TURN_SPEED
+const SPREAD := Config.TITAN_GUN_SPREAD
 ## They fire when they are no more than this far off, in radians.
 const AIMED := 0.03
 ## How far down they can point, in radians. Below is the hull.

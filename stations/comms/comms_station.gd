@@ -12,7 +12,7 @@ extends Station
 enum Page { SCOPE, MAP, IONS }
 
 const TITLES: Array[String] = ["Sensor scope", "World map", "Ion map"]
-const TUNE_SPEED := 0.34
+const TUNE_SPEED := Config.SCAN_TUNE_SPEED
 const MAX_ROWS := 14
 ## The panel makes a sound when space is ionized more than this for the first time.
 const STORM_AHEAD := 0.1
@@ -293,8 +293,8 @@ func _how_to_scan(contact: Contact) -> String:
 	var text := "Match the waves to scan it."
 	if contact.is_huge():
 		text = "The echo is %.1f km long. " % (contact.length() / Place.KILOMETER) + text
-	if game.storms.is_inside():
-		text += " It takes twice as long in an ion storm."
+	if game.storms.is_inside() and IonStorms.SCAN_SLOWDOWN > 1.0:
+		text += " It takes longer in an ion storm."
 	return text
 
 

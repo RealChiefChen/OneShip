@@ -28,10 +28,6 @@ collision_layer = 2
 collision_mask = 0
 script = ExtResource("1")
 hostile = true
-speed = 82.0
-turn_rate = 0.75
-damage = 42.0
-lifetime = 16.0
 
 [node name="Model" parent="." instance=ExtResource("2")]
 transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)

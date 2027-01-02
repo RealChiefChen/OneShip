@@ -4,20 +4,18 @@ extends ShipSystem
 ##
 ## There are four shields, one per side, numbered like PlayerShip's facings.
 ## The Gunner can shift strength towards one side, or lower the shields: they
-## then stop nothing but recharge twice as fast, and the guns fire faster.
+## then stop nothing but recharge faster, and the guns fire faster as well.
 
-## Total strength, shared between the four sides.
-const CAPACITY := 400.0
-const RECHARGE := 6.0
-## Share of every hit that gets through even a full shield, so there is always
-## something for the Engineer to mend.
-const LEAK := 0.2
-## How much of the total moves with each press.
-const FOCUS_STEP := 0.15
-const FOCUS_MIN := 0.10
+## How strong they are, and how they are shared out. config.gd explains all of these. Some of every hit
+## leaks through even a full shield, so there is always something for the Engineer to mend.
+const CAPACITY := maxf(Config.SHIELD_CAPACITY, 1.0)
+const RECHARGE := Config.SHIELD_RECHARGE
+const LEAK := Config.SHIELD_LEAK
+const FOCUS_STEP := Config.SHIELD_FOCUS_STEP
+const FOCUS_MIN := Config.SHIELD_FOCUS_MIN
 
 ## Current strength of each side.
-var charge := PackedFloat32Array([100, 100, 100, 100])
+var charge := PackedFloat32Array([CAPACITY / 4.0, CAPACITY / 4.0, CAPACITY / 4.0, CAPACITY / 4.0])
 ## Share of the total given to each side. Adds up to 1.
 var focus := PackedFloat32Array([0.25, 0.25, 0.25, 0.25])
 var raised := true
@@ -81,7 +79,7 @@ func _toggle() -> void:
 func simulate(delta: float) -> void:
 	var pool := RECHARGE * ship.power.level(Roles.GUNNER) * delta
 	if not raised:
-		pool *= 2.0
+		pool *= Config.SHIELD_RECHARGE_LOWERED
 	_fill(pool)
 
 

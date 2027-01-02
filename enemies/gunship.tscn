@@ -12,11 +12,6 @@ collision_layer = 2
 collision_mask = 0
 script = ExtResource("1")
 tactic = 2
-max_health = 230.0
-speed = 34.0
-turn_rate = 0.5
-burst_size = 0
-torpedo_reload = 7.5
 
 [node name="Model" parent="." instance=ExtResource("2")]
 transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 0, 0, 0)

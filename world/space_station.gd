@@ -54,7 +54,7 @@ func _ready() -> void:
 	if multiplayer.is_server():
 		_make_solid(solid)
 	for part: MeshInstance3D in $Model.get_children():
-		part.visibility_range_end = 2600.0  # the fog hides it long before
+		part.visibility_range_end = Universe.SIGHT + 50.0  # the fog hides it long before
 
 
 func _process(_delta: float) -> void:

@@ -8,11 +8,12 @@ extends Control
 signal welded(perfect: bool)
 signal missed
 
-const SWEEP_TIME := 1.15
-const ZONE := 0.20
-const PERFECT := 0.055
-const PAUSE_AFTER_HIT := 0.5
-const PAUSE_AFTER_MISS := 1.3
+## How fast the marker is, how wide the zones are, and how long the torch rests. See config.gd.
+const SWEEP_TIME := maxf(Config.WELD_SWEEP_TIME, 0.001)
+const ZONE := Config.WELD_ZONE
+const PERFECT := Config.WELD_ZONE_PERFECT
+const PAUSE_AFTER_HIT := Config.WELD_PAUSE
+const PAUSE_AFTER_MISS := Config.WELD_PAUSE_MISSED
 const HOT := Color(1.0, 0.95, 0.78)
 ## The speed at which the torch glows its brightest.
 const HOTTEST_AT := 3.0

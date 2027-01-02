@@ -6,10 +6,9 @@ extends ShipSystem
 ## itself, and starts over after every jump. How fast it does that depends on how much power the
 ## Engineer has. Without any it waits, but it keeps what it has.
 
-## How far a jump goes, in kilometers.
-const RANGE := 10000.0
-## Seconds that it charges while the Engineer has 100% power.
-const CHARGE_TIME := 60.0
+## How far a jump goes, in kilometers, and how long it takes to charge. See config.gd.
+const RANGE := Config.HYPERDRIVE_RANGE
+const CHARGE_TIME := maxf(Config.HYPERDRIVE_CHARGE_TIME, 0.001)
 
 ## 0 to 1. At 1 the ship can jump.
 var charge := 0.0

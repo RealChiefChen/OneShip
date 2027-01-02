@@ -7,9 +7,10 @@ extends ShipSystem
 ## cooled down and the Engineer restarts it.
 
 const NAMES: Array[String] = ["Port engine", "Starboard engine"]
-const RESTART_BELOW := 60.0
-const VENT_COOLING := 30.0
-const VENT_COOLANT := 20.0
+## How the vents cool them, and when they can be restarted. See config.gd, where the rest of the numbers are as well.
+const VENT_COOLING := Config.ENGINE_VENT_COOLING
+const VENT_COOLANT := Config.ENGINE_VENT_COOLANT
+const RESTART_BELOW := Config.ENGINE_RESTART_BELOW
 
 ## 0 to 100.
 var heat := PackedFloat32Array([20, 20])
@@ -39,15 +40,15 @@ func imbalance() -> float:
 
 
 func can_boost() -> bool:
-	return online[0] == 1 and online[1] == 1 and maxf(heat[0], heat[1]) < 96.0
+	return online[0] == 1 and online[1] == 1 and maxf(heat[0], heat[1]) < Config.ENGINE_NO_BOOST_FROM
 
 
 ## Heat gained (or lost, if negative) per second.
 func heat_rate(engine: int) -> float:
 	var gained := 0.0
 	if online[engine]:
-		gained = 2.0 + 5.0 * ship.helm.effort() + (14.0 if ship.helm.boosting else 0.0)
-	var lost := 3.0 + 3.0 * ship.power.level(Roles.ENGINEER)
+		gained = Config.ENGINE_HEAT + Config.ENGINE_HEAT_THROTTLE * ship.helm.effort() + (Config.ENGINE_HEAT_BOOST if ship.helm.boosting else 0.0)
+	var lost := Config.ENGINE_COOLING + Config.ENGINE_COOLING_POWERED * ship.power.level(Roles.ENGINEER)
 	if venting[engine] and coolant > 0.0:
 		lost += VENT_COOLING
 	return gained - lost
@@ -102,12 +103,12 @@ func simulate(delta: float) -> void:
 			vents_open = true
 			coolant = maxf(0.0, coolant - VENT_COOLANT * delta)
 		if online[engine]:
-			if heat[engine] > 80.0:
-				condition[engine] = maxf(0.0, condition[engine] - 1.2 * delta)
+			if heat[engine] > Config.ENGINE_WEARS_ABOVE:
+				condition[engine] = maxf(0.0, condition[engine] - Config.ENGINE_WEAR * delta)
 			if heat[engine] >= 100.0:
 				_flame_out(engine)
 	if not vents_open:
-		coolant = minf(100.0, coolant + (3.0 + 5.0 * level) * delta)
+		coolant = minf(100.0, coolant + (Config.ENGINE_REFILL + Config.ENGINE_REFILL_POWERED * level) * delta)
 
 
 ## Host only: repairs an engine.
@@ -118,7 +119,7 @@ func repair(engine: int, amount: float) -> void:
 ## Host only: hits on the stern damage one of the engines too.
 func shake_up(damage: float) -> void:
 	var engine := randi() % 2
-	condition[engine] = maxf(0.0, condition[engine] - damage * 0.6)
+	condition[engine] = maxf(0.0, condition[engine] - damage * Config.ENGINE_DAMAGE)
 
 
 func on_vacated(role: int) -> void:

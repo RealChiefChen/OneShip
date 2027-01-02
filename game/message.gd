@@ -7,8 +7,8 @@ extends StreamPeerBuffer
 ## then. Everything else is written into one of these and read again in the same order.
 
 ## The longest offset, in meters. Whatever moves is gone when it is farther away than that, see
-## Encounters. It is sent in steps of 16 mm.
-const REACH := 16384.0
+## Encounters. It is sent in steps of 16 mm, or a bit more if something in config.gd reaches even farther.
+const REACH := maxf(16384.0, Encounters.SLEEPS_BEYOND)
 ## The largest number that fits into 20 bits, and the bits of a number with its sign.
 const MOST := 0xFFFFF
 const BITS := 0x1FFFFF

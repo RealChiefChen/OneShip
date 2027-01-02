@@ -2,11 +2,11 @@ class_name Walker
 extends CharacterBody3D
 ## The player on foot in the space bar, who sees everything through these eyes.
 
-## Meters per second.
-const WALK := 2.7
-const RUN := 4.8
-const HOP := 3.4
-const GRAVITY := 9.8
+## How fast one is on foot. See config.gd.
+const WALK := Config.BAR_WALK
+const RUN := Config.BAR_RUN
+const HOP := Config.BAR_HOP
+const GRAVITY := Config.BAR_GRAVITY
 const EYES := 1.64
 ## How far the player looks around for every pixel that the mouse moves, in radians.
 const TURN := 0.0022

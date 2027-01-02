@@ -19,11 +19,11 @@ const HAIR := 0.05
 ## Where the ship comes to rest, and where it is let go again.
 const BERTH := Vector3(0, -9, -100)
 const EXIT := Vector3(0, 0, 200)
-const EXIT_SPEED := 45.0
+const EXIT_SPEED := Config.UNDOCK_SPEED
 ## Seconds that it takes the ship to get from the barrier to its berth, and for the
 ## whole way in, until the crew may leave again.
-const GLIDE_IN := 5.0
-const DOCK_TIME := 10.2
+const GLIDE_IN := maxf(Config.DOCK_GLIDE_IN, 0.01)
+const DOCK_TIME := Config.DOCK_TIME
 ## When the doors start to close behind the ship, and how long they take to slide shut. After a short
 ## pause they push forward, until all leaves lie side by side against the barrier: first the two in
 ## the middle, and then the others.
@@ -37,8 +37,8 @@ const ALL_PUSHED := PUSH_TIME + 2.0 * NEXT_PUSH
 ## pushed. The ship starts to move when the doors are almost open.
 const PULL_SPEED := 1.4
 const DOORS_OPEN := ALL_PUSHED / PULL_SPEED + DOORS_PAUSE
-const GLIDE_OUT_FROM := DOORS_OPEN + 1.1
-const LEAVE_TIME := DOORS_OPEN + 6.2
+const GLIDE_OUT_FROM := DOORS_OPEN + minf(1.1, Config.UNDOCK_TIME * 0.5)
+const LEAVE_TIME := DOORS_OPEN + maxf(Config.UNDOCK_TIME, 0.01)
 ## How wide a leaf of the door is. While they slide, the first one is this far behind the barrier, and
 ## every other one is farther behind it. In the end nothing fits between them and the barrier.
 const LEAF := 19.0
@@ -60,7 +60,7 @@ const DOOR_SOUNDS := {
 }
 ## From farther away than this, in meters, the fog hides a bay, and nobody can make out doors that are open or
 ## see what its lamps shine on.
-const SEEN_WITHIN := 2600.0
+const SEEN_WITHIN := Universe.SIGHT + 50.0
 const OPEN_DOORS_SEEN_WITHIN := 500.0
 const LAMPS_WITHIN := 500.0
 

@@ -20,45 +20,31 @@ enum Mood {
 	DYING,    ## Falls apart.
 }
 
-## This and how much makes it let go are for a full crew. It is weaker if there are fewer.
-const MAX_HEALTH := 3600.0
-## How fast it swims while it is calm, in meters per second, and how fast it turns then, in
-## radians per second.
-const CALM_SPEED := 40.0
-const CALM_TURN := 0.10
-## It hurries when it swims away from something, this many times as fast. It is calm again after so many
-## seconds, or later if the ship is still closer than this.
-const HURRY := 2.2
-const CALMS_DOWN_AFTER := Vector2(15.0, 60.0)
-const CALMS_DOWN_BEYOND := 1500.0
-## How much it recovers in a second while the ship is far away.
-const HEALS := 8.0
-## The same while it hunts. It wants to be that much faster than the ship, but it cannot go
-## faster than MAX_SPEED, and it takes some time to get there.
-const CLOSING_SPEED := 95.0
-const MAX_SPEED := 230.0
-const ACCELERATION := 44.0
-const HUNT_TURN := 0.62
-## It can reach the ship when it is this close to the mouth, and loses it at the other distance.
-const REACH := 330.0
-const OUT_OF_REACH := 430.0
-## How it pulls the ship in: how fast, and how strongly in meters per second each second. The
-## engines can do 26, and almost 50 with a boost, or even more with extra power.
-const PULL_SPEED := 46.0
-const PULL := 34.0
-## How quickly both of them slow down while it has got the ship.
-const HOLD_BRAKE := 12.0
-## It bites when the ship is this close to the middle of its mouth, that many seconds apart.
+## How tough, fast and patient it is, and what it does to the ship. config.gd explains all of these.
+const MAX_HEALTH := Config.KRAKEN_HEALTH
+const HEALS := Config.KRAKEN_HEALS
+const CALM_SPEED := Config.KRAKEN_SPEED
+const CALM_TURN := Config.KRAKEN_TURN
+const HURRY := Config.KRAKEN_HURRY
+const HUNT_TURN := Config.KRAKEN_TURN_HUNTING
+const CLOSING_SPEED := Config.KRAKEN_CLOSES_IN
+const MAX_SPEED := Config.KRAKEN_TOP_SPEED
+const ACCELERATION := Config.KRAKEN_ACCELERATION
+const REACH := Config.KRAKEN_REACH
+const PULL_SPEED := Config.KRAKEN_PULL_SPEED
+const PULL := Config.KRAKEN_PULL
+const HOLD_BRAKE := Config.KRAKEN_HOLD_BRAKE
+const BITE_DAMAGE := Config.KRAKEN_BITE_DAMAGE
+const BITE_EVERY := Config.KRAKEN_BITE_EVERY
+const LETS_GO_AFTER := Config.KRAKEN_LETS_GO_AFTER
+const RECOVERS_IN := Config.KRAKEN_RECOVERS_IN
+const GIVES_UP_BEYOND := Config.KRAKEN_GIVES_UP_BEYOND
+const SAFE_NEAR := Config.KRAKEN_SAFE_NEAR
+const CALMS_DOWN_AFTER := Config.KRAKEN_CALMS_DOWN_AFTER
+const CALMS_DOWN_BEYOND := Config.KRAKEN_CALMS_DOWN_BEYOND
+## It loses the ship at this distance to its mouth, and bites when it is this close, in meters.
+const OUT_OF_REACH := REACH + 100.0
 const BITE_WITHIN := 46.0
-const BITE_EVERY := 1.15
-const BITE_DAMAGE := 42.0
-## How much damage makes it let go of the ship, and how many seconds it needs to recover.
-const LETS_GO_AFTER := 330.0
-const RECOVERS_IN := 6.5
-## It gives up when the ship is this far away, or if one of them comes this close to a station,
-## a titan or a gate.
-const GIVES_UP_BEYOND := 3300.0
-const SAFE_NEAR := 350.0
 ## Seconds that it takes to fall apart.
 const DYING_TIME := 9.0
 ## The middle of its mouth, and a point deep in its throat.
@@ -170,9 +156,9 @@ func _exit_tree() -> void:
 		holder = null
 
 
-## How strong it is compared to one that meets a full crew.
+## How strong it is for this crew.
 func _strength() -> float:
-	return lerpf(0.6, 1.1, Game.current.mission.threat())
+	return lerpf(Config.KRAKEN_STRENGTH_LEAST, Config.KRAKEN_STRENGTH_MOST, Game.current.mission.threat())
 
 
 ## Angry enough to be an enemy.
@@ -297,7 +283,7 @@ static func after_a_while(place: Place, home: Array, seconds: float) -> Array:
 	var away := middle.to(place)
 	var out := Orbit.outwards(away, axis)
 	var back := out * radius - away
-	var needs := back.length() / (CALM_SPEED * HURRY)
+	var needs := back.length() / maxf(CALM_SPEED * HURRY, 0.001)
 	if seconds < needs:
 		var way := -back.normalized()
 		return [place.moved(back * seconds / needs), Basis.looking_at(way, Vector3.UP if absf(way.y) < 0.99 else Vector3.RIGHT)]

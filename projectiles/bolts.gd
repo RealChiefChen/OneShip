@@ -11,7 +11,7 @@ enum Kind {
 	TITAN,    ## The guns of a titan. They shoot at whoever has shot at it.
 }
 
-const LIFETIME := 2.2
+const LIFETIME := Config.SHOT_LIFETIME
 const MAX_BOLTS := 255
 const SHIP := 1
 const HOSTILES := 2

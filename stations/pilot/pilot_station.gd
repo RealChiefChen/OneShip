@@ -4,11 +4,10 @@ extends Station
 ## The stick stays where the mouse leaves it, and the ship keeps turning until
 ## the stick is back in the middle.
 
-const THROTTLE_SPEED := 0.75
-## How far the stick moves for each pixel of mouse movement.
-const STICK_SPEED := 0.0022
-## The part around the middle where the stick does nothing.
-const DEAD_ZONE := 0.07
+## How the throttle and the stick move. See config.gd.
+const THROTTLE_SPEED := Config.THROTTLE_SPEED
+const STICK_SPEED := Config.STICK_SPEED
+const DEAD_ZONE := Config.STICK_DEAD_ZONE
 ## How far shadows are sharp, in meters: in the cockpit and on the gun in front of it.
 const SHADOWS := 6.0
 ## How far the view leans into a full turn, in radians. Only for show.
@@ -35,6 +34,7 @@ var _heard_ping := -1.0
 
 
 func setup() -> void:
+	camera.far = Universe.FOG_END * 1.1
 	throttle = ship.helm.throttle
 	_heard_ping = game.now()
 	game.universe.sun.sharp_until = SHADOWS

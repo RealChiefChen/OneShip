@@ -9,26 +9,25 @@ extends ShipSystem
 
 enum { TOP, BOTTOM }
 
-const FIRE_INTERVAL := 0.15
-const BOLT_SPEED := 420.0
-const BOLT_DAMAGE := 9.0
-const HEAT_PER_SHOT := 5.5
-const COOLING := 26.0
-## Overheated guns work again below this.
-const COOL_ENOUGH := 35.0
-## Shots this close to a scanned target's lead marker are corrected to hit.
-const ASSIST_DEGREES := 3.2
-## Extra damage to targets that Comms has scanned.
-const SCANNED_BONUS := 1.3
+## What the turrets can do. config.gd explains all of these. Everything else that the ship shoots with gets the
+## bonus for scanned targets as well.
+const FIRE_INTERVAL := Config.GUN_INTERVAL
+const BOLT_SPEED := Config.GUN_SHOT_SPEED
+const BOLT_DAMAGE := Config.GUN_DAMAGE
+const HEAT_PER_SHOT := Config.GUN_HEAT
+const COOLING := Config.GUN_COOLING
+const COOL_ENOUGH := Config.GUN_COOL_ENOUGH
+const ASSIST_DEGREES := Config.GUN_ASSIST
+const SCANNED_BONUS := Config.SCANNED_BONUS
 ## The points that the guns turn around. The Gunner looks out from there as well.
 const TURRETS: Array[Vector3] = [Vector3(0, 4.15, 2.2), Vector3(0, -3.75, 2.2)]
 const TURRET_NAMES: Array[String] = ["Top", "Bottom"]
 
-const TORPEDO_MAX := 9
-const TORPEDO_RELOAD := 3.0
-const TORPEDO_RANGE := 1200.0
-## A torpedo locks on to a target this close to the crosshair.
-const LOCK_DEGREES := 12.0
+## The same for the torpedo tubes. What a torpedo does after that is up to itself, see Torpedo.
+const TORPEDO_MAX := Config.TORPEDOES_MOST
+const TORPEDO_RELOAD := maxf(Config.TORPEDO_RELOAD, 0.001)
+const TORPEDO_RANGE := Config.TORPEDO_LOCK_RANGE
+const LOCK_DEGREES := Config.TORPEDO_LOCK_DEGREES
 const TUBES: Array[Vector3] = [Vector3(0, 4.4, -1.0), Vector3(0, -3.4, -4.0)]
 
 ## The turret in use: TOP or BOTTOM.
@@ -40,7 +39,7 @@ var firing := false
 ## 0 to 100.
 var heat := 0.0
 var overheated := false
-var torpedoes := 6
+var torpedoes := Config.TORPEDOES_AT_START
 var torpedo_reload := 0.0
 
 var _cooldown := 0.0
@@ -141,7 +140,7 @@ func assisted(from: Vector3, direction: Vector3, speed: float, degrees: float) -
 	var best := direction
 	var best_angle := deg_to_rad(degrees)
 	for contact in Game.current.targets():
-		if not ship.sensors.is_identified(contact) or contact.distance_to_ship() > 900.0:
+		if not ship.sensors.is_identified(contact) or contact.distance_to_ship() > Config.GUN_ASSIST_RANGE:
 			continue
 		var corrected := from.direction_to(lead_point(from, contact.position, contact.velocity() - ship.velocity, speed))
 		var angle := corrected.angle_to(direction)
@@ -223,7 +222,7 @@ func simulate(delta: float) -> void:
 
 
 func _fire(level: float) -> void:
-	var rate := level if ship.shields.raised else level * 1.35
+	var rate := level if ship.shields.raised else level * Config.GUN_RATE_LOWERED
 	_cooldown = FIRE_INTERVAL / maxf(rate, 0.3)
 	heat += HEAT_PER_SHOT
 	if heat >= 100.0:

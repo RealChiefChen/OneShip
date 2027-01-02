@@ -7,9 +7,9 @@ signal finished(score: int)
 
 ## The size of the picture that it is played on. Everything else is measured in these pixels.
 const FIELD := Vector2(224, 256)
-const SHIP_SPEED := 110.0
-const SHOT_SPEED := 210.0
-const SPIT_SPEED := 62.0
+const SHIP_SPEED := Config.ARCADE_SHIP_SPEED
+const SHOT_SPEED := Config.ARCADE_SHOT_SPEED
+const SPIT_SPEED := Config.ARCADE_SPIT_SPEED
 const ROWS := 4
 const COLUMNS := 7
 const GAP := Vector2(24, 20)

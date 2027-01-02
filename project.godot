@@ -12,7 +12,7 @@ config_version=5
 
 config/name="OneShip"
 config/description="A co-op starship game for up to five players in an endless universe. One ship, five stations: Pilot, Gunner, Engineer, Comms and Power."
-config/version="1.14"
+config/version="1.15"
 run/main_scene="res://ui/main_menu.tscn"
 config/project_settings_override="user://renderer.cfg"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -463,6 +463,14 @@ anti_aliasing/quality/msaa_3d=2
 bar_beat={
 "type": "float",
 "value": 0.0
+}
+fog_begins={
+"type": "float",
+"value": 800.0
+}
+fog_ends={
+"type": "float",
+"value": 2000.0
 }
 visibility={
 "type": "float",

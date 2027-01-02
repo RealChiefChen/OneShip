@@ -1,7 +1,7 @@
 class_name AsteroidCluster
 extends Node3D
-## A swarm of asteroids, four to five kilometers across. There are tens of thousands of them in it, from small
-## rocks to giants of 300 m, so close to each other that a ship has to find its way through, or shoot its way free.
+## A swarm of asteroids, several kilometers across. There are tens of thousands of them in it, from small rocks to
+## giants, so close to each other that a ship has to find its way through, or shoot its way free.
 ##
 ## Nobody could build all of that at once, and nobody has to. Every asteroid can be worked out by itself: there is
 ## a grid of cells in the cluster, and each cell has room for one. Whether there is one in it, where exactly and how
@@ -15,19 +15,19 @@ extends Node3D
 ##
 ## They stay where they are, apart from small ones turning around themselves.
 
-## The smallest and the largest distance from the middle to the edge, in meters.
-const RADIUS := Vector2(2050.0, 2500.0)
+## How large clusters are and how densely they are packed. config.gd explains all of these.
+const RADIUS := Config.CLUSTER_RADIUS
+const THINS_OUT := Config.CLUSTER_THINS_OUT
+const AT_THE_EDGE := Config.CLUSTER_AT_THE_EDGE
+const LOOSE := Config.CLUSTER_LOOSE
+const CLOUDS := Config.CLUSTER_CLOUDS
+const GAP := Config.CLUSTER_GAP
+## The grades, from the largest asteroids to the smallest: how wide the grid is, how likely there is an asteroid in a
+## cell, and the smallest and the largest radius. That has to be less than 0.28 of the grid, because there has to be room
+## for all its bumps.
+const GRADES: Array[Array] = Config.CLUSTER_ASTEROIDS
 ## It is not quite round. In some places the edge is closer to the middle by up to this share of the radius.
 const LUMPS := 0.16
-## So many meters before the edge there begin to be fewer asteroids. This is the share that is left at the edge.
-const THINS_OUT := 350.0
-const AT_THE_EDGE := 0.35
-## Small and medium ones come in clouds with looser parts in between. This is the share that is left there, and
-## how many meters it takes from one cloud to the next.
-const LOOSE := 0.5
-const CLOUDS := 850.0
-## The room that there is at least between any two of them, in meters.
-const GAP := 4.0
 ## The host only makes solid what is this close to the ship, in meters. Shots do not get any farther.
 const SOLID_WITHIN := 950.0
 ## A chunk is taken down again when it is this much farther away than where it is built.
@@ -48,18 +48,13 @@ const GROWS: Array[Vector2] = [Vector2(450, 700), Vector2(450, 700), Vector2(700
 const GRAVEL := "res://assets/models/gravel.glb"
 ## The first number of an asteroid in a cluster. Those below belong to loose ones, see Universe.
 const FIRST := 100
-## The grades, from the largest asteroids to the smallest: how wide the grid is, how many cells in a row make a
-## chunk, how likely there is an asteroid in a cell, the smallest and the largest radius, and how close they have to
-## be to the ship. All lengths are in meters. The largest radius has to be less than 0.28 of the grid, because there
-## has to be room for all its bumps.
-const GRADES: Array[Array] = [
-	[1130.0, 1, 0.45, 95.0, 150.0, 2100.0],
-	[378.0, 2, 0.88, 30.0, 86.0, 2100.0],
-	[151.0, 4, 0.92, 14.0, 25.0, 2100.0],
-	[95.0, 4, 0.95, 7.0, 14.0, 1300.0],
-]
+## How many cells in a row make a chunk, for each of the GRADES.
+const ROWS: Array[int] = [1, 2, 4, 4]
 ## From here on they are so small that they come in clouds.
 const IN_CLOUDS := 2
+## These are so small that they only have to be there when they are this close to the ship, in meters. See GROWS.
+const SMALLEST := 3
+const SMALLEST_WITHIN := 1300.0
 
 static var _grades: Array[Grade] = []
 ## What they look like: for each of Asteroid.MESHES the same with fewer and fewer triangles.
@@ -99,13 +94,14 @@ class Grade:
 	var half: int
 	var first: int
 
-	func _init(numbers: Array, first_: int) -> void:
+	func _init(which: int, first_: int) -> void:
+		var numbers := GRADES[which]
 		grid = numbers[0]
-		row = numbers[1]
-		chance = numbers[2]
-		least = numbers[3]
-		most = numbers[4]
-		seen = numbers[5]
+		row = ROWS[which]
+		chance = numbers[1]
+		least = numbers[2]
+		most = numbers[3]
+		seen = Universe.BUILD_WITHIN if which < SMALLEST else minf(SMALLEST_WITHIN, Universe.BUILD_WITHIN)
 		wide = grid * row
 		aside = wide * 0.5 + grid * OVER
 		reach = aside * sqrt(3.0)
@@ -312,8 +308,8 @@ func _follow_settings() -> void:
 static func grades() -> Array[Grade]:
 	if _grades.is_empty():
 		var first := 0
-		for numbers in GRADES:
-			_grades.append(Grade.new(numbers, first))
+		for which in GRADES.size():
+			_grades.append(Grade.new(which, first))
 			first += _grades[-1].count()
 	return _grades
 
@@ -490,7 +486,7 @@ func _draw(chunk: Chunk, away: float) -> void:
 		many.set_instance_transform(i, Transform3D(chunk.turned[i].scaled(Vector3.ONE * chunk.radii[i]), chunk.spots[i]))
 	chunk.multimesh = many
 	chunk.custom_aabb = many.custom_aabb
-	chunk.material_override = Asteroid.PAINT if chunk.which < _all.size() - 1 else _small_paint
+	chunk.material_override = Asteroid.PAINT if chunk.which < SMALLEST else _small_paint
 	chunk.lod_bias = 1000.0  # which model is the right one is decided here
 	if grade.most <= Asteroid.EXACT_RADIUS:
 		chunk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF  # hardly anybody would notice them
@@ -515,7 +511,7 @@ func _look_after(here: Vector3, solid: bool) -> void:
 			chunk.queue_free()
 			continue
 		if chunk.multimesh:
-			chunk.visible = away < (sight if chunk.which < _all.size() - 1 else small_sight)
+			chunk.visible = away < (sight if chunk.which < SMALLEST else small_sight)
 			chunk.sharpen(away)
 		if solid and not chunk.body.is_valid() and away < SOLID_WITHIN:
 			chunk.harden()

@@ -4,8 +4,8 @@ extends CanvasLayer
 ## The stations, who wants to switch and the list of keys are on the panels of the stations themselves. See
 ## crew_panel.gd and key_plate.gd.
 
-## For how many seconds V has to be held down to switch with somebody who has not answered.
-const FORCE_TIME := 3.0
+## For how many seconds V has to be held down to switch with somebody who has not answered. See config.gd.
+const FORCE_TIME := maxf(Config.SWITCH_FORCE_TIME, 0.001)
 ## If V is let go within this many seconds, it was only pressed and not held down.
 const PRESS_TIME := 0.4
 

@@ -13,13 +13,13 @@ const MAX_CREW := Roles.COUNT
 ## Raise this whenever an RPC, a synced() list or what is written into a Message changes,
 ## or a rule that every copy works out for itself, such as where the turrets can aim or how
 ## the world is made from its seed. Old builds are then turned away with a clear message
-## instead of failing in strange ways.
-const PROTOCOL := 18
+## instead of failing in strange ways. Other values in config.gd are noticed without that, see _version().
+const PROTOCOL := 19
 
 ## The longest a world seed can be.
 const MAX_SEED := 20
-## Whoever asks for the station of another player waits this many seconds for an answer.
-const ASK_TIME := 15.0
+## Whoever asks for the station of another player waits this many seconds for an answer. See config.gd.
+const ASK_TIME := Config.SWITCH_ASK_TIME
 
 const DIFFICULTIES: Array[String] = ["Peaceful", "Relaxed", "Standard", "Hard"]
 ## The difficulty where nobody ever fires at the ship.
@@ -35,7 +35,7 @@ var crew := {}
 ## order in which they asked.
 var requests := {}
 ## An index into DIFFICULTIES, chosen by the captain in the lobby.
-var difficulty := 2
+var difficulty := clampi(Config.DIFFICULTY, 0, DIFFICULTIES.size() - 1)
 ## What the world is made from, as the captain typed it in the lobby. Everyone who
 ## uses the same one gets the same world.
 var world_seed := ""
@@ -45,9 +45,9 @@ var mission_running := false
 var dedicated := false
 ## Why we were sent back to the main menu, if it was not our own choice.
 var last_error := ""
-## What has to be there when a mission begins, for testing: patrol, titan, kraken, storm or cluster. See
-## run_command_line().
-var meet := PackedStringArray()
+## What has to be there when a mission begins, for testing: patrol, titan, kraken, storm or cluster. See config.gd
+## and run_command_line().
+var meet := PackedStringArray(Config.MEET)
 
 ## Host only: for how many seconds everybody in `requests` still waits.
 var _patience := {}
@@ -123,7 +123,14 @@ func _reset() -> void:
 
 
 func _on_connected_to_server() -> void:
-	_register.rpc_id(1, PROTOCOL, Settings.player_name)
+	_register.rpc_id(1, _version(), Settings.player_name)
+
+
+## What has to be the same for everybody in a crew: PROTOCOL, and above its 16 bits a number that is made from all the
+## values in config.gd.
+static func _version() -> int:
+	var config: GDScript = Config
+	return PROTOCOL | hash(config.get_script_constant_map()) << 16
 
 
 ## The network library holds back most updates for a few seconds when the other side is
@@ -146,10 +153,12 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 @rpc("any_peer", "reliable")
-func _register(protocol: int, player_name: String) -> void:
+func _register(version: int, player_name: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if protocol != PROTOCOL:
+	if version & 0xFFFF != PROTOCOL:
 		_turn_away(id, "The host is running a different version of the game.")
+	elif version != _version():
+		_turn_away(id, "The host has other values in config.gd.")
 	elif crew.size() >= MAX_CREW:
 		_turn_away(id, "That ship already has a full crew of %d." % MAX_CREW)
 	elif not crew.has(id):
@@ -448,7 +457,8 @@ func run_command_line() -> void:
 	var port := int(options.get("port", DEFAULT_PORT))
 	var player_name: String = options.get("name", Settings.player_name)
 	_first_role = Roles.NAMES.find(options.get("role", "").capitalize())
-	meet = options.get("meet", "").split(",", false)
+	if options.has("meet"):
+		meet = options.meet.split(",", false)
 	if options.has("server") or options.has("host"):
 		var error := host(player_name, port, options.has("server"))
 		if options.has("seed"):

@@ -15,11 +15,9 @@ enum Phase {
 	LOST,
 }
 
-## Seconds that the ship has to stay inside a gate to charge the jump drive, with the
-## helm at 100% power. At 0 it jumps as soon as it is inside.
-const CHARGE_TIME := 0.0
-## How long a jump takes, while the screen turns white.
-const JUMP_TIME := 2.6
+## Seconds that the ship has to stay inside a gate to charge the jump drive, and how long a jump takes. See config.gd.
+const CHARGE_TIME := Config.GATE_CHARGE_TIME
+const JUMP_TIME := maxf(Config.JUMP_TIME, 0.001)
 ## How long the crew has to enjoy the view before Space sends them off again.
 const SHORTEST_STAY := 1.0
 
@@ -110,12 +108,11 @@ func is_safe() -> bool:
 
 ## How strong the opposition is. Small crews face fewer and weaker attackers.
 func threat() -> float:
-	var for_crew: float = [0.4, 0.4, 0.5, 0.62, 0.74, 0.85][clampi(Net.crew.size(), 0, 5)]
-	return for_crew * [0.7, 0.7, 1.0, 1.2][Net.difficulty]
+	return Config.THREAT_OF_CREW[clampi(Net.crew.size() - 1, 0, 4)] * Config.THREAT_OF_DIFFICULTY[Net.difficulty]
 
 
 func damage_scale() -> float:
-	return lerpf(0.6, 1.0, threat())
+	return lerpf(Config.SHIP_DAMAGE_LEAST, Config.SHIP_DAMAGE_MOST, threat())
 
 
 ## Our job and how far we are with it, in one line. Nothing if there is none.

@@ -60,7 +60,7 @@ func _draw() -> void:
 		for side in 4:
 			var at := center + SIDES[side] * (radius + (15.0 if side < 2 else 26.0))
 			var charge := ship.shields.charge[side]
-			draw_string(get_theme_default_font(), at + Vector2(-30, 6), "%d" % roundi(charge), HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color(0.93, 0.97, 1.0) if charge > 20.0 else POOR)
+			draw_string(get_theme_default_font(), at + Vector2(-30, 6), "%d" % roundi(charge), HORIZONTAL_ALIGNMENT_CENTER, 60, 16, Color(0.93, 0.97, 1.0) if charge > Shields.CAPACITY * 0.05 else POOR)
 
 
 func _draw_ship(ship: PlayerShip, center: Vector2, length: float) -> void:
@@ -78,8 +78,8 @@ func _draw_ship(ship: PlayerShip, center: Vector2, length: float) -> void:
 
 
 func _draw_shield(shields: Shields, side: int, center: Vector2, radius: float) -> void:
-	var strength := shields.charge[side] / 100.0
-	var room := shields.limit(side) / 100.0
+	var strength := shields.charge[side] / (Shields.CAPACITY * 0.25)
+	var room := shields.limit(side) / (Shields.CAPACITY * 0.25)
 	var middle := SIDES[side].angle()
 	var half := deg_to_rad(39.0)
 	var tint := SHIELD if shields.raised else Color(0.50, 0.56, 0.64)

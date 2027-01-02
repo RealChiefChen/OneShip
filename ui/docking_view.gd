@@ -22,6 +22,7 @@ const BACK_AWAY := 6.2
 
 func _ready() -> void:
 	_camera.make_current()
+	_camera.far = Universe.SIGHT + 50.0
 	Game.current.universe.sun.sharp_until = INF  # everything here is equally far away
 	_process(0.0)
 

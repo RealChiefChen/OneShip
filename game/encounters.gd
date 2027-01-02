@@ -14,46 +14,39 @@ extends Node
 ## Titan, Kraken and Enemy.
 
 ## Titans and krakens are awake while they are closer than this, in meters, and fall asleep at the other
-## distance. The sensors hear something huge from 12,200 m away at best.
-const WAKES_WITHIN := 12800.0
-const SLEEPS_BEYOND := 14500.0
+## distance. Not even the sensors can hear them from there.
+const WAKES_WITHIN := maxf(Universe.SIGHT, Sensors.FARTHEST * Sensors.HUGE_RANGE) + 600.0
+const SLEEPS_BEYOND := WAKES_WITHIN + 1700.0
 ## Seconds between two looks at who is around, and how many regions are looked at in each physics step
 ## then. To find out who lives in one takes a moment.
 const LOOK_EVERY := 1.0
 const REGIONS_AT_ONCE := 6
-## How fast titans are, in meters per second, and for how many seconds their way has to be free from
-## where they start. They keep this far away from gates and stations.
-const TITAN_SPEED := Vector2(9.0, 15.0)
+## How fast titans are, and for how many seconds their way has to be free from where they start. That is 27 km at most,
+## because there would hardly be a longer one. They keep this far away from gates and stations, in meters.
+const TITAN_SPEED := Config.TITAN_SPEED
+const TITAN_FREE_FOR := 27000.0 / maxf(TITAN_SPEED.y, 1.0)
 const TITAN_ROOM := 700.0
-const TITAN_FREE_FOR := 1800.0
 ## How far a kraken wants to keep away from gates and stations.
 const KRAKEN_ROOM := 250.0
-## For testing, see Net.meet: a titan that passes the ship at this distance and still has so far to go
-## until then, and a kraken that comes by at this distance.
-const VISITING_TITAN := Vector2(620.0, 1050.0)
-const VISITING_TITAN_AT := Vector2(2700.0, 3600.0)
-const VISITING_KRAKEN := Vector2(520.0, 800.0)
-const VISITING_KRAKEN_AT := 3000.0
+## For testing, see Net.meet: a titan and a kraken that pass the ship. See config.gd for how close and from where.
+const VISITING_TITAN := Config.TITAN_MEETS_AT
+const VISITING_TITAN_AT := Config.TITAN_MEETS_FROM
+const VISITING_KRAKEN := Config.KRAKEN_MEETS_AT
+const VISITING_KRAKEN_AT := Config.KRAKEN_MEETS_FROM
 
-## And for patrols. The sensors reach 3050 m at best, so they come from farther away than that.
-const PATROL_SOON := Vector2(5.0, 40.0)
-const PATROL_PAUSE := Vector2(40.0, 120.0)
-## There are never more patrols than this around the ship.
-const MOST_PATROLS := 2
-const PATROL_PASSES_AT := Vector2(350.0, 1100.0)
-const PATROL_FROM := 3400.0
+## Patrols: who flies together, how many there are and how often they come. config.gd explains all of these. If the job of
+## the ship is about one type, every patrol has at least one of it.
+const PATROLS: Array[Array] = Config.PATROLS
+const MOST_PATROLS := Config.PATROLS_AT_ONCE
+const PATROL_SOON := Config.PATROL_SOON
+const PATROL_PAUSE := Config.PATROL_PAUSE
+const PATROL_PASSES_AT := Config.PATROL_PASSES_AT
+const APART := Config.PATROL_APART
+## They come from so far away that nobody can see or hear them yet, and are forgotten at the other distance, in meters. This
+## is how much room they need on the way.
+const PATROL_FROM := Universe.NOTICED_WITHIN + 350.0
+const PATROL_LEFT_BEHIND := Universe.NOTICED_WITHIN + 1250.0
 const PATROL_ROOM := 200.0
-const PATROL_LEFT_BEHIND := 4300.0
-## Who flies together, one line for every jump that the ship has made, up to the last one. Small
-## crews meet fewer of them. If the job of the ship is about one type, every patrol has at least one of it.
-const PATROLS: Array[Array] = [
-	["drone", "drone", "drone"],
-	["drone", "drone", "raider"],
-	["raider", "raider", "drone", "drone"],
-	["gunship", "raider", "drone", "drone"],
-]
-## The first one flies ahead, and the others beside and behind it, this far apart in meters.
-const APART := Vector3(46.0, 9.0, 38.0)
 
 var _patrol_in := 0.0
 var _patrols := 0
@@ -275,7 +268,9 @@ func spawn_kraken() -> bool:
 ## A few ships come by on their way to somewhere else. Returns false if there is no room for them.
 func spawn_patrol() -> bool:
 	var game := Game.current
-	var types: Array = PATROLS[mini(game.mission.jumps, PATROLS.size() - 1)].duplicate()
+	var types: Array = PATROLS[mini(game.mission.jumps, PATROLS.size() - 1)].duplicate() if PATROLS else []
+	if types.is_empty():
+		return false
 	var count := maxi(1, roundi(types.size() * game.mission.threat()))
 	var wanted := game.mission.wanted()
 	if wanted and not types.slice(0, count).has(wanted):
@@ -283,7 +278,7 @@ func spawn_patrol() -> bool:
 	# The slowest one decides how fast they are, and that is 80% of what it can do.
 	var pace := INF
 	for i in count:
-		pace = minf(pace, _speed_of(types[i]) * 0.8)
+		pace = minf(pace, Config.OTHER_SHIPS[types[i]].speed * 0.8)
 	var course := _find_course(pace, PATROL_FROM, PATROL_PASSES_AT, PATROL_ROOM, true)
 	if course.is_empty():
 		return false
@@ -297,13 +292,6 @@ func spawn_patrol() -> bool:
 	return true
 
 
-func _speed_of(key: String) -> float:
-	var sample: Enemy = Game.current.scene_of(key).instantiate()
-	var speed := sample.speed
-	sample.free()
-	return speed
-
-
 ## Looks for a course for somebody who flies this fast, starts this far away from the ship and passes
 ## it at a distance between the two numbers. That is roughly in front of the ship, as long as it
 ## goes on like now and there is nothing in the way. Asteroids only count for those who cannot break
@@ -311,19 +299,20 @@ func _speed_of(key: String) -> float:
 func _find_course(speed: float, far: float, passes_at: Vector2, room: float, around_asteroids := false) -> Array:
 	var game := Game.current
 	var ship := game.ship
+	var farther := maxf(6000.0, far + 2600.0)  # until it is well behind the ship
 	for attempt in 40:
 		var way := Vector3(randfn(0.0, 1.0), randfn(0.0, 0.25), randfn(0.0, 1.0)).normalized()
 		# Everything from here on is as seen from the ship, which may be moving as well.
 		var passing := way * speed - ship.velocity
-		if passing.length() < 12.0:
+		if passing.length() < minf(12.0, speed * 0.8):
 			continue
-		passing = passing.normalized()
+		passing = passing.normalized() if passing else way
 		var ahead := Vector3(randfn(0.0, 0.5), randfn(0.0, 0.35), randfn(0.0, 0.5))
 		if attempt < 12:
 			ahead -= ship.global_basis.z
 		var aside := (ahead - passing * ahead.dot(passing)).normalized() * randf_range(passes_at.x, passes_at.y)
 		var from := ship.global_position + aside - passing * sqrt(far * far - aside.length_squared())
 		var start := game.universe.place_of(from)
-		if is_way_free(start, way * 6000.0, room) and (not around_asteroids or game.universe.is_way_open(start, way * 6000.0, room)):
+		if is_way_free(start, way * farther, room) and (not around_asteroids or game.universe.is_way_open(start, way * farther, room)):
 			return [from, way]
 	return []

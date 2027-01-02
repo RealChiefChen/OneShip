@@ -43,11 +43,9 @@ jobs:
           mkdir -p $templates
           unzip -qj templates.zip "templates/linux_release*" "templates/windows_release*" templates/macos.zip -d $templates
 
-      # There is one preset for each system in export_presets.cfg. This fills in the architecture. The cache in .godot can be
-      # older than the rest of the project, so it is made again.
+      # There is one preset for each system in export_presets.cfg. This fills in the architecture.
       - name: Export
         run: |
-          rm -rf .godot
           sed -i 's/^binary_format\/architecture=.*/binary_format\/architecture="${{ matrix.arch }}"/' export_presets.cfg
           mkdir build
           $RUNNER_TEMP/godot --headless --export-release ${{ matrix.system }} build/${{ matrix.file }}
